@@ -129,7 +129,7 @@ Jobs cron usam funções `_cron` separadas (sem `auth.uid()` check) com `REVOKE`
 | Categoria | Functions | Notas |
 |-----------|-----------|-------|
 | Credly sync | sync-credly-all, verify-credly, sync-attendance-points | 3 com `--no-verify-jwt` |
-| Email/Campaign | send-campaign, send-global-onboarding, send-allocation-notify | Via Resend API |
+| Email/Campaign | send-campaign, send-allocation-notify | Via Resend API |
 | MCP | nucleo-mcp | OAuth 2.1, 3 surfaces (342 / 52 / 88) |
 | Utility | detect-detractors, attendance-reminders, etc. | 1 com `--no-verify-jwt` |
 | Legacy | 2 não-deployed | Mantidas por referência |

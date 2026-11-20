@@ -3,7 +3,7 @@
  * Static analysis of migration SQL to verify:
  * - RPCs exist with correct signatures and SECURITY DEFINER
  * - get_onboarding_status was retired in jornadas slice E2 (09/12): the test below asserts it stays dropped
- * - update_onboarding_step marks steps + notifies on completion
+ * - update_onboarding_step: retired (jornadas fatia A), guarded in jornadas-fatia-a-retirados.test.mjs
  * - get_onboarding_dashboard aggregates per-step + per-chapter
  * - get_diversity_dashboard returns 5 dimensions
  * - detect_onboarding_overdue SLA enforcement
@@ -41,7 +41,6 @@ function findFunctionBody(funcName) {
 // ─── RPC existence + SECURITY DEFINER ───
 
 const PHASE4_RPCS = [
-  'update_onboarding_step',
   'get_onboarding_dashboard',
   'get_diversity_dashboard',
   'detect_onboarding_overdue',
@@ -78,44 +77,6 @@ test('get_onboarding_status stays retired (the last event is DROP)', () => {
     for (const x of m.content.matchAll(re)) last = /^DROP/i.test(x[1]) ? 'drop' : 'create';
   }
   assert.equal(last, 'drop', 'get_onboarding_status was re-created after its retirement');
-});
-
-// ─── update_onboarding_step ───
-
-test('update_onboarding_step validates status values', () => {
-  const body = findFunctionBody('update_onboarding_step');
-  assert.ok(/'completed'/i.test(body), 'Must accept completed');
-  assert.ok(/'skipped'/i.test(body), 'Must accept skipped');
-  assert.ok(/'in_progress'/i.test(body), 'Must accept in_progress');
-});
-
-test('update_onboarding_step stores evidence_url', () => {
-  const body = findFunctionBody('update_onboarding_step');
-  assert.ok(/evidence_url/i.test(body), 'Must handle evidence_url');
-  assert.ok(/p_evidence_url/i.test(body), 'Must accept p_evidence_url parameter');
-});
-
-test('update_onboarding_step activates member when all steps done', () => {
-  const body = findFunctionBody('update_onboarding_step');
-  assert.ok(/UPDATE\s+(?:public\.)?members[\s\S]*?is_active\s*=\s*true/i.test(body),
-    'Must set is_active = true when all steps done');
-  assert.ok(/current_cycle_active\s*=\s*true/i.test(body),
-    'Must set current_cycle_active = true');
-});
-
-test('update_onboarding_step notifies tribe leader on completion', () => {
-  const body = findFunctionBody('update_onboarding_step');
-  assert.ok(/create_notification[\s\S]*?selection_onboarding_complete/i.test(body),
-    'Must send selection_onboarding_complete notification');
-  assert.ok(/tribe_leader/i.test(body), 'Must find tribe leader for notification');
-});
-
-test('update_onboarding_step checks authorization (V4)', () => {
-  const body = findFunctionBody('update_onboarding_step');
-  assert.ok(/v_caller\.id\s*!=\s*v_member_id/i.test(body),
-    'Must verify caller is the member or has lead role');
-  assert.ok(/can_by_member\([^,]+,\s*'manage_platform'/i.test(body),
-    'Must use V4 can_by_member(manage_platform) authority gate (subsumes V3 is_superadmin)');
 });
 
 // ─── get_onboarding_dashboard ───

@@ -25,7 +25,7 @@ const SQL = files.length === 1 ? maskLineComments(readFileSync(join(MIG_DIR, fil
 const cap = (n) => maskLineComments(latestFunctionCapture(ROOT, n).block);
 const ef = (n) => readFileSync(join(FN_DIR, n, 'index.ts'), 'utf8').replace(/^\s*\/\/.*$/gm, '');
 
-const CONSULTA = ['send-notification-email', 'send-campaign', 'send-tribe-broadcast', 'send-allocation-notify', 'send-global-onboarding'];
+const CONSULTA = ['send-notification-email', 'send-campaign', 'send-tribe-broadcast', 'send-allocation-notify'];
 const PEDIDO_PELA_PESSOA = ['send-email-verification', 'send-account-claim', 'send-competition-email'];
 
 test('a migration existe', () => {
@@ -75,9 +75,6 @@ test('F. os envios em massa filtram a lista antes de enviar', () => {
   const a = ef('send-allocation-notify');
   assert.match(a, /const suppressedAlloc = await suppressedAmong\(sb, allocated\.map\(\(m: any\) => m\.email\), false\)/);
   assert.match(a, /const emails = tribeMembers\.map\(\(m: any\) => m\.email\)\s+\.filter\(\(e: string\) => !\(suppressedAlloc && e && suppressedAlloc\.has\(normalizeEmail\(e\)\)\)\)/);
-  const o = ef('send-global-onboarding');
-  assert.match(o, /const suppressedOnb = await suppressedAmong\(sb, \[\.\.\.Object\.values\(grouped\)\.flatMap\(\(g\) => g\.emails\), \.\.\.mgmtEmails\], false\)/);
-  assert.match(o, /const allBcc = \[\.\.\.new Set\(\[\.\.\.group\.emails, \.\.\.mgmtEmails\]\)\]\s+\.filter\(\(e\) => !\(suppressedOnb && suppressedOnb\.has\(normalizeEmail\(e\)\)\)\)/);
 });
 
 test('G. todo EF que chama o provedor esta classificado', () => {
