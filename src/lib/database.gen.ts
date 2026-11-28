@@ -32309,6 +32309,7 @@ export type Database = {
           title: string
         }[]
       }
+      _agenda_capacity_min: { Args: { p_event_id: string }; Returns: number }
       _agenda_copresenter_ids_problem: {
         Args: { p_ids: string[]; p_owner: string }
         Returns: string
