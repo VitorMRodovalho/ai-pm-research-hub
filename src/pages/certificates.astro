@@ -39,6 +39,7 @@ const langPrefix = lang === 'pt-BR' ? '' : lang === 'en-US' ? '/en' : '/es';
     participation: '\uD83C\uDF93',
     completion: '\uD83C\uDFC5',
     excellence: '\u2B50',
+    event_participation: '\uD83C\uDF9F\uFE0F',
   };
 
   function esc(s: any): string { return String(s || '').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -95,7 +96,12 @@ const langPrefix = lang === 'pt-BR' ? '' : lang === 'en-US' ? '/en' : '/es';
         const icon = TYPE_ICONS[c.type] || '\uD83D\uDCC3';
         // W3c-ii (B8): a rejected term shows a distinct badge + a re-sign note (reason from revoked_reason).
         const isRejected = c.status === 'rejected';
-        const statusBadge = isRejected
+        // Certificado de convidado (event_guest_certificates): PDF já gerado no storage, baixado pela
+        // rota da #3200; não passa pelo PDF montado no navegador nem por record_certificate_download.
+        const isGuest = c.audience === 'event_guest';
+        const statusBadge = isGuest && !c.has_counter_signature
+          ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400">${t('certificates.status.issued', lang)}</span>`
+          : isRejected
           ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400">${t('certificates.status.rejected', lang)}</span>`
           : c.has_counter_signature
           ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400">${t('certificates.status.counterSigned', lang)}</span>`
@@ -133,7 +139,10 @@ const langPrefix = lang === 'pt-BR' ? '' : lang === 'en-US' ? '/en' : '/es';
               </div>
             </div>
             <div class="shrink-0 flex flex-col gap-1.5">
-              ${isRejected ? '' : `<button type="button" data-action="download-cert" data-cert="${attrEsc(JSON.stringify(certPayload))}"
+              ${isGuest ? (c.has_pdf ? `<a href="/api/certificates/guest-pdf/${encodeURIComponent(c.verification_code || '')}" data-guest-download
+                class="px-3 py-1.5 rounded-lg bg-navy text-white text-[11px] font-semibold no-underline hover:opacity-90 transition-opacity text-center">
+                ${t('certificates.download', lang)}
+              </a>` : '') : isRejected ? '' : `<button type="button" data-action="download-cert" data-cert="${attrEsc(JSON.stringify(certPayload))}"
                 class="px-3 py-1.5 rounded-lg bg-navy text-white text-[11px] font-semibold border-0 cursor-pointer hover:opacity-90 transition-opacity">
                 ${t('certificates.download', lang)}
               </button>`}
