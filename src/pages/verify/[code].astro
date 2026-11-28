@@ -53,6 +53,16 @@ const { code } = Astro.params;
     return d.toLocaleDateString(locale, { day: '2-digit', month: 'long', year: 'numeric' });
   }
 
+  // O RPC devolve o código do tipo (`event_participation`); a tela mostra o nome no idioma.
+  // Tipo sem chave cai no código, nunca em vazio.
+  function typeName(data: any, lang: Lang): string {
+    const code = String(data.type || '');
+    if (!code) return String(data.title || '');
+    const key = `verify.typeName.${code}`;
+    const label = t(key, lang);
+    return label && label !== key ? label : code;
+  }
+
   function row(label: string, value: string): string {
     return `<div class="flex justify-between items-center gap-4 py-1.5"><span class="text-[var(--text-muted)] shrink-0 text-sm">${label}</span><span class="font-medium text-[var(--text-primary)] text-sm text-right">${value}</span></div>`;
   }
@@ -71,7 +81,7 @@ const { code } = Astro.params;
     }
 
     const rows = [
-      row(t('verify.type', lang), esc(data.type || data.title)),
+      row(t('verify.type', lang), esc(typeName(data, lang))),
       row(t('verify.issuedTo', lang), `<span class="font-bold">${esc(data.member_name)}</span>`),
       data.issued_at ? row(t('verify.issuedAt', lang), fmtDate(data.issued_at, lang)) : '',
       // #991: issuer / counter-signer NAMES are third-party PII and are no longer
