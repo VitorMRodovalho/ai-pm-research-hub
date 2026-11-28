@@ -5,7 +5,7 @@
  * certificates.member_id is NOT NULL by design (ADR-0006). The guest path is a
  * dedicated table (event_guest_certificates) + issuance RPC + a dual-path
  * verify_certificate, with its own LGPD retention lane (ROPA G.1: 1 year
- * post-event, OUTSIDE the members 5y anonymization cron).
+ * post-event at creation, 5 years since #3209; OUTSIDE the members 5y anonymization cron).
  *
  * Layers (mirrors 991-verify-certificate-no-pii-leak.test.mjs):
  *   1. Static — migration 20260805000338 structure: table shape, RLS enabled,
@@ -53,7 +53,7 @@ test('#1098 static: table is persons-anchored with own retention column', () => 
     'person_id FK → persons (NOT members — that is the whole point of #1098)');
   assert.ok(/event_id uuid NOT NULL REFERENCES public\.events\(id\)/.test(migrationSQL));
   assert.ok(/retention_until date NOT NULL/.test(migrationSQL),
-    'retention_until drives the ROPA G.1 one-year deletion lane');
+    'retention_until drives the ROPA G.1 deletion lane');
   assert.ok(/verification_code text NOT NULL UNIQUE/.test(migrationSQL));
   assert.ok(!/REFERENCES public\.members\(id\)[\s\S]{0,40}NOT NULL/.test(migrationSQL.match(/CREATE TABLE[\s\S]*?\);/)[0]),
     'no NOT NULL member FK — guests have no members row');
@@ -82,7 +82,8 @@ test('#1098 static: issuance RPC gated by manage_event/manage_platform via can()
   assert.ok(/NOT EXISTS \(SELECT 1 FROM public\.certificates WHERE verification_code = v_code\)/.test(body),
     'code uniqueness checked across BOTH tables');
   assert.ok(/admin_audit_log/.test(body), 'issuance is audit-logged');
-  assert.ok(/interval '1 year'/.test(body), 'retention_until = event date + 1 year');
+  // Guarda: 1 ano na criação (#1098); 5 anos a contar do evento desde 28/11/2026 (decisão do GP, #3209).
+  assert.ok(/v_retention := \(v_event\.date \+ interval '5 years'\)::date;/.test(body), 'retention_until = event date + 5 years');
   // Review fixes (2026-07-04): consent is never fabricated — creating a NEW person
   // requires naming the consent instrument (LGPD Art. 7 I), with the event-guest
   // prefix the retention orphan-guard keys on; and the concurrent-create race is
