@@ -71,22 +71,22 @@ export const SEO_CANONICAL_HOST = "nucleoia.org";
 export const SEO_CANONICAL_ORIGIN = `https://${SEO_CANONICAL_HOST}`;
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CERTIFICATE VERIFICATION HOST — the institutional (chapter) domain PRINTED on
-// certificates, decoupled from CANONICAL_HOST on purpose.
+// CERTIFICATE VERIFICATION HOST — the domain PRINTED on certificates for the
+// verification link, decoupled from CANONICAL_HOST on purpose.
 //
-// WHY separate: a recognition certificate is a chapter-institutional artifact; it
-// should carry the PMI Goiás domain (`nucleoia.pmigo.org.br`), not the platform's
-// operational canonical host (which also identifies the OAuth issuer / MCP base and
-// is only flipped via the gated checklist above). Since 2026-09-25
-// `nucleoia.pmigo.org.br` is served directly by the Worker (no redirect; see the
-// block below), so a printed link opens the verify page on the chapter host
-// itself. Declared HERE (not hardcoded in pdf.ts) so the
-// canonical-host-centralization contract test stays green — this is the sanctioned
-// place for public-host literals.
+// History: from 2026-07-03 (#1088) it printed the chapter domain
+// `nucleoia.pmigo.org.br`, as a chapter-institutional artifact. On 2026-11-13 the GP
+// moved all outward links to `nucleoia.org` ("Migrar tudo para .org"), and on
+// 2026-11-29 confirmed it for certificates (#3223). The pmigo host keeps serving the
+// verify page, so certificates already frozen with it stay verifiable.
+// Still a separate constant from CANONICAL_HOST (which also identifies the OAuth
+// issuer / MCP base and is only flipped via the gated checklist above). Declared
+// HERE (not hardcoded in pdf.ts) so the canonical-host-centralization contract test
+// stays green — this is the sanctioned place for public-host literals.
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Host printed on certificate PDFs for the verification link (chapter-institutional). */
-export const CERT_VERIFY_HOST = "nucleoia.pmigo.org.br";
+/** Host printed on certificate PDFs for the verification link. */
+export const CERT_VERIFY_HOST = "nucleoia.org";
 
 /**
  * #2485: the hackathon site is external (its own Worker). The /hackathon entry route redirects here;
