@@ -65,6 +65,7 @@ interface GuestCertRow {
   pdf_url: string | null;
   issued_by: string | null;
   counter_signed_by: string | null;
+  counter_signed_at: string | null; // #3218: the counter-sign ACT; counter_signed_by alone is the designation
   language: string | null;
   title: string | null;
   description: string | null;
@@ -161,7 +162,9 @@ async function buildGuestCertData(guest: GuestCertRow, sb: any): Promise<Certifi
     function_role: guest.type === 'event_staff' ? (snap.staff_role || undefined) : undefined,
     verification_code: guest.verification_code || undefined,
     issued_by: guest.issued_by || undefined,
-    counter_signed_by: guest.counter_signed_by || undefined,
+    // #3218: the counter-signer's IMAGE is resolved from this id, so it is passed only after the counter-sign act;
+    // before it the PDF names the designated counter-signer (below) with no signature image
+    counter_signed_by: guest.counter_signed_at ? (guest.counter_signed_by || undefined) : undefined,
     // #3201: the second signatory printed on the PDF is the counter-signer frozen at issuance
     counter_signed_by_name: guest.counter_signed_by ? (snap.counter_signed_by_name || undefined) : undefined,
     counter_signed_by_role: guest.counter_signed_by ? (snap.counter_signed_by_role || undefined) : undefined,
@@ -236,7 +239,7 @@ export const POST: APIRoute = async ({ params, request }) => {
   if (!cert) {
     const { data: g, error: guestErr } = await sb
       .from('event_guest_certificates')
-      .select('id, person_id, event_id, verification_code, type, pdf_url, issued_by, counter_signed_by, language, title, description, content_snapshot, issued_at')
+      .select('id, person_id, event_id, verification_code, type, pdf_url, issued_by, counter_signed_by, counter_signed_at, language, title, description, content_snapshot, issued_at')
       .eq('id', certId)
       .maybeSingle();
     if (guestErr) {

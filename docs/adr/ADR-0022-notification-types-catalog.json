@@ -222,6 +222,10 @@
       "delivery_mode": "transactional_immediate",
       "rationale": "#2454 (2026-09-24) — a concessao de acesso ao Drive do Nucleo falhou por motivo que nao e do destinatario (provavel falta do papel de organizador da conta de servico na pasta, ADR-0094). Vai a quem tem manage_platform, uma vez por falha, porque e acao do administrador do Google Workspace."
     },
+    "event_certificate_countersign_pending": {
+      "delivery_mode": "transactional_immediate",
+      "rationale": "#3218 (2026-11-29): certificados de evento aguardam a contra-assinatura do membro indicado na emissao (decisao do GP: a contra-assinatura e um ato da propria pessoa). Emitido pelo gatilho _trg_event_guest_cert_countersign_notify, um por evento e pessoa enquanto houver aviso nao lido. Imediato: sem o ato a imagem da assinatura nao sai, e o envio aos participantes espera por ele."
+    },
     "drive_access_revocation_scheduled": {
       "delivery_mode": "transactional_immediate",
       "rationale": "#3147 (2026-11-22): o vinculo da pessoa com a iniciativa terminou e o acesso de edicao a pasta dela no Drive vai sair: em 7 dias, ou no proprio ciclo em iniciativa confidencial (decisoes do GP de 21 e 22/11/2026). Emitido por enqueue_membership_drive_revocations, uma vez por item da fila, so com a chave drive_membership_revoke_enabled ligada; quem tem manage_platform nao entra na fila. Imediato: a pessoa tem o prazo para avisar que continua na iniciativa."

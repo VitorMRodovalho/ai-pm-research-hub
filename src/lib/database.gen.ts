@@ -12396,6 +12396,7 @@ export type Database = {
       event_guest_certificates: {
         Row: {
           content_snapshot: Json | null
+          counter_signature_hash: string | null
           counter_signed_at: string | null
           counter_signed_by: string | null
           created_at: string
@@ -12420,6 +12421,7 @@ export type Database = {
         }
         Insert: {
           content_snapshot?: Json | null
+          counter_signature_hash?: string | null
           counter_signed_at?: string | null
           counter_signed_by?: string | null
           created_at?: string
@@ -12444,6 +12446,7 @@ export type Database = {
         }
         Update: {
           content_snapshot?: Json | null
+          counter_signature_hash?: string | null
           counter_signed_at?: string | null
           counter_signed_by?: string | null
           created_at?: string
@@ -34382,6 +34385,10 @@ export type Database = {
         }
         Returns: Json
       }
+      counter_sign_event_guest_certificates: {
+        Args: { p_certificate_ids: string[]; p_signed_user_agent?: string }
+        Returns: Json
+      }
       create_action_item: {
         Args: {
           p_assignee_id?: string
@@ -35822,6 +35829,7 @@ export type Database = {
       get_my_onboarding: { Args: never; Returns: Json }
       get_my_organization: { Args: never; Returns: Json }
       get_my_pending_evaluations: { Args: never; Returns: Json }
+      get_my_pending_event_countersign: { Args: never; Returns: Json }
       get_my_pii_access_log: { Args: { p_limit?: number }; Returns: Json }
       get_my_points_statement: {
         Args: {

@@ -146,6 +146,7 @@ interface GuestCertRow {
   pdf_url: string | null;
   issued_by: string | null;
   counter_signed_by: string | null;
+  counter_signed_at: string | null; // #3218: the counter-sign ACT; counter_signed_by alone is the designation
   language: string | null;
   title: string | null;
   description: string | null;
@@ -156,7 +157,7 @@ interface GuestCertRow {
 async function fetchGuestCerts(): Promise<GuestCertRow[]> {
   let q = sb
     .from('event_guest_certificates')
-    .select('id, person_id, event_id, verification_code, type, pdf_url, issued_by, counter_signed_by, language, title, description, content_snapshot, issued_at')
+    .select('id, person_id, event_id, verification_code, type, pdf_url, issued_by, counter_signed_by, counter_signed_at, language, title, description, content_snapshot, issued_at')
     .order('issued_at', { ascending: true });
 
   if (CERT_FILTER) {
@@ -196,7 +197,9 @@ async function buildGuestCertData(guest: GuestCertRow): Promise<CertificateData>
     event_date: snap.event_date || undefined,
     verification_code: guest.verification_code || undefined,
     issued_by: guest.issued_by || undefined,
-    counter_signed_by: guest.counter_signed_by || undefined,
+    // #3218: the counter-signer's IMAGE is resolved from this id, so it is passed only after the counter-sign act;
+    // before it the PDF names the designated counter-signer (below) with no signature image
+    counter_signed_by: guest.counter_signed_at ? (guest.counter_signed_by || undefined) : undefined,
     // #3216: the second signatory frozen at issuance (#3201), same as the render route; without it a
     // regenerated counter-signed PDF prints the fixed co-manager name under the counter-signer's image
     counter_signed_by_name: guest.counter_signed_by ? (snap.counter_signed_by_name || undefined) : undefined,

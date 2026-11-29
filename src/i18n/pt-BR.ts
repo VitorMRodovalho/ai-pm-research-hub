@@ -6042,6 +6042,14 @@ const ptBR: Record<string, string> = {
   'certificates.status.counterSigned': 'Contra-assinado',
   'certificates.status.pending': 'Pendente contra-assinatura',
   'certificates.counterSignedBy': 'Contra-assinado por',
+  'certificates.countersign.title': 'Aguardando sua contra-assinatura',
+  'certificates.countersign.hint': 'Você foi indicado(a) para contra-assinar estes certificados de evento. Ao contra-assinar, a sua assinatura passa a constar no PDF de cada um, e a plataforma registra a data e o hash do ato.',
+  'certificates.countersign.signAll': 'Contra-assinar todos ({n})',
+  'certificates.countersign.confirm': 'Confirmar: contra-assinar {n} certificado(s)',
+  'certificates.countersign.done': '{n} certificado(s) contra-assinado(s). Os PDFs são regerados com a sua assinatura em alguns minutos.',
+  'certificates.countersign.failed': 'Não foi possível contra-assinar agora. Tente de novo em instantes.',
+  'certificates.countersign.typeStaff': 'Equipe',
+  'certificates.countersign.typeParticipation': 'Participação',
 
   // Admin Certificates
   'admin.certificates.title': 'Gestão de Certificados',

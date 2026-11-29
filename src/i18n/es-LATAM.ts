@@ -6035,6 +6035,14 @@ const esLATAM: Record<string, string> = {
   'certificates.status.counterSigned': 'Contra-firmado',
   'certificates.status.pending': 'Pendiente contra-firma',
   'certificates.counterSignedBy': 'Contra-firmado por',
+  'certificates.countersign.title': 'Pendientes de su contrafirma',
+  'certificates.countersign.hint': 'Usted fue designado(a) para contrafirmar estos certificados de evento. Al contrafirmar, su firma pasa a constar en el PDF de cada uno, y la plataforma registra la fecha y el hash del acto.',
+  'certificates.countersign.signAll': 'Contrafirmar todos ({n})',
+  'certificates.countersign.confirm': 'Confirmar: contrafirmar {n} certificado(s)',
+  'certificates.countersign.done': '{n} certificado(s) contrafirmado(s). Los PDF se regeneran con su firma en algunos minutos.',
+  'certificates.countersign.failed': 'No fue posible contrafirmar ahora. Inténtelo de nuevo en unos instantes.',
+  'certificates.countersign.typeStaff': 'Equipo',
+  'certificates.countersign.typeParticipation': 'Participación',
 
   // Admin Certificates
   'admin.certificates.title': 'Gestión de Certificados',
