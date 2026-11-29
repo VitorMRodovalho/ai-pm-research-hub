@@ -192,9 +192,15 @@ async function buildGuestCertData(guest: GuestCertRow): Promise<CertificateData>
     type: guest.type,
     title: guest.title || undefined,
     event_title: eventTitle,
+    // #3216: the event date printed on the certificate, frozen at issuance
+    event_date: snap.event_date || undefined,
     verification_code: guest.verification_code || undefined,
     issued_by: guest.issued_by || undefined,
     counter_signed_by: guest.counter_signed_by || undefined,
+    // #3216: the second signatory frozen at issuance (#3201), same as the render route; without it a
+    // regenerated counter-signed PDF prints the fixed co-manager name under the counter-signer's image
+    counter_signed_by_name: guest.counter_signed_by ? (snap.counter_signed_by_name || undefined) : undefined,
+    counter_signed_by_role: guest.counter_signed_by ? (snap.counter_signed_by_role || undefined) : undefined,
     // #3214: the function frozen at issuance, printed only on the event staff certificate, same as
     // the render route (#3203); without it a regenerated event_staff PDF loses "atuou como {função}"
     function_role: guest.type === 'event_staff' ? (snap.staff_role || undefined) : undefined,
