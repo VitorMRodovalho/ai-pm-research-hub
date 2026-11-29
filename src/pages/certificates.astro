@@ -92,13 +92,7 @@ const langPrefix = lang === 'pt-BR' ? '' : lang === 'en-US' ? '/en' : '/es';
 
     const btn = box.querySelector('[data-countersign-all]') as HTMLButtonElement | null;
     btn?.addEventListener('click', async () => {
-      // two steps instead of a browser confirm(): the first click arms, the second signs
-      if (btn.dataset.armed !== '1') {
-        btn.dataset.armed = '1';
-        btn.textContent = t('certificates.countersign.confirm', lang).replace('{n}', n);
-        btn.classList.replace('bg-navy', 'bg-amber-600');
-        return;
-      }
+      // one tap signs (GP 29/11): the two-step arm left a member thinking he had signed after the first tap
       btn.disabled = true;
       const { data: res, error: err } = await sb.rpc('counter_sign_event_guest_certificates', {
         p_certificate_ids: rows.map((r) => r.id),

@@ -6037,7 +6037,6 @@ const enUS: Record<string, string> = {
   'certificates.countersign.title': 'Awaiting your counter-signature',
   'certificates.countersign.hint': 'You were designated to counter-sign these event certificates. Once you counter-sign, your signature appears on each PDF, and the platform records the date and hash of the act.',
   'certificates.countersign.signAll': 'Counter-sign all ({n})',
-  'certificates.countersign.confirm': 'Confirm: counter-sign {n} certificate(s)',
   'certificates.countersign.done': '{n} certificate(s) counter-signed. The PDFs are regenerated with your signature within a few minutes.',
   'certificates.countersign.failed': 'Could not counter-sign right now. Please try again shortly.',
   'certificates.countersign.typeStaff': 'Team',
