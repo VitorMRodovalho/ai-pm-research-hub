@@ -715,11 +715,11 @@ export function buildRecognitionHTML(certData: CertificateData): string {
     .rc-frame{position:absolute;inset:8mm;border:1.4px solid #461DA3}
     .rc-frame::after{content:"";position:absolute;inset:1.3mm;border:0.6px solid #b9a24e}
     .rc-wm{position:absolute;width:110mm;left:50%;top:50%;transform:translate(-50%,-50%);opacity:0.028;filter:grayscale(1)}
-    .rc-head{position:relative;display:flex;justify-content:space-between;align-items:flex-start;z-index:2}
-    .rc-nlogo{height:20mm;width:auto}
+    .rc-head{position:relative;height:20mm;display:flex;justify-content:space-between;align-items:flex-start;z-index:2}
+    .rc-nlogo{height:32mm;width:auto}
     .rc-hostwrap{text-align:center}
     .rc-eyebrow{font-family:Arial,Helvetica,sans-serif;font-size:7pt;letter-spacing:2.5px;color:#7a6a3e;margin-bottom:2mm}
-    .rc-host{height:13mm;width:auto}
+    .rc-host{height:24mm;width:auto}
     .rc-fed{position:relative;z-index:2;text-align:center;margin-top:1mm;font-size:8.5pt;color:#6b7480;font-style:italic}
     .rc-body{position:relative;z-index:2;text-align:center;margin-top:3mm}
     .rc-ribbon{display:inline-block;background:#fff;border:1.2px solid #b9a24e;color:#1a365d;font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:9.5pt;letter-spacing:1.5px;padding:2mm 7mm;border-radius:1mm}
