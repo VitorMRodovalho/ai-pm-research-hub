@@ -719,7 +719,7 @@ export function buildRecognitionHTML(certData: CertificateData): string {
     .rc-nlogo{height:32mm;width:auto}
     .rc-hostwrap{text-align:center}
     .rc-eyebrow{font-family:Arial,Helvetica,sans-serif;font-size:7pt;letter-spacing:2.5px;color:#7a6a3e;margin-bottom:2mm}
-    .rc-host{height:24mm;width:auto}
+    .rc-host{height:30mm;width:auto}
     .rc-fed{position:relative;z-index:2;text-align:center;margin-top:1mm;font-size:8.5pt;color:#6b7480;font-style:italic}
     .rc-body{position:relative;z-index:2;text-align:center;margin-top:3mm}
     .rc-ribbon{display:inline-block;background:#fff;border:1.2px solid #b9a24e;color:#1a365d;font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:9.5pt;letter-spacing:1.5px;padding:2mm 7mm;border-radius:1mm}
