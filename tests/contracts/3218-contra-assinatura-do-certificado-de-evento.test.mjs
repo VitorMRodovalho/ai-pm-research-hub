@@ -95,11 +95,12 @@ test('H: the page shows the queue and signs through the RPC, in three languages'
   assert.match(page, /<section id="certs-countersign" class="hidden/);
   assert.match(page, /const \{ data, error \} = await sb\.rpc\('get_my_pending_event_countersign'\);/);
   assert.match(page, /await sb\.rpc\('counter_sign_event_guest_certificates', \{\s+p_certificate_ids: rows\.map\(\(r\) => r\.id\),/);
-  // two steps: the first click only arms
-  assert.match(page, /if \(btn\.dataset\.armed !== '1'\) \{\s+btn\.dataset\.armed = '1';[\s\S]*?return;\s+\}\s+btn\.disabled = true;/);
+  // one tap signs: the click handler goes straight to disabling the button and calling the RPC, with no arm step
+  assert.match(page, /btn\?\.addEventListener\('click', async \(\) => \{\s+(\/\/[^\n]*\n\s+)?btn\.disabled = true;\s+const \{ data: res, error: err \} = await sb\.rpc\('counter_sign_event_guest_certificates'/);
+  assert.doesNotMatch(page, /dataset\.armed/);
   for (const lang of ['pt-BR', 'en-US', 'es-LATAM']) {
     const dict = readFileSync(resolve(ROOT, `src/i18n/${lang}.ts`), 'utf8');
-    for (const k of ['title', 'hint', 'signAll', 'confirm', 'done', 'failed', 'typeStaff', 'typeParticipation']) {
+    for (const k of ['title', 'hint', 'signAll', 'done', 'failed', 'typeStaff', 'typeParticipation']) {
       assert.match(dict, new RegExp(`'certificates\\.countersign\\.${k}': '[^']+'`), `${lang} ${k}`);
     }
   }
