@@ -15,6 +15,8 @@ const langPrefix = lang === 'pt-BR' ? '' : lang === 'en-US' ? '/en' : '/es';
     </div>
     <GuestNoMember lang={lang} id="certs-guest" />
     <MemberLoadFailed lang={lang} id="certs-failed" />
+    <!-- #3218: event certificates awaiting the counter-signature of the member designated at issuance -->
+    <section id="certs-countersign" class="hidden mb-6 rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 p-4"></section>
     <div id="certs-list" class="space-y-3">
       <p class="text-[var(--text-muted)] text-sm text-center py-8">...</p>
     </div>
@@ -53,6 +55,66 @@ const langPrefix = lang === 'pt-BR' ? '' : lang === 'en-US' ? '/en' : '/es';
     return dt.toLocaleDateString(lang === 'en-US' ? 'en-US' : lang === 'es-LATAM' ? 'es-ES' : 'pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
   }
 
+  // #3218: the counter-sign act on event certificates. Only the designated member sees the queue (the RPC filters by
+  // auth.uid()), and only that member can sign (the RPC re-checks the designation per certificate).
+  async function renderCountersignQueue(sb: any, lang: Lang): Promise<void> {
+    const box = document.getElementById('certs-countersign');
+    if (!box) return;
+    const { data, error } = await sb.rpc('get_my_pending_event_countersign');
+    if (error) throw error;
+    const rows: any[] = Array.isArray(data) ? data : [];
+    if (!rows.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+
+    const byEvent = new Map<string, any[]>();
+    for (const r of rows) {
+      const key = `${r.event_title || ''}|${r.event_date || ''}`;
+      if (!byEvent.has(key)) byEvent.set(key, []);
+      byEvent.get(key)!.push(r);
+    }
+    const groups = [...byEvent.values()].map((g) => `
+      <div class="mt-3">
+        <div class="text-sm font-semibold text-[var(--text-primary)]">${esc(g[0].event_title)}${g[0].event_date ? ` <span class="font-normal text-[var(--text-muted)]">· ${fmtDate(g[0].event_date, lang)}</span>` : ''}</div>
+        <ul class="mt-1 text-xs text-[var(--text-muted)] space-y-0.5">
+          ${g.map((r) => `<li>${esc(r.guest_name)} · ${r.type === 'event_staff'
+            ? `${t('certificates.countersign.typeStaff', lang)}${r.staff_role ? ` (${esc(r.staff_role)})` : ''}`
+            : t('certificates.countersign.typeParticipation', lang)}</li>`).join('')}
+        </ul>
+      </div>`).join('');
+    const n = String(rows.length);
+    box.innerHTML = `
+      <h2 class="text-sm font-bold text-[var(--text-primary)]">✍️ ${t('certificates.countersign.title', lang)} (${n})</h2>
+      <p class="text-xs text-[var(--text-muted)] mt-1">${t('certificates.countersign.hint', lang)}</p>
+      ${groups}
+      <button type="button" data-countersign-all class="mt-4 px-4 py-2 rounded-lg bg-navy text-white text-xs font-semibold border-0 cursor-pointer hover:opacity-90">
+        ${t('certificates.countersign.signAll', lang).replace('{n}', n)}
+      </button>`;
+    box.classList.remove('hidden');
+
+    const btn = box.querySelector('[data-countersign-all]') as HTMLButtonElement | null;
+    btn?.addEventListener('click', async () => {
+      // two steps instead of a browser confirm(): the first click arms, the second signs
+      if (btn.dataset.armed !== '1') {
+        btn.dataset.armed = '1';
+        btn.textContent = t('certificates.countersign.confirm', lang).replace('{n}', n);
+        btn.classList.replace('bg-navy', 'bg-amber-600');
+        return;
+      }
+      btn.disabled = true;
+      const { data: res, error: err } = await sb.rpc('counter_sign_event_guest_certificates', {
+        p_certificate_ids: rows.map((r) => r.id),
+        p_signed_user_agent: navigator.userAgent,
+      });
+      if (err || res?.error) {
+        console.error('counter_sign_event_guest_certificates', err?.message || res?.error);
+        (window as any).toast?.(t('certificates.countersign.failed', lang), 'error');
+        btn.disabled = false;
+        return;
+      }
+      (window as any).toast?.(t('certificates.countersign.done', lang).replace('{n}', String(res?.ok ?? 0)), 'success');
+      await renderCountersignQueue(sb, lang);
+    });
+  }
+
   (async () => {
     const lang = ((window as any).__certsLang || 'pt-BR') as Lang;
     const container = document.getElementById('certs-list');
@@ -80,6 +142,9 @@ const langPrefix = lang === 'pt-BR' ? '' : lang === 'en-US' ? '/en' : '/es';
     if (!sb) { try { sb = getSupabase(); } catch {} }
     // #3144: sem cliente não há leitura; dizer "nenhum certificado" seria afirmar o que não se leu
     if (!sb) { container.innerHTML = `<p class="text-center text-red-600 text-sm" data-certs-load-failed>${t('certificates.loadFailed', lang)}</p>`; return; }
+
+    // #3218: the queue of the designated counter-signer. Its failure never hides the member's own certificates.
+    renderCountersignQueue(sb, lang).catch((e) => console.warn('countersign queue', e));
 
     try {
       const { data, error } = await sb.rpc('get_my_certificates', { p_include_volunteer_agreements: true });
