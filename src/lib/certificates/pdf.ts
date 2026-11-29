@@ -26,7 +26,12 @@ import { t, type Lang } from "../../i18n/utils";
  * (`NUCLEO_LOGO_DATA_URI`, from public/brand). The medallion held the mascot
  * illustration until it was retired; keep it on the brand symbol.
  */
-const RECOGNITION_TYPES = new Set(["excellence", "participation", "contribution", "event_participation"]);
+const RECOGNITION_TYPES = new Set(["excellence", "participation", "contribution", "event_participation", "event_staff"]);
+
+/** #1098 + #3203: the two event certificate types, both issued from event_guest_certificates. */
+export function isEventGuestCertType(type: string | undefined): boolean {
+  return type === 'event_participation' || type === 'event_staff';
+}
 
 /** Certificate types that render with the landscape recognition template. */
 export function isRecognitionCert(type: string | undefined): boolean {
@@ -120,6 +125,8 @@ const TEMPLATES: Record<string, Record<string, string>> = {
     excellence: 'Certificamos que',
     volunteer_agreement: 'Declaramos que',
     event_participation: 'Certificamos que',
+    event_staff: 'Certificamos que',
+    bodyEventStaff: 'atuou como {role} no {event}, promovido pelo Núcleo de Estudos e Pesquisa em Inteligência Artificial e Gerenciamento de Projetos, iniciativa colaborativa entre capítulos do PMI no Brasil.',
     bodyEventParticipation: 'participou do {event}, promovido pelo Núcleo de Estudos e Pesquisa em Inteligência Artificial e Gerenciamento de Projetos, iniciativa colaborativa entre capítulos do PMI no Brasil.',
     bodyParticipation: 'participou como pesquisador(a) voluntário(a) do Núcleo de Estudos e Pesquisa em Inteligência Artificial e Gerenciamento de Projetos, uma iniciativa colaborativa entre capítulos do PMI no Brasil.',
     bodyContribution: 'contribuiu como voluntário(a) do Núcleo de Estudos e Pesquisa em Inteligência Artificial e Gerenciamento de Projetos, desempenhando a função de {role}.',
@@ -154,6 +161,8 @@ const TEMPLATES: Record<string, Record<string, string>> = {
     excellence: 'This certifies that',
     volunteer_agreement: 'This declares that',
     event_participation: 'This certifies that',
+    event_staff: 'This certifies that',
+    bodyEventStaff: 'served as {role} at {event}, hosted by the AI & PM Research Hub, a collaborative initiative among PMI chapters in Brazil.',
     bodyEventParticipation: 'attended {event}, hosted by the AI & PM Research Hub, a collaborative initiative among PMI chapters in Brazil.',
     bodyParticipation: 'served as a volunteer researcher at the AI & PM Research Hub, a collaborative initiative among PMI chapters in Brazil.',
     bodyContribution: 'contributed as a volunteer to the AI & PM Research Hub, serving as {role}.',
@@ -188,6 +197,8 @@ const TEMPLATES: Record<string, Record<string, string>> = {
     excellence: 'Se certifica que',
     volunteer_agreement: 'Se declara que',
     event_participation: 'Se certifica que',
+    event_staff: 'Se certifica que',
+    bodyEventStaff: 'actuó como {role} en {event}, promovido por el Hub de Estudios e Investigación en Inteligencia Artificial y Gestión de Proyectos, una iniciativa colaborativa entre capítulos del PMI en Brasil.',
     bodyEventParticipation: 'participó en {event}, promovido por el Hub de Estudios e Investigación en Inteligencia Artificial y Gestión de Proyectos, una iniciativa colaborativa entre capítulos del PMI en Brasil.',
     bodyParticipation: 'participó como investigador(a) voluntario(a) del Hub de Estudios e Investigación en Inteligencia Artificial y Gestión de Proyectos, una iniciativa colaborativa entre capítulos del PMI en Brasil.',
     bodyContribution: 'contribuyó como voluntario(a) del Hub de Estudios e Investigación en IA y Gestión de Proyectos, desempeñando la función de {role}.',
@@ -659,10 +670,13 @@ export function buildRecognitionHTML(certData: CertificateData): string {
   const bodyDefault = tpl['body' + type.charAt(0).toUpperCase() + type.slice(1)] || tpl.bodyExcellence;
   const bodyText = (
     type === 'event_participation' ? (tpl.bodyEventParticipation || tpl.bodyParticipation) :
+    type === 'event_staff' ? tpl.bodyEventStaff :
     type === 'participation' ? tpl.bodyConclusion :
     isLifetime ? tpl.bodyExcellenceLifetime :
     bodyDefault
-  ).replace('{role}', certData.function_role || '')
+  // #3203: the role can be text typed at issuance (event staff), so it is escaped, and passed through a
+  // function so a '$' in it is never read as a replacement pattern
+  ).replace('{role}', () => escHtml(certData.function_role || ''))
    .replace('{event}', certData.event_title || certData.title || '');
 
   // description convention: line 1 = highlight/pill; remaining lines = recognized team
@@ -690,7 +704,7 @@ export function buildRecognitionHTML(certData: CertificateData): string {
   // (#1098) that was counter-signed names the member who actually counter-signed, frozen in
   // content_snapshot at issuance, because the image above is already that member's: a fixed name
   // under someone else's signature would misattribute the act (#3201).
-  const isEventCounterSigned = type === 'event_participation' && !!certData.counter_signed_by_name;
+  const isEventCounterSigned = isEventGuestCertType(type) && !!certData.counter_signed_by_name;
   const secondName = isEventCounterSigned ? escHtml(certData.counter_signed_by_name!) : 'Fabricio R. C. Costa';
   const secondRole = isEventCounterSigned
     ? escHtml(certData.counter_signed_by_role || tpl.roleCounterSigner)
@@ -884,7 +898,7 @@ export async function hydrateCertData(certData: CertificateData, sb: any): Promi
     // real counter-sign act); the direct-field fallback exists solely for guest certs,
     // which have no certificates row for the lookup above to find.
     const coSigner = certRow?.counter_signed_by
-      || (certData.type === 'event_participation' ? certData.counter_signed_by : undefined);
+      || (isEventGuestCertType(certData.type) ? certData.counter_signed_by : undefined);
     if (coSigner) {
       certData.co_signature_url = await resolveMemberSignatureUrl(sb, coSigner);
     }

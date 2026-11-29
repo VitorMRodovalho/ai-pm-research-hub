@@ -20,8 +20,13 @@ test('A: a emissão vigente calcula evento + 5 anos e é isso que grava em reten
   assert.match(BODY, /content_snapshot, retention_until\s+\)\s+VALUES \([\s\S]*?\),\s+v_retention\s+\)\s+RETURNING id INTO v_cert_id;/);
 });
 
+// B lê a migration que faz o recálculo único das linhas emitidas, não a última que recria a função:
+// uma migration posterior (#3203) recria a função sem repetir um UPDATE que só devia rodar uma vez.
+const recalc = files.filter((f) => /UPDATE public\.event_guest_certificates g\s+SET retention_until/.test(readFileSync(`${DIR}/${f}`, 'utf8'))).at(-1);
+const RECALC = recalc ? readFileSync(`${DIR}/${recalc}`, 'utf8') : '';
+
 test('B: as linhas já emitidas são recalculadas pela mesma regra, sem nunca encurtar', () => {
-  const upd = BODY.match(/UPDATE public\.event_guest_certificates g\s+SET retention_until = ([^\n]+)\s+FROM public\.events e\s+WHERE e\.id = g\.event_id;/);
+  const upd = RECALC.match(/UPDATE public\.event_guest_certificates g\s+SET retention_until = ([^\n]+)\s+FROM public\.events e\s+WHERE e\.id = g\.event_id;/);
   assert.ok(upd, 'UPDATE das linhas emitidas ausente na migration vigente');
   assert.equal(upd[1], "GREATEST(g.retention_until, (e.date + interval '5 years')::date)");
 });

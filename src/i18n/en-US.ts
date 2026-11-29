@@ -5816,6 +5816,7 @@ const enUS: Record<string, string> = {
   'verify.typeName.contribution': 'Contribution certificate',
   'verify.typeName.alumni_recognition': 'Alumni recognition',
   'verify.typeName.event_participation': 'Event participation certificate',
+  'verify.typeName.event_staff': 'Event staff certificate',
   'verify.issuedTo': 'Issued to',
   'verify.issuedAt': 'Date',
   'verify.issuedBy': 'Issued by',

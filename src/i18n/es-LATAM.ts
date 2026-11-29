@@ -5817,6 +5817,7 @@ const esLATAM: Record<string, string> = {
   'verify.typeName.contribution': 'Certificado de contribución',
   'verify.typeName.alumni_recognition': 'Reconocimiento de alumni',
   'verify.typeName.event_participation': 'Certificado de participación en evento',
+  'verify.typeName.event_staff': 'Certificado de actuación en evento',
   'verify.issuedTo': 'Emitido para',
   'verify.issuedAt': 'Fecha',
   'verify.issuedBy': 'Emitido por',
