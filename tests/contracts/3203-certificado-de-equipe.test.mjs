@@ -7,7 +7,7 @@
  *   A. schema: the type domain admits both types, and uniqueness is per person, event AND type
  *   B. issuance: type is validated and staff_role required for event_staff BEFORE any person is
  *      created; the duplicate check, the INSERT and the snapshot all carry the type and the role
- *   C. PDF: event_staff renders on the recognition template with its own body, the role escaped
+ *   C. PDF: event_staff renders on the recognition template, the role on its own line, escaped (#3216)
  *   D. render route: function_role comes from the frozen staff_role, only for event_staff
  *   F. backfill script: the same, so a regenerated PDF keeps the role (#3214)
  *   G. recognition header: fixed height, logos larger than 20 and 13 mm (#3214)
@@ -60,11 +60,12 @@ test('B: issuance validates type and role before creating a person, and records 
 test('C: the PDF renders event_staff on the recognition template, naming the escaped role', () => {
   assert.match(pdfTs, /RECOGNITION_TYPES = new Set\(\[[^\]]*"event_staff"/);
   assert.match(pdfTs, /export function isEventGuestCertType\(type: string \| undefined\): boolean \{\s+return type === 'event_participation' \|\| type === 'event_staff';\s+\}/);
-  const bodies = pdfTs.match(/bodyEventStaff: '[^'\n]*\{role\}[^'\n]*\{event\}[^'\n]*'/g) || [];
-  assert.equal(bodies.length, 3, 'bodyEventStaff with {role} and {event} in pt-BR, en-US and es-LATAM');
-  assert.ok(!/PDU/i.test(bodies.join('\n')), 'no PDU claim (gate #1008 Option A)');
-  assert.match(pdfTs, /type === 'event_staff' \? tpl\.bodyEventStaff :/);
-  assert.match(pdfTs, /\)\.replace\('\{role\}', \(\) => escHtml\(certData\.function_role \|\| ''\)\)/);
+  // #3216: the role is printed on its own line, escaped; the line layout is pinned in 3216-certificado-evento-layout
+  const leads = pdfTs.match(/leadEventStaff: '[^'\n]*'/g) || [];
+  assert.equal(leads.length, 3, 'leadEventStaff in pt-BR, en-US and es-LATAM');
+  assert.ok(!/PDU/i.test(leads.join('\n')), 'no PDU claim (gate #1008 Option A)');
+  assert.match(pdfTs, /const eventRole = type === 'event_staff' \? \(certData\.function_role \|\| ''\) : '';/);
+  assert.match(pdfTs, /\(eventRole \? `<div class="rc-evrole">\$\{escHtml\(eventRole\)\}<\/div>` : ''\)/);
 });
 
 test('D: the render route prints the frozen staff_role, only for event_staff', () => {

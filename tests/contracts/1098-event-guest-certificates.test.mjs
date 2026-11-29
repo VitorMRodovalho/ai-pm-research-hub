@@ -139,11 +139,11 @@ const backfillTs = readFileSync(resolve(ROOT, 'scripts/backfill-cert-pdfs.ts'), 
 test('#1098 static: pdf.ts renders event_participation via the recognition template, 3 langs', () => {
   assert.ok(/RECOGNITION_TYPES = new Set\(\[[^\]]*"event_participation"/.test(pdfTs),
     'event_participation must be a recognition (landscape dual-sign) type');
-  const bodies = pdfTs.match(/bodyEventParticipation:/g) || [];
-  assert.equal(bodies.length, 3, 'bodyEventParticipation present in pt-BR, en-US and es-LATAM');
-  assert.ok(/\{event\}/.test(pdfTs), 'guest body copy interpolates the event title');
-  assert.ok(!/PDU/i.test(pdfTs.match(/bodyEventParticipation:[^\n]*/g).join('\n')),
-    'guest body copy carries NO PDU claim (gate #1008 Option A)');
+  // #3216: the one-paragraph body became separate lines (lead-in, event, date), pinned in 3216-certificado-evento-layout
+  const leads = pdfTs.match(/leadEventParticipation: '[^'\n]*'/g) || [];
+  assert.equal(leads.length, 3, 'leadEventParticipation present in pt-BR, en-US and es-LATAM');
+  assert.ok(!/PDU/i.test(pdfTs.match(/(?:leadEventParticipation|ribbonEventParticipation): '[^'\n]*'/g).join('\n')),
+    'guest copy carries NO PDU claim (gate #1008 Option A)');
   assert.ok(/counter_signed_by\?: string/.test(pdfTs),
     'CertificateData accepts a direct counter-signer (guest certs have no certificates row for hydrate)');
   // #3203: the guest-cert test is isEventGuestCertType (participation or staff), pinned in 3203-certificado-de-equipe

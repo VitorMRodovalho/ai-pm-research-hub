@@ -78,6 +78,8 @@ export interface CertificateData {
   // cannot resolve a guest cert; and the event title for the {event} body placeholder.
   counter_signed_by?: string;
   event_title?: string;
+  // #3216: the event date, frozen at issuance in content_snapshot.event_date (YYYY-MM-DD)
+  event_date?: string;
   // Recognition certs (Ciclo 3 redesign): the co-manager counter-signature image.
   // Resolved by hydrateCertData from certificates.counter_signed_by — the image is
   // the record of a real counter-sign act, never a decorative default.
@@ -124,10 +126,13 @@ const TEMPLATES: Record<string, Record<string, string>> = {
     completion: 'Certificamos que',
     excellence: 'Certificamos que',
     volunteer_agreement: 'Declaramos que',
-    event_participation: 'Certificamos que',
-    event_staff: 'Certificamos que',
-    bodyEventStaff: 'atuou como {role} no {event}, promovido pelo Núcleo de Estudos e Pesquisa em Inteligência Artificial e Gerenciamento de Projetos, iniciativa colaborativa entre capítulos do PMI no Brasil.',
-    bodyEventParticipation: 'participou do {event}, promovido pelo Núcleo de Estudos e Pesquisa em Inteligência Artificial e Gerenciamento de Projetos, iniciativa colaborativa entre capítulos do PMI no Brasil.',
+    event_participation: 'Conferido a',
+    event_staff: 'Conferido a',
+    ribbonEventStaff: 'EQUIPE DO EVENTO',
+    ribbonEventParticipation: 'PARTICIPAÇÃO NO EVENTO',
+    leadEventStaff: 'em reconhecimento à atuação como',
+    leadEventParticipation: 'em reconhecimento à participação no evento',
+    thanksEventStaff: 'Agradecemos a dedicação e o apoio que fizeram este evento acontecer para a nossa comunidade.',
     bodyParticipation: 'participou como pesquisador(a) voluntário(a) do Núcleo de Estudos e Pesquisa em Inteligência Artificial e Gerenciamento de Projetos, uma iniciativa colaborativa entre capítulos do PMI no Brasil.',
     bodyContribution: 'contribuiu como voluntário(a) do Núcleo de Estudos e Pesquisa em Inteligência Artificial e Gerenciamento de Projetos, desempenhando a função de {role}.',
     bodyCompletion: 'concluiu a Trilha PMI de Inteligência Artificial, demonstrando domínio nos fundamentos de IA aplicada ao Gerenciamento de Projetos.',
@@ -160,10 +165,13 @@ const TEMPLATES: Record<string, Record<string, string>> = {
     completion: 'This certifies that',
     excellence: 'This certifies that',
     volunteer_agreement: 'This declares that',
-    event_participation: 'This certifies that',
-    event_staff: 'This certifies that',
-    bodyEventStaff: 'served as {role} at {event}, hosted by the AI & PM Research Hub, a collaborative initiative among PMI chapters in Brazil.',
-    bodyEventParticipation: 'attended {event}, hosted by the AI & PM Research Hub, a collaborative initiative among PMI chapters in Brazil.',
+    event_participation: 'Presented to',
+    event_staff: 'Presented to',
+    ribbonEventStaff: 'EVENT TEAM',
+    ribbonEventParticipation: 'EVENT PARTICIPATION',
+    leadEventStaff: 'in recognition of serving as',
+    leadEventParticipation: 'in recognition of attending the event',
+    thanksEventStaff: 'We thank you for the dedication and support that made this event happen for our community.',
     bodyParticipation: 'served as a volunteer researcher at the AI & PM Research Hub, a collaborative initiative among PMI chapters in Brazil.',
     bodyContribution: 'contributed as a volunteer to the AI & PM Research Hub, serving as {role}.',
     bodyCompletion: 'completed the PMI AI Trail, demonstrating proficiency in AI fundamentals applied to Project Management.',
@@ -196,10 +204,13 @@ const TEMPLATES: Record<string, Record<string, string>> = {
     completion: 'Se certifica que',
     excellence: 'Se certifica que',
     volunteer_agreement: 'Se declara que',
-    event_participation: 'Se certifica que',
-    event_staff: 'Se certifica que',
-    bodyEventStaff: 'actuó como {role} en {event}, promovido por el Hub de Estudios e Investigación en Inteligencia Artificial y Gestión de Proyectos, una iniciativa colaborativa entre capítulos del PMI en Brasil.',
-    bodyEventParticipation: 'participó en {event}, promovido por el Hub de Estudios e Investigación en Inteligencia Artificial y Gestión de Proyectos, una iniciativa colaborativa entre capítulos del PMI en Brasil.',
+    event_participation: 'Otorgado a',
+    event_staff: 'Otorgado a',
+    ribbonEventStaff: 'EQUIPO DEL EVENTO',
+    ribbonEventParticipation: 'PARTICIPACIÓN EN EL EVENTO',
+    leadEventStaff: 'en reconocimiento a su actuación como',
+    leadEventParticipation: 'en reconocimiento a su participación en el evento',
+    thanksEventStaff: 'Agradecemos la dedicación y el apoyo que hicieron posible este evento para nuestra comunidad.',
     bodyParticipation: 'participó como investigador(a) voluntario(a) del Hub de Estudios e Investigación en Inteligencia Artificial y Gestión de Proyectos, una iniciativa colaborativa entre capítulos del PMI en Brasil.',
     bodyContribution: 'contribuyó como voluntario(a) del Hub de Estudios e Investigación en IA y Gestión de Proyectos, desempeñando la función de {role}.',
     bodyCompletion: 'completó la Ruta PMI de Inteligencia Artificial, demostrando dominio en los fundamentos de IA aplicada a la Gestión de Proyectos.',
@@ -632,6 +643,22 @@ function recoSealLabel(title: string | undefined): string {
   return 'NÚCLEO';
 }
 
+/** #3216: the event date in the certificate's language ("26 de novembro de 2026", "November 26, 2026"). */
+function formatEventDate(date: string | undefined, lang: string): string {
+  if (!date) return '';
+  const p = docDateParts(date);
+  if (!p) return '';
+  const day = String(Number(p.d));
+  if (lang === 'en-US') {
+    const en = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    return `${en[p.m - 1]} ${day}, ${p.y}`;
+  }
+  const months = lang === 'es-LATAM'
+    ? ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre']
+    : ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  return `${day} de ${months[p.m - 1]} de ${p.y}`;
+}
+
 /** dd/mm/yyyy (issuance date printed on the recognition cert). */
 function formatShortDate(date: string | undefined): string {
   // #2024: mesmo fuso do documento — os getters locais faziam o DIA depender do ambiente.
@@ -662,22 +689,35 @@ export function buildRecognitionHTML(certData: CertificateData): string {
   const tpl = TEMPLATES[lang] || TEMPLATES['pt-BR'];
   const type = certData.type || 'excellence';
 
-  const ribbon = certData.title || tpl.title;
+  // #3216: an event certificate names its KIND in the ribbon (two certs of one event, participation and
+  // staff, must not look alike), and the event title moves down into the body, on its own line
+  const isEvent = isEventGuestCertType(type);
+  const ribbon = isEvent
+    ? (type === 'event_staff' ? tpl.ribbonEventStaff : tpl.ribbonEventParticipation)
+    : (certData.title || tpl.title);
   const certifyThat = tpl[type] || tpl.participation;
   const isLifetime = /VITAL|LENDA/.test((certData.title || '').toUpperCase());
   // Category-specific body (matches the approved mockup): cycle conclusion and lifetime
   // champions get their own sentence; everyone else uses the type's default body.
   const bodyDefault = tpl['body' + type.charAt(0).toUpperCase() + type.slice(1)] || tpl.bodyExcellence;
   const bodyText = (
-    type === 'event_participation' ? (tpl.bodyEventParticipation || tpl.bodyParticipation) :
-    type === 'event_staff' ? tpl.bodyEventStaff :
     type === 'participation' ? tpl.bodyConclusion :
     isLifetime ? tpl.bodyExcellenceLifetime :
     bodyDefault
-  // #3203: the role can be text typed at issuance (event staff), so it is escaped, and passed through a
-  // function so a '$' in it is never read as a replacement pattern
-  ).replace('{role}', () => escHtml(certData.function_role || ''))
-   .replace('{event}', certData.event_title || certData.title || '');
+  ).replace('{role}', () => escHtml(certData.function_role || ''));
+
+  // #3216: event certificates print their data on separate lines (lead-in, the role in bold for staff,
+  // the event in the accent colour, the event date) instead of one paragraph; staff adds a thank-you.
+  // The role is text typed at issuance (#3203) and the title is event data, so both are escaped.
+  const eventRole = type === 'event_staff' ? (certData.function_role || '') : '';
+  const eventDate = formatEventDate(certData.event_date, lang);
+  const eventHtml = isEvent
+    ? `<div class="rc-evlead">${type === 'event_staff' ? tpl.leadEventStaff : tpl.leadEventParticipation}</div>`
+      + (eventRole ? `<div class="rc-evrole">${escHtml(eventRole)}</div>` : '')
+      + `<div class="rc-evname">${escHtml(certData.event_title || certData.title || '')}</div>`
+      + (eventDate ? `<div class="rc-evdate">${eventDate}</div>` : '')
+      + (type === 'event_staff' ? `<p class="rc-evthanks">${tpl.thanksEventStaff}</p>` : '')
+    : '';
 
   // description convention: line 1 = highlight/pill; remaining lines = recognized team
   const lines = (certData.description || '').split('\n').map(s => s.trim()).filter(Boolean);
@@ -729,6 +769,12 @@ export function buildRecognitionHTML(certData: CertificateData): string {
     .rc-name{font-size:27pt;font-weight:700;color:#1a365d;margin-top:2mm}
     .rc-pill{display:inline-block;margin-top:4mm;background:#F6F2FB;border:1.2px solid #461DA3;color:#2c2150;font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:11pt;padding:2.2mm 7mm;border-radius:6mm}
     .rc-text{max-width:172mm;margin:5mm auto 0;font-size:12.5pt;line-height:1.7;color:#3a4654}
+    .rc-evlead{margin:4mm auto 0;max-width:180mm;font-size:12.5pt;color:#3a4654;line-height:1.5}
+    .rc-evrole{font-size:14pt;font-weight:700;color:#1a365d;margin-top:1mm}
+    .rc-evrole::first-letter{text-transform:uppercase}
+    .rc-evname{max-width:200mm;margin:1.5mm auto 0;font-size:13pt;font-weight:700;color:#c2410c;line-height:1.35}
+    .rc-evdate{font-size:12pt;font-weight:700;color:#25313f;margin-top:1.5mm}
+    .rc-evthanks{max-width:215mm;margin:3mm auto 0;font-size:11.5pt;font-style:italic;color:#5b6674;line-height:1.5}
     .rc-teamlabel{font-family:Arial,Helvetica,sans-serif;font-size:8pt;letter-spacing:3px;color:#8792a0;margin-top:4mm}
     .rc-team{font-size:11.5pt;color:#2c3644;margin-top:1mm}
     .rc-meta{font-size:10pt;color:#8792a0;margin-top:4mm}
@@ -766,7 +812,7 @@ export function buildRecognitionHTML(certData: CertificateData): string {
       <div class="rc-que">${certifyThat}</div>
       <div class="rc-name">${certData.member_name || ''}</div>
       ${pillHtml}
-      <p class="rc-text">${bodyText}</p>
+      ${isEvent ? eventHtml : `<p class="rc-text">${bodyText}</p>`}
       ${teamHtml}
       ${metaHtml}
     </div>

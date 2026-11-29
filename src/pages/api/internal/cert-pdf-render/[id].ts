@@ -155,6 +155,8 @@ async function buildGuestCertData(guest: GuestCertRow, sb: any): Promise<Certifi
     type: guest.type,
     title: guest.title || undefined,
     event_title: eventTitle,
+    // #3216: the event date printed on the certificate, frozen at issuance
+    event_date: snap.event_date || undefined,
     // #3203: an event staff cert prints the function exercised, frozen at issuance
     function_role: guest.type === 'event_staff' ? (snap.staff_role || undefined) : undefined,
     verification_code: guest.verification_code || undefined,
