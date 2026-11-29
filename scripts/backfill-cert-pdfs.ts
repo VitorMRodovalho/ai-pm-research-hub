@@ -195,6 +195,9 @@ async function buildGuestCertData(guest: GuestCertRow): Promise<CertificateData>
     verification_code: guest.verification_code || undefined,
     issued_by: guest.issued_by || undefined,
     counter_signed_by: guest.counter_signed_by || undefined,
+    // #3214: the function frozen at issuance, printed only on the event staff certificate, same as
+    // the render route (#3203); without it a regenerated event_staff PDF loses "atuou como {função}"
+    function_role: guest.type === 'event_staff' ? (snap.staff_role || undefined) : undefined,
     description: guest.description || undefined,
     language: guest.language || 'pt-BR',
     signed_at: guest.issued_at || undefined,
