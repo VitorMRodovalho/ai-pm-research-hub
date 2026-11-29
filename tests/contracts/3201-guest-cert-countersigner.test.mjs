@@ -7,7 +7,7 @@
  * file would have had their handwriting printed above someone else's name.
  *
  * Each assertion binds the condition to the result (.claude/rules/guards.md):
- *   A. the template picks the counter-signer only for type === 'event_participation' with a name,
+ *   A. the template picks the counter-signer only for an event cert type (#3203: participation or staff) with a name,
  *      and the fallback stays the Co-Gestor for every other recognition cert
  *   B. the printed name and role are escaped (typed text reaches the PDF)
  *   C. the render route feeds name and role from content_snapshot, only when counter_signed_by exists
@@ -39,7 +39,8 @@ function latestIssueBody() {
 }
 
 test('A: counter-signer only for a counter-signed event cert; Co-Gestor otherwise', () => {
-  assert.match(pdfTs, /const isEventCounterSigned = type === 'event_participation' && !!certData\.counter_signed_by_name;/);
+  // #3203: both event certificate types (participation and staff) take the counter-signer
+  assert.match(pdfTs, /const isEventCounterSigned = isEventGuestCertType\(type\) && !!certData\.counter_signed_by_name;/);
   assert.match(pdfTs, /const secondName = isEventCounterSigned \? escHtml\(certData\.counter_signed_by_name!\) : 'Fabricio R\. C\. Costa';/);
   assert.match(pdfTs, /const secondRole = isEventCounterSigned\s*\?\s*escHtml\(certData\.counter_signed_by_role \|\| tpl\.roleCounterSigner\)\s*:\s*tpl\.roleCoGestor;/);
   assert.match(pdfTs, /<div class="rc-signame">\$\{secondName\}<\/div><div class="rc-sigrole">\$\{secondRole\}<\/div>/);

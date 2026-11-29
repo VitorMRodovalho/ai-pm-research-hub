@@ -146,7 +146,8 @@ test('#1098 static: pdf.ts renders event_participation via the recognition templ
     'guest body copy carries NO PDU claim (gate #1008 Option A)');
   assert.ok(/counter_signed_by\?: string/.test(pdfTs),
     'CertificateData accepts a direct counter-signer (guest certs have no certificates row for hydrate)');
-  assert.ok(/certRow\?\.counter_signed_by\s*\|\|\s*\(certData\.type === 'event_participation' \? certData\.counter_signed_by : undefined\)/.test(pdfTs),
+  // #3203: the guest-cert test is isEventGuestCertType (participation or staff), pinned in 3203-certificado-de-equipe
+  assert.ok(/certRow\?\.counter_signed_by\s*\|\|\s*\(isEventGuestCertType\(certData\.type\) \? certData\.counter_signed_by : undefined\)/.test(pdfTs),
     'hydrateCertData falls back to the directly-passed counter-signer ONLY for guest certs — member certs keep resolving from the DB row (review fix 2026-07-04)');
 });
 

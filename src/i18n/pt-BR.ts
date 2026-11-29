@@ -5824,6 +5824,7 @@ const ptBR: Record<string, string> = {
   'verify.typeName.contribution': 'Certificado de contribuição',
   'verify.typeName.alumni_recognition': 'Reconhecimento de alumni',
   'verify.typeName.event_participation': 'Certificado de participação em evento',
+  'verify.typeName.event_staff': 'Certificado de atuação em evento',
   'verify.issuedTo': 'Emitido para',
   'verify.issuedAt': 'Data',
   'verify.issuedBy': 'Emitido por',
