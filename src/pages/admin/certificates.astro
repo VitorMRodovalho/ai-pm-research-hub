@@ -18,6 +18,9 @@ const langPrefix = lang === 'pt-BR' ? '' : lang === 'en-US' ? '/en' : '/es';
       <button data-cert-tab="certificados" class="cert-tab-btn px-4 py-2 text-sm font-semibold border-0 bg-transparent cursor-pointer -mb-px border-b-2 border-transparent text-[var(--text-muted)]">
         {t('admin.certificates.tabCerts', lang)}
       </button>
+      <button data-cert-tab="eventos" class="cert-tab-btn px-4 py-2 text-sm font-semibold border-0 bg-transparent cursor-pointer -mb-px border-b-2 border-transparent text-[var(--text-muted)]">
+        {t('admin.certificates.tabEvents', lang)}
+      </button>
     </div>
 
     <!-- Tab: Volunteer Agreements -->
@@ -40,6 +43,16 @@ const langPrefix = lang === 'pt-BR' ? '' : lang === 'en-US' ? '/en' : '/es';
       <div id="admin-certs-pending" class="space-y-3"></div>
       <div id="admin-certs-signed" class="space-y-3"></div>
       <div id="admin-certs-loading" class="text-center py-8 text-[var(--text-muted)] text-sm">...</div>
+    </section>
+
+    <!-- Tab: Event certificates (event_guest_certificates: participation + staff), read through RLS egc_read -->
+    <section data-cert-panel="eventos" class="space-y-4 hidden">
+      <p class="text-[11px] text-[var(--text-muted)] bg-[var(--surface-section-cool)] rounded-lg px-3 py-1.5">{t('admin.certificates.eventsTabHint', lang)}</p>
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="evcerts-filter-event" class="text-[11px] px-2 py-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--surface-base)] text-[var(--text-primary)] max-w-full"></select>
+      </div>
+      <div id="evcerts-summary" class="text-xs text-[var(--text-muted)]"></div>
+      <div id="evcerts-list" class="space-y-3"><div class="text-center py-8 text-[var(--text-muted)] text-sm">...</div></div>
     </section>
   </main>
 </AdminLayout>
@@ -400,5 +413,115 @@ const langPrefix = lang === 'pt-BR' ? '' : lang === 'en-US' ? '/en' : '/es';
         return;
       }
     });
+  })();
+</script>
+
+<script>
+  // #3222: event certificates (event_guest_certificates) had no management screen; the only way to
+  // see one was /verify/<code>. This tab lists them per event with the counter-signature act
+  // (counter_signed_at, #3218) and whether the frozen PDF is ready. Read-only: RLS egc_read
+  // (manage_platform or manage_event) is the gate; issuing and counter-signing stay where they are.
+  import { t } from '../../i18n/utils';
+  import type { Lang } from '../../i18n/utils';
+
+  function esc(s: any): string {
+    return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function fmtDate(d: string | null, lang: Lang): string {
+    if (!d) return '';
+    const dt = new Date(String(d).length <= 10 ? d + 'T12:00:00' : d);
+    if (isNaN(dt.getTime())) return String(d);
+    return dt.toLocaleDateString(lang === 'en-US' ? 'en-US' : lang === 'es-LATAM' ? 'es-ES' : 'pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+
+  (async () => {
+    const lang = ((window as any).__adminCertsLang || 'pt-BR') as Lang;
+    const panel = document.querySelector('[data-cert-panel="eventos"]');
+    const listEl = document.getElementById('evcerts-list');
+    const sumEl = document.getElementById('evcerts-summary');
+    const sel = document.getElementById('evcerts-filter-event') as HTMLSelectElement | null;
+    if (!panel || !listEl || !sumEl || !sel) return;
+    const verifyPrefix = lang === 'en-US' ? '/en/verify/' : '/verify/';
+
+    let loaded = false;
+    const load = async () => {
+      if (loaded) return;
+      loaded = true;
+      let sb: any = null;
+      for (let i = 0; i < 20 && !sb; i++) { sb = (window as any).navGetSb?.(); if (!sb) await new Promise((r) => setTimeout(r, 300)); }
+      if (!sb) { listEl.innerHTML = `<div class="text-center py-8 text-red-600 text-sm">${esc(t('admin.certificates.errorLoading', lang))}</div>`; return; }
+
+      const { data, error } = await sb.from('event_guest_certificates')
+        .select('id, event_id, type, verification_code, status, issued_at, counter_signed_by, counter_signed_at, revoked_at, pdf_url, content_snapshot')
+        .order('issued_at', { ascending: false });
+      if (error) {
+        console.error('[admin/certificates] event certs load failed:', error.message);
+        listEl.innerHTML = `<div class="text-center py-8 text-red-600 text-sm">${esc(t('admin.certificates.errorLoading', lang))}</div>`;
+        return;
+      }
+      const rows: any[] = data || [];
+      if (rows.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-8 text-[var(--text-muted)] text-sm">${esc(t('admin.certificates.eventsNone', lang))}</div>`;
+        return;
+      }
+
+      // one option per event, newest first, labelled by the snapshot's title and date
+      const events = new Map<string, { title: string; date: string }>();
+      for (const r of rows) {
+        if (!events.has(r.event_id)) events.set(r.event_id, { title: r.content_snapshot?.event_title || r.event_id, date: r.content_snapshot?.event_date || '' });
+      }
+      sel.innerHTML = [...events.entries()]
+        .map(([id, ev]) => `<option value="${esc(id)}">${esc(ev.title)}${ev.date ? ' · ' + esc(fmtDate(ev.date, lang)) : ''}</option>`).join('');
+
+      const render = () => {
+        const list = rows.filter((r) => r.event_id === sel.value)
+          .sort((a, b) => (a.type === b.type ? String(a.content_snapshot?.guest_name || '').localeCompare(String(b.content_snapshot?.guest_name || ''), 'pt-BR') : a.type === 'event_staff' ? -1 : 1));
+        const live = list.filter((r) => !r.revoked_at && r.status === 'issued');
+        const signed = live.filter((r) => r.counter_signed_at).length;
+        const waiting = live.filter((r) => r.counter_signed_by && !r.counter_signed_at).length;
+        const pdfReady = live.filter((r) => r.pdf_url).length;
+        sumEl.textContent = t('admin.certificates.eventsSummary', lang)
+          .replace('{n}', String(live.length)).replace('{signed}', String(signed))
+          .replace('{waiting}', String(waiting)).replace('{pdf}', String(pdfReady));
+
+        listEl.innerHTML = `
+          <div class="rounded-xl border border-[var(--border-default)] bg-[var(--surface-card)] overflow-hidden divide-y divide-[var(--border-subtle)]">
+            ${list.map((r) => {
+              const snap = r.content_snapshot || {};
+              const typeLabel = r.type === 'event_staff' ? t('certificates.countersign.typeStaff', lang) : t('certificates.countersign.typeParticipation', lang);
+              let csChip: string;
+              if (r.revoked_at || r.status !== 'issued') {
+                csChip = `<span class="text-[10px] px-2 py-0.5 rounded-full bg-red-100 text-red-700">${esc(t('admin.certificates.eventsRevoked', lang))}</span>`;
+              } else if (r.counter_signed_at) {
+                csChip = `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">${esc(t('admin.certificates.eventsCounterSigned', lang).replace('{name}', snap.counter_signed_by_name || '').replace('{date}', fmtDate(r.counter_signed_at, lang)))}</span>`;
+              } else if (r.counter_signed_by) {
+                csChip = `<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">${esc(t('admin.certificates.eventsAwaiting', lang).replace('{name}', snap.counter_signed_by_name || ''))}</span>`;
+              } else {
+                csChip = `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">${esc(t('admin.certificates.eventsNoCounterSigner', lang))}</span>`;
+              }
+              const pdfChip = r.pdf_url
+                ? ''
+                : `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">${esc(t('admin.certificates.eventsPdfPending', lang))}</span>`;
+              const code = esc(r.verification_code);
+              return `
+                <div class="px-5 py-3 flex items-center gap-3 flex-wrap">
+                  <div class="flex-1 min-w-0">
+                    <div class="text-sm font-medium text-[var(--text-primary)]">${esc(snap.guest_name)}</div>
+                    <div class="text-xs text-[var(--text-muted)]">${esc(typeLabel)}${snap.staff_role ? ' · ' + esc(snap.staff_role) : ''} · ${code}</div>
+                    <div class="flex flex-wrap gap-1 mt-1">${csChip}${pdfChip}</div>
+                  </div>
+                  ${r.pdf_url && !r.revoked_at && r.status === 'issued'
+                    ? `<a href="/api/certificates/guest-pdf/${code}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg border border-navy text-navy text-[12px] font-semibold no-underline hover:bg-navy/5">📄 PDF</a>`
+                    : ''}
+                  <a href="${verifyPrefix}${code}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg border border-[var(--border-default)] text-[var(--text-primary)] text-[12px] font-semibold no-underline hover:bg-[var(--surface-hover)]">${esc(t('admin.certificates.eventsVerify', lang))}</a>
+                </div>`;
+            }).join('')}
+          </div>`;
+      };
+      sel.addEventListener('change', render);
+      render();
+    };
+
+    document.querySelector('[data-cert-tab="eventos"]')?.addEventListener('click', () => { load(); });
   })();
 </script>
