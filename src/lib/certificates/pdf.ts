@@ -675,7 +675,7 @@ function formatShortDate(date: string | undefined): string {
  *                    remaining lines = the recognized team (tribe certs)
  *   - type         → body text (bodyExcellence / bodyParticipation) via the i18n dict
  *   - seal label   → derived from the title (recoSealLabel)
- *   - verify host  → CERT_VERIFY_HOST (chapter-institutional domain)
+ *   - verify host  → CERT_VERIFY_HOST (the platform domain since #3223)
  * Signatories are the Gestor plus the Co-Gestor, except a counter-signed EVENT guest cert, whose
  * second signatory is the member who counter-signed (name and role frozen at issuance, #3201).
  * All strings i18n'd.
