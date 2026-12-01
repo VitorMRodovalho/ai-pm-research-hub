@@ -116,6 +116,8 @@ test('FAQ: cada item renderiza a pergunta no summary e a resposta no mesmo detai
 
 test('webinar: o bloco só aparece com AIRMEET_URL e antes do fim do webinar, e o botão leva ao Airmeet', () => {
   assert.match(LIB, /^export const AIRMEET_URL: string \| null = /m);
+  // Preenchida, a chave só pode ser um evento do Airmeet do PMI Latam, por https.
+  assert.match(LIB, /^export const AIRMEET_URL: string \| null = (?:null|'https:\/\/pmilatam\.airmeet\.com\/e\/[0-9a-f-]{36}');$/m);
   assert.match(LIB, /^export const WEBINAR_ENDS_AT = new Date\('2026-12-09T20:10:00-03:00'\);/m);
   assert.match(
     LIB,

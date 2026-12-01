@@ -10,7 +10,7 @@ export const SYMPLA_URL: string | null = 'https://www.sympla.com.br/evento-onlin
 // AIRMEET_URL é a ÚNICA chave do bloco do webinar de apresentação (09/12/2026, 19h30 em Brasília, 40 min):
 // enquanto for null, a página não mostra o bloco; com o endereço do evento no Airmeet, mostra até o fim do
 // webinar (WEBINAR_ENDS_AT) e some sozinho depois. O guard acompanha os dois lados.
-export const AIRMEET_URL: string | null = null;
+export const AIRMEET_URL: string | null = 'https://pmilatam.airmeet.com/e/91106950-edc8-11f1-a916-2d24bd3f9774';
 export const WEBINAR_ENDS_AT = new Date('2026-12-09T20:10:00-03:00');
 
 export function isWebinarBlockVisible(now: Date = new Date()): boolean {
