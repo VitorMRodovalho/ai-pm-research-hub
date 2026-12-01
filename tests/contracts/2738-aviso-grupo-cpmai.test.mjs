@@ -1,23 +1,22 @@
 /**
- * Contract #2738 (parte F): aviso "Em breve" do Grupo de Estudos PMI-CPMAI na home, até 05/11/2026.
+ * Contract #2738 / #3091: aviso do Grupo de Estudos PMI-CPMAI na home, perto da escada (#trail).
  *
- * DECISÃO DO GP (19/10/2026): perto da escada (#trail), um aviso só de texto (a iniciativa é confidencial,
- * nada dela é lido do banco), com o grupo abrindo em 05/11. O aviso some depois desse dia, no fim do dia pelo
- * horário de Brasília (UTC−3), e a data mora numa constante só.
- * CORREÇÃO DO GP (20/10/2026): o grupo é pago, com preço diferenciado para filiados ao PMI (não para membros
- * do Núcleo; TAP M05: ingresso de filiado, não filiado e voluntário do PMI-GO). O texto não diz mais "para
- * membros do Núcleo", e o link "Ainda não é membro? Entre numa linha" saiu, porque sugeria que entrar no
- * Núcleo dava acesso ao grupo.
+ * HISTÓRIA
+ *   #2738 (GP, 19/10/2026): aviso "Em breve", só texto, saiu do ar em 06/11/2026. O grupo é pago, com preço
+ *   diferenciado para filiados ao PMI (correção de 20/10), e o aviso nunca levou a entrar no Núcleo.
+ *   #2553 (GP, 22/10/2026): o site nunca anuncia inscrição antes de a coordenação do grupo abri-la.
+ *   #3091 (GP, 01/12/2026, opção A): com a inscrição aberta no Sympla, o aviso volta como "Inscrições abertas",
+ *   leva à página /grupo-de-estudos-cpmai e some no início da 1ª turma (20/02/2027, meia-noite de Brasília).
  *
  * O QUE ESTE GUARD AFIRMA
- *   A. A regra de saída, exercida nos dois lados do limite: aparece em 05/11 às 23:59:59 de Brasília e
- *      some às 00:00:00 de 06/11 (03:00:00Z).
- *   B. O componente só renderiza quando a regra diz que sim, e a home o renderiza dentro da escada; o botão
- *      leva às Reuniões Gerais na língua da página, e não há link para entrar no Núcleo.
- *   C. O texto é o aprovado, palavra por palavra, nas três línguas; a chave do link de entrada não existe.
+ *   A. A regra de saída, nos dois lados do limite, e a regra de abertura: sem endereço do Sympla o aviso não
+ *      aparece, em data nenhuma. É assim que a decisão de 22/10 continua valendo: dizer "inscrições abertas" só
+ *      é possível com a chave de abertura preenchida.
+ *   B. O componente só renderiza quando a regra deixa, a escada o renderiza, e o único botão leva à página do
+ *      grupo na língua da página; não há link para entrar no Núcleo.
+ *   C. O texto é o aprovado, palavra por palavra, nas três línguas; sem preço, sem PDU.
  *   D. A data de saída aparece uma vez só no código.
- *   E. O anúncio antigo do CPMAI perdeu a frase "grupo de estudos em formação — anúncio em breve", que o
- *      aviso deixou repetida (pedido do GP); o resto do anúncio continua.
+ *   E. O anúncio antigo do CPMAI não promete mais "anúncio em breve" do grupo.
  */
 
 import test from 'node:test';
@@ -26,21 +25,29 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { maskJsComments } from '../helpers/guard-pin-staleness.mjs';
 import { isCpmaiStudyGroupNoticeVisible, CPMAI_STUDY_GROUP_NOTICE_UNTIL } from '../../src/lib/cpmaiStudyGroupNotice.ts';
+import { SYMPLA_URL } from '../../src/lib/cpmaiStudyGroupPage.ts';
 
 const ROOT = process.cwd();
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
 const maskAstro = (src) => maskJsComments(src).replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, ' '));
 
-test('A: o aviso aparece até o fim de 05/11 em Brasília e some depois', () => {
-  const visible = (iso) => isCpmaiStudyGroupNoticeVisible(new Date(iso));
-  assert.equal(visible('2026-10-19T12:00:00-03:00'), true, 'hoje');
-  assert.equal(visible('2026-11-05T09:00:00-03:00'), true, 'no dia da abertura');
-  assert.equal(visible('2026-11-05T23:59:59-03:00'), true, 'último segundo de 05/11 em Brasília');
-  assert.equal(visible('2026-11-06T02:59:59Z'), true, 'o mesmo instante, em UTC');
-  assert.equal(visible('2026-11-06T00:00:00-03:00'), false, 'meia-noite de 06/11 em Brasília');
-  assert.equal(visible('2026-11-06T03:00:00Z'), false, 'o mesmo instante, em UTC');
-  assert.equal(visible('2027-01-01T00:00:00-03:00'), false, 'depois');
-  assert.equal(CPMAI_STUDY_GROUP_NOTICE_UNTIL.toISOString(), '2026-11-06T03:00:00.000Z');
+test('A: o aviso aparece até o fim de 19/02/2027 em Brasília, e só com a inscrição aberta', () => {
+  const url = 'https://www.sympla.com.br/evento-exemplo';
+  const visible = (iso, u = url) => isCpmaiStudyGroupNoticeVisible(new Date(iso), u);
+  assert.equal(visible('2026-12-01T12:00:00-03:00'), true, 'hoje');
+  assert.equal(visible('2027-02-19T23:59:59-03:00'), true, 'último segundo antes da turma, em Brasília');
+  assert.equal(visible('2027-02-20T02:59:59Z'), true, 'o mesmo instante, em UTC');
+  assert.equal(visible('2027-02-20T00:00:00-03:00'), false, 'meia-noite de 20/02 em Brasília');
+  assert.equal(visible('2027-02-20T03:00:00Z'), false, 'o mesmo instante, em UTC');
+  assert.equal(visible('2027-06-01T00:00:00-03:00'), false, 'depois');
+  assert.equal(CPMAI_STUDY_GROUP_NOTICE_UNTIL.toISOString(), '2027-02-20T03:00:00.000Z');
+  // A chave de abertura: sem Sympla, nada, nem dentro da janela.
+  assert.equal(visible('2026-12-01T12:00:00-03:00', null), false, 'sem endereço do Sympla o aviso não aparece');
+  // O padrão do segundo argumento é a chave da página, e hoje ela está preenchida.
+  assert.equal(isCpmaiStudyGroupNoticeVisible(new Date('2026-12-01T12:00:00-03:00')), SYMPLA_URL !== null);
+  const lib = maskJsComments(read('src/lib/cpmaiStudyGroupNotice.ts'));
+  assert.match(lib, /enrollmentUrl: string \| null = SYMPLA_URL,/);
+  assert.match(lib, /return enrollmentUrl !== null && now\.getTime\(\) < CPMAI_STUDY_GROUP_NOTICE_UNTIL\.getTime\(\);/);
 });
 
 test('B: o componente só renderiza quando a regra deixa, e a escada o renderiza', () => {
@@ -49,27 +56,31 @@ test('B: o componente só renderiza quando a regra deixa, e a escada o renderiza
   assert.match(src, /const visible = isCpmaiStudyGroupNoticeVisible\(new Date\(\)\);/);
   const body = src.split(/^---$/m)[2] || '';
   assert.match(body, /^\s*\{visible && \(\s*<aside id="cpmai-study-group-notice"[\s\S]*<\/aside>\s*\)\}\s*$/, 'todo o markup fica dentro de {visible && (...)}');
-  assert.match(body, /<a href=\{`\$\{langPrefix\}\/reunioes-gerais`\}[^>]*>\s*\{t\('cpmaiStudyGroup\.cta', lang\)\} →\s*<\/a>/);
+  assert.match(body, /<a href=\{`\$\{langPrefix\}\/grupo-de-estudos-cpmai`\}[^>]*>\s*\{t\('cpmaiStudyGroup\.cta', lang\)\} →\s*<\/a>/);
   assert.doesNotMatch(body, /href="#join"|cpmaiStudyGroup\.join/, 'o aviso não leva a entrar no Núcleo (correção de 20/10)');
-  assert.equal((body.match(/<a\b/g) || []).length, 1, 'um link só: o botão das Reuniões Gerais');
+  assert.equal((body.match(/<a\b/g) || []).length, 1, 'um link só: o botão da página do grupo');
   const ladder = maskAstro(read('src/components/sections/LadderSection.astro'));
   assert.match(ladder, /import CpmaiStudyGroupNotice from '\.\/CpmaiStudyGroupNotice\.astro';/);
   assert.match(ladder, /<section class="[^"]*" id="trail">[\s\S]*?<CpmaiStudyGroupNotice lang=\{lang\} \/>/);
 });
 
-test('C: o texto é o aprovado nas três línguas, não promete abertura, e o link de entrada não existe', () => {
+test('C: o texto é o aprovado nas três línguas, sem preço nem PDU, e o link de entrada não existe', () => {
   const approved = {
     'pt-BR': {
-      badge: 'Em breve',
+      badge: 'Inscrições abertas',
       title: 'Grupo de Estudos PMI-CPMAI',
-      body: 'Estudo crítico e aplicado da metodologia CPMAI, à luz dos padrões do PMI e de casos reais. Não é curso preparatório para a prova. O grupo é pago, com valor diferenciado para filiados ao PMI. Pré-lançamento na Reunião Geral de 05/11, aberta ao público.',
-      cta: 'Saiba mais',
+      body: 'Estudo crítico e aplicado da metodologia CPMAI, à luz dos padrões do PMI e de casos reais. Não é curso preparatório para a prova. São 8 encontros semanais ao vivo pelo Zoom, com início previsto em 20 de fevereiro de 2027. O grupo é pago, com valor diferenciado para filiados ao PMI.',
+      cta: 'Conheça o grupo e inscreva-se',
     },
     'en-US': {
-      body: 'A critical, applied study of the CPMAI methodology, in light of PMI standards and real cases. It is not an exam prep course. The group is paid, with a special price for PMI members. Pre-launch at the November 5 General Meeting, open to the public.',
+      badge: 'Enrollment open',
+      body: 'A critical, applied study of the CPMAI methodology, in light of PMI standards and real cases. It is not an exam prep course. Eight weekly live sessions on Zoom, expected to start on February 20, 2027. The group is paid, with a special price for PMI members.',
+      cta: 'See the group and enroll',
     },
     'es-LATAM': {
-      body: 'Estudio crítico y aplicado de la metodología CPMAI, a la luz de los estándares del PMI y de casos reales. No es un curso preparatorio para el examen. El grupo es de pago, con un valor diferenciado para miembros del PMI. Prelanzamiento en la Reunión General del 5 de noviembre, abierta al público.',
+      badge: 'Inscripciones abiertas',
+      body: 'Estudio crítico y aplicado de la metodología CPMAI, a la luz de los estándares del PMI y de casos reales. No es un curso preparatorio para el examen. Son 8 encuentros semanales en vivo por Zoom, con inicio previsto el 20 de febrero de 2027. El grupo es de pago, con un valor diferenciado para miembros del PMI.',
+      cta: 'Conoce el grupo e inscríbete',
     },
   };
   for (const [dict, keys] of Object.entries(approved)) {
@@ -78,11 +89,10 @@ test('C: o texto é o aprovado nas três línguas, não promete abertura, e o li
       assert.ok(src.includes(`  'cpmaiStudyGroup.${k}': '${v}',\n`), `${dict} cpmaiStudyGroup.${k}`);
     }
     for (const k of ['badge', 'title', 'body', 'cta']) assert.match(src, new RegExp(`'cpmaiStudyGroup\\.${k}': '[^']+',`), `${dict} ${k}`);
-    // #2553 (GP 22/10/2026): a inscrição não está aberta e o site nunca anuncia antes da coordenação do grupo.
-    // Nenhuma das línguas pode dizer que o grupo "abre" ou que a inscrição está aberta ("aberta ao público" é a
-    // Reunião Geral, e continua).
     const notice = [...src.matchAll(/'cpmaiStudyGroup\.\w+': '([^']+)',/g)].map((m) => m[1]).join(' ');
-    assert.doesNotMatch(notice, /\babre\b|\bopens\b|inscri[çc][õo](?:es|n)\s+abiert|inscri[çc][õo]es\s+abertas|enrol+ment\s+(?:is\s+)?open|registration\s+(?:is\s+)?open/i, `${dict}: o aviso promete abertura`);
+    // Preço e lote ficam no Sympla; o site nunca promete PDU.
+    assert.doesNotMatch(notice, /R\$|US\$|\bPDUs?\b|\d+[.,]\d{2}\b/i, `${dict}: preço ou PDU no aviso`);
+    assert.doesNotMatch(notice, /—/, `${dict}: travessão longo`);
     assert.doesNotMatch(src, /'cpmaiStudyGroup\.join'/, `${dict}: a chave do link de entrada saiu`);
   }
 });
