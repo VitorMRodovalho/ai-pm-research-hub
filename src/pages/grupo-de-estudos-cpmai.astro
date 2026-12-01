@@ -9,11 +9,19 @@
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { t, getLangFromURL, type Lang } from '../i18n/utils';
-import { SYMPLA_URL, PMI_CPMAI_STEPS_URL, VOLUNTEER_OPENINGS } from '../lib/cpmaiStudyGroupPage';
+import {
+  SYMPLA_URL,
+  AIRMEET_URL,
+  isWebinarBlockVisible,
+  FAQ_ITEMS,
+  PMI_CPMAI_STEPS_URL,
+  VOLUNTEER_OPENINGS,
+} from '../lib/cpmaiStudyGroupPage';
 
 const lang: Lang = getLangFromURL(Astro.url.pathname + Astro.url.search);
 const k = (key: string) => t(`cpmaiGroupPage.${key}`, lang);
 const STUDY_ITEMS = ['study.item1', 'study.item2', 'study.item3', 'study.item4'] as const;
+const showWebinar = isWebinarBlockVisible(new Date());
 ---
 
 <BaseLayout
@@ -69,6 +77,34 @@ const STUDY_ITEMS = ['study.item1', 'study.item2', 'study.item3', 'study.item4']
         <p class="text-[15px] font-semibold text-[var(--text-primary)]">{k('enroll.soon')}</p>
       )}
       <p class="text-[14px] text-[var(--text-secondary)]">{k('enroll.discounts')}</p>
+    </section>
+
+    {showWebinar && (
+      <section
+        aria-labelledby="cpmai-group-webinar"
+        class="rounded-xl border border-[var(--border-default)] bg-[var(--surface-card)] p-6 space-y-3 text-center"
+      >
+        <h2 id="cpmai-group-webinar" class="text-xl font-extrabold text-navy">{k('webinar.title')}</h2>
+        <p class="text-[15px] text-[var(--text-secondary)]">{k('webinar.body')}</p>
+        <a
+          href={AIRMEET_URL!}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-block rounded-lg border border-navy px-6 py-3 text-[15px] font-bold text-navy hover:opacity-90"
+        >{k('webinar.cta')}</a>
+      </section>
+    )}
+
+    <section aria-labelledby="cpmai-group-faq" class="space-y-3">
+      <h2 id="cpmai-group-faq" class="text-xl font-extrabold text-navy">{k('faq.title')}</h2>
+      <div class="space-y-2">
+        {FAQ_ITEMS.map((n) => (
+          <details class="rounded-lg border border-[var(--border-default)] bg-[var(--surface-card)] p-4">
+            <summary class="cursor-pointer text-[15px] font-bold text-[var(--text-primary)]">{k(`faq.q${n}`)}</summary>
+            <p class="mt-2 text-[15px] text-[var(--text-secondary)]">{k(`faq.a${n}`)}</p>
+          </details>
+        ))}
+      </div>
     </section>
 
     <section aria-labelledby="cpmai-group-team" class="space-y-3">

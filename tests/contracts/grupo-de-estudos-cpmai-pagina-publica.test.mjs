@@ -4,7 +4,9 @@
  * Hermético: lê a página, as duas páginas de língua, a configuração, os 3 dicionários, o menu e o sitemap.
  * Fixa (a) a paridade das chaves nas 3 línguas, (b) as regras de texto (sem travessão longo, sem preço, sem
  * "chancelado"/"endossado", sem PDU, e "curso" só para o curso do PMI), (c) os dois ramos da inscrição amarrados
- * a SYMPLA_URL, (d) página estática e indexável, fora do menu, e (e) /en e /es pelo meta refresh com ?lang=.
+ * a SYMPLA_URL, (d) página estática e indexável, fora do menu, (e) /en e /es pelo meta refresh com ?lang=,
+ * (f) o FAQ com cada pergunta amarrada à sua resposta, e (g) o bloco do webinar amarrado a AIRMEET_URL e ao fim do
+ * webinar (decisão do GP, 01/12/2026).
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,6 +27,12 @@ function pageKeys(lang) {
 }
 const DICTS = Object.fromEntries(LANGS.map((l) => [l, pageKeys(l)]));
 
+function faqNumbers() {
+  const m = LIB.match(/^export const FAQ_ITEMS = \[([^\]]*)\] as const;/m);
+  assert.ok(m, 'FAQ_ITEMS ausente na configuração');
+  return [...m[1].matchAll(/'(\d+)'/g)].map((x) => x[1]);
+}
+
 test('as 3 línguas têm exatamente as mesmas chaves cpmaiGroupPage.*, e nenhuma vazia', () => {
   const pt = [...DICTS['pt-BR'].keys()].sort();
   assert.ok(pt.length >= 30, `pt-BR tem só ${pt.length} chaves cpmaiGroupPage.*`);
@@ -39,6 +47,7 @@ test('toda chave do dicionário é usada pela página ou pela configuração, e 
     ...[...PAGE.matchAll(/\bk\('([^']+)'\)/g)].map((m) => `cpmaiGroupPage.${m[1]}`),
     ...[...PAGE.matchAll(/'(study\.item\d)'/g)].map((m) => `cpmaiGroupPage.${m[1]}`),
     ...[...LIB.matchAll(/labelKey: '([^']+)'/g)].map((m) => m[1]),
+    ...faqNumbers().flatMap((n) => [`cpmaiGroupPage.faq.q${n}`, `cpmaiGroupPage.faq.a${n}`]),
   ]);
   const dict = new Set(DICTS['pt-BR'].keys());
   for (const k of used) assert.ok(dict.has(k), `a página usa ${k}, que não está no dicionário`);
@@ -95,4 +104,29 @@ test('/en e /es redirecionam para ?lang= da página em português', () => {
     assert.ok(existsSync(resolve(ROOT, p)), `${p} ausente`);
     assert.match(read(p), new RegExp(`const lang = '${code}' as const;[\\s\\S]*url=/grupo-de-estudos-cpmai\\?lang=${code}"`));
   }
+});
+
+test('FAQ: cada item renderiza a pergunta no summary e a resposta no mesmo details', () => {
+  assert.ok(faqNumbers().length >= 5, 'o FAQ tem menos de 5 perguntas');
+  assert.match(
+    PAGE,
+    /\{FAQ_ITEMS\.map\(\(n\) => \(\s*<details[^>]*>\s*<summary[^>]*>\{k\(`faq\.q\$\{n\}`\)\}<\/summary>\s*<p[^>]*>\{k\(`faq\.a\$\{n\}`\)\}<\/p>\s*<\/details>/,
+  );
+});
+
+test('webinar: o bloco só aparece com AIRMEET_URL e antes do fim do webinar, e o botão leva ao Airmeet', () => {
+  assert.match(LIB, /^export const AIRMEET_URL: string \| null = /m);
+  // Preenchida, a chave só pode ser um evento do Airmeet do PMI Latam, por https.
+  assert.match(LIB, /^export const AIRMEET_URL: string \| null = (?:null|'https:\/\/pmilatam\.airmeet\.com\/e\/[0-9a-f-]{36}');$/m);
+  assert.match(LIB, /^export const WEBINAR_ENDS_AT = new Date\('2026-12-09T20:10:00-03:00'\);/m);
+  assert.match(
+    LIB,
+    /export function isWebinarBlockVisible\(now: Date = new Date\(\)\): boolean \{\s*return AIRMEET_URL !== null && now\.getTime\(\) < WEBINAR_ENDS_AT\.getTime\(\);\s*\}/,
+  );
+  assert.match(PAGE, /const showWebinar = isWebinarBlockVisible\(new Date\(\)\);/);
+  assert.match(
+    PAGE,
+    /\{showWebinar && \(\s*<section[\s\S]*?<a\s+href=\{AIRMEET_URL!\}[^>]*>\{k\('webinar\.cta'\)\}<\/a>\s*<\/section>\s*\)\}/,
+  );
+  assert.equal((PAGE.match(/webinar\.cta/g) ?? []).length, 1, 'o botão do webinar só pode existir dentro do bloco condicional');
 });
