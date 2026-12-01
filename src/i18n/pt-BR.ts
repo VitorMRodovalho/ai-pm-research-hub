@@ -1119,10 +1119,10 @@ const ptBR: Record<string, string> = {
   // ── A escada (R4 — fusão trail+cpmai como progressão por tier) ──
   'ladder.label': 'A escada',
   // #2738: aviso do Grupo de Estudos PMI-CPMAI (some depois de 05/11; data em src/lib/cpmaiStudyGroupNotice.ts).
-  'cpmaiStudyGroup.badge': 'Em breve',
+  'cpmaiStudyGroup.badge': 'Inscrições abertas',
   'cpmaiStudyGroup.title': 'Grupo de Estudos PMI-CPMAI',
-  'cpmaiStudyGroup.body': 'Estudo crítico e aplicado da metodologia CPMAI, à luz dos padrões do PMI e de casos reais. Não é curso preparatório para a prova. O grupo é pago, com valor diferenciado para filiados ao PMI. Pré-lançamento na Reunião Geral de 05/11, aberta ao público.',
-  'cpmaiStudyGroup.cta': 'Saiba mais',
+  'cpmaiStudyGroup.body': 'Estudo crítico e aplicado da metodologia CPMAI, à luz dos padrões do PMI e de casos reais. Não é curso preparatório para a prova. São 8 encontros semanais ao vivo pelo Zoom, com início previsto em 20 de fevereiro de 2027. O grupo é pago, com valor diferenciado para filiados ao PMI.',
+  'cpmaiStudyGroup.cta': 'Conheça o grupo e inscreva-se',
   'ladder.title': 'Uma escada de maestria, por tier',
   'ladder.subtitle': 'Da Trilha PMI AI ao grupo de estudos CPMAI até a certificação PMI-CPMAI™ (emitidas pelo PMI) — uma progressão por mérito e protagonismo. Cada degrau soma ao seu portfólio de pesquisa e à meta anual do Núcleo.',
   // ── Trail PMI AI (p169 — canonical naming "Trilha PMI AI" + 4 tiers) ──
