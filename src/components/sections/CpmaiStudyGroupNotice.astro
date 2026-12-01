@@ -1,7 +1,7 @@
 ---
-// #2738: aviso "Em breve" do Grupo de Estudos PMI-CPMAI, perto da escada (#trail). Texto aprovado pelo GP
-// em 19/10/2026 e corrigido em 20/10 (grupo pago, preço diferenciado para filiados ao PMI, sem link de entrada
-// no Núcleo); some sozinho depois de 05/11 (a data mora em src/lib/cpmaiStudyGroupNotice.ts).
+// #2738 / #3091: aviso do Grupo de Estudos PMI-CPMAI, perto da escada (#trail). Voltou em 01/12/2026 (GP, opção A)
+// como "Inscrições abertas": o botão leva à página do grupo, que tem o link do Sympla, e o aviso some no início da
+// 1ª turma. A data e a condição de abertura moram em src/lib/cpmaiStudyGroupNotice.ts.
 import { t, type Lang } from '../../i18n/utils';
 import { isCpmaiStudyGroupNoticeVisible } from '../../lib/cpmaiStudyGroupNotice';
 
@@ -19,7 +19,7 @@ const visible = isCpmaiStudyGroupNoticeVisible(new Date());
     <h3 class="font-bold text-lg text-[var(--text-primary)] mb-1">{t('cpmaiStudyGroup.title', lang)}</h3>
     <p class="text-[.9rem] text-[var(--text-secondary)] leading-relaxed mb-4">{t('cpmaiStudyGroup.body', lang)}</p>
     <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
-      <a href={`${langPrefix}/reunioes-gerais`}
+      <a href={`${langPrefix}/grupo-de-estudos-cpmai`}
         class="inline-flex items-center gap-1 px-4 py-2 rounded-xl font-semibold text-sm text-white no-underline bg-[var(--color-orange-deep)] hover:opacity-90">
         {t('cpmaiStudyGroup.cta', lang)} →
       </a>
