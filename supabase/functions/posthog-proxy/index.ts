@@ -1,5 +1,5 @@
 /// <reference types="https://esm.sh/@supabase/functions-js@2.116.0/src/edge-runtime.d.ts" />
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 
 const POSTHOG_API_KEY = Deno.env.get("POSTHOG_PERSONAL_API_KEY")!;
 const POSTHOG_PROJECT_ID = "334261";

@@ -190,7 +190,7 @@
 // Transport: SDK 1.32.2 WebStandardStreamableHTTPServerTransport (native Streamable HTTP)
 // GC-132/133: Phase 1+2 | GC-161: P1 | GC-164: P2
 
-import { Hono } from "jsr:@hono/hono@4.13.14";
+import { Hono } from "jsr:@hono/hono@4.13.23";
 import { McpServer } from "npm:@modelcontextprotocol/sdk@1.32.2/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "npm:@modelcontextprotocol/sdk@1.32.2/server/webStandardStreamableHttp.js";
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
