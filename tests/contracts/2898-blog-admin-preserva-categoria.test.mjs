@@ -14,8 +14,14 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const SRC = readFileSync(resolve(ROOT, 'src/pages/admin/blog.astro'), 'utf8')
-  .replace(/<!--[\s\S]*?-->/g, '')
+// Comentário HTML removido até o texto parar de mudar: uma passada só deixa "<!--" remontado
+// (CodeQL js/incomplete-multi-character-sanitization; mesmo padrão do guard #3106).
+function stripHtmlComments(s) {
+  let out = s, prev;
+  do { prev = out; out = out.replace(/<!--[\s\S]*?-->/g, ''); } while (out !== prev);
+  return out;
+}
+const SRC = stripHtmlComments(readFileSync(resolve(ROOT, 'src/pages/admin/blog.astro'), 'utf8'))
   .replace(/(^|[^:])\/\/[^\n]*/g, '$1');
 
 test('2898: o select de categoria oferece deep-dive', () => {
