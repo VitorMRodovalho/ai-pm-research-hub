@@ -113,6 +113,28 @@ test('sentry.ts disables session replay', () => {
   assert.ok(content.includes('replaysOnErrorSampleRate: 0'), 'Error replay must be disabled');
 });
 
+// Sentry 11: dataCollection UNSET collects userInfo, cookies, headers and bodies by default
+// (MIGRATION.md 10.x -> 11.x). The restrictive baseline must sit INSIDE the Sentry.init call,
+// with comments masked so an explanatory comment cannot satisfy the assertion.
+test('sentry.ts sets the restrictive dataCollection baseline inside Sentry.init', () => {
+  const content = readFileSync(resolve(ROOT, 'src/lib/sentry.ts'), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+  const init = content.match(/Sentry\.init\(\{[\s\S]*?\n {2}\}\);/);
+  assert.ok(init, 'Sentry.init({...}) block must exist');
+  const dc = init[0].match(/dataCollection:\s*\{([\s\S]*?)\n {4}\},/);
+  assert.ok(dc, 'dataCollection must be set inside Sentry.init');
+  for (const re of [
+    /\buserInfo:\s*false\b/,
+    /\bcookies:\s*false\b/,
+    /\bhttpBodies:\s*\[\s*\]/,
+    /\bdatabaseQueryData:\s*false\b/,
+    /\bgenAI:\s*\{\s*inputs:\s*false,\s*outputs:\s*false\s*\}/,
+  ]) {
+    assert.match(dc[1], re, `dataCollection must keep ${re}`);
+  }
+});
+
 test('sentry.ts uses PUBLIC_SENTRY_DSN env var', () => {
   const content = readFileSync(resolve(ROOT, 'src/lib/sentry.ts'), 'utf8');
   assert.ok(content.includes('PUBLIC_SENTRY_DSN'), 'Must use PUBLIC_SENTRY_DSN');
