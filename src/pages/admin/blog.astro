@@ -61,6 +61,7 @@ const BLOG_I18N = {
                 <option value="tutorial">Tutorial</option>
                 <option value="announcement">Announcement</option>
                 <option value="opinion">Opinion</option>
+                <option value="deep-dive">Deep Dive</option>
               </select>
             </div>
             <div>
@@ -304,7 +305,13 @@ const BLOG_I18N = {
         if (!editingPost) return;
         currentLang = 'pt';
         (document.getElementById('post-slug') as HTMLInputElement).value = editingPost.slug;
-        (document.getElementById('post-category') as HTMLSelectElement).value = editingPost.category;
+        // #2898: um valor fora das opções deixaria o select vazio, e salvar gravaria category = ''.
+        // Cria a opção antes de atribuir, para o salvar nunca trocar a categoria sem ação de quem edita.
+        const categorySelect = document.getElementById('post-category') as HTMLSelectElement;
+        if (editingPost.category && !Array.from(categorySelect.options).some(o => o.value === editingPost!.category)) {
+          categorySelect.add(new Option(editingPost.category, editingPost.category));
+        }
+        categorySelect.value = editingPost.category;
         (document.getElementById('post-status') as HTMLSelectElement).value = editingPost.status;
         (document.getElementById('post-featured') as HTMLInputElement).checked = editingPost.is_featured;
         (document.getElementById('post-tags') as HTMLInputElement).value = (editingPost.tags || []).join(', ');

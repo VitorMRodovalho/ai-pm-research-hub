@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { SortableContext, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { useDroppable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
-import { parseDateOnly, formatDateOnly, isOverdueDateOnly } from '../../lib/date-only';
+import { parseDateOnly, formatDateOnly, isOpenItemOverdue } from '../../lib/date-only';
 import { safeChecklist, type BoardItem, type ColumnMeta, type BoardI18n } from '../../types/board';
 
 interface Props {
@@ -36,7 +36,8 @@ function SortableCard({ item, i18n, onClick, onQuickMove, columns, mode, canMove
   const checkTotal = cl.length;
   const attachCount = item.attachments?.length ?? 0;
   // #1501 — due_date é coluna `date`: parse local + só atrasa após o fim do dia.
-  const isOverdue = isOverdueDateOnly(item.due_date);
+  // #2170 — card em `done` nunca aparece como atrasado.
+  const isOverdue = isOpenItemOverdue(item.due_date, item.status === 'done');
   const isCurationOverdue = item.curation_due_at && new Date(item.curation_due_at) < new Date();
   const nextCol = columns[columns.indexOf(item.status) + 1];
   const showCuration = mode === 'curation' && item.curation_status;

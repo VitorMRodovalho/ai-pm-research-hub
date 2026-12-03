@@ -108,7 +108,8 @@ test('1501: os consumidores importam o helper compartilhado', () => {
 test('1501: a marcacao de atraso usa fim do dia, nao comparacao crua', () => {
   for (const file of ['BoardKanban.tsx', 'BoardActivitiesView.tsx']) {
     const code = readCode(file);
-    assert.match(code, /isOverdueDateOnly\(/, `${file} deve usar isOverdueDateOnly`);
+    // #2170: isOpenItemOverdue delega a isOverdueDateOnly e acrescenta o estado do item.
+    assert.match(code, /isOverdueDateOnly\(|isOpenItemOverdue\(/, `${file} deve usar isOverdueDateOnly ou isOpenItemOverdue`);
     // Restrito as colunas `date`: para timestamptz (curation_due_at) comparar contra
     // `new Date()` e o comportamento CORRETO e nao pode ser proibido aqui.
     for (const col of DATE_COLUMNS) {
