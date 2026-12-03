@@ -21,7 +21,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { CalendarClock, Paperclip, Trash2, UserCircle2, X, Send, CheckCircle2, Award } from 'lucide-react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { hasPermission } from '../../lib/permissions';
-import { formatDateOnly, isOverdueDateOnly } from '../../lib/date-only';
+import { formatDateOnly, isOpenItemOverdue } from '../../lib/date-only';
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 import * as Popover from '@radix-ui/react-popover';
 
@@ -175,7 +175,8 @@ function SortableCard({
   const attachments = parseAttachments(item.attachments);
   // #1511 — `due_date` é coluna `date`: formatação e atraso pelo helper compartilhado.
   const dueLabel = item.due_date ? formatDateOnly(item.due_date) : '';
-  const dueOverdue = isOverdueDateOnly(item.due_date);
+  // #2170 — card concluido ou publicado nunca aparece como atrasado.
+  const dueOverdue = isOpenItemOverdue(item.due_date, ['done', 'published'].includes(resolveItemLane(item)));
   const curation = item.curation_status || 'draft';
   const isAuthor = currentMember?.id === item.assignee_id;
   const isReviewer = currentMember?.id === item.reviewer_id;

@@ -78,6 +78,20 @@ export function isOverdueDateOnly(
 }
 
 /**
+ * #2170 — um item ENCERRADO (card em `done`, publicação publicada) nunca está atrasado:
+ * o atraso compara o prazo com HOJE, e isso só tem sentido enquanto o item está aberto.
+ * Sem prazo também não há atraso (isOverdueDateOnly devolve false para null).
+ */
+export function isOpenItemOverdue(
+  value: string | Date | null | undefined,
+  closed: boolean,
+  now: Date = new Date(),
+): boolean {
+  if (closed) return false;
+  return isOverdueDateOnly(value, now);
+}
+
+/**
  * #1511 — distância em DIAS DE CALENDÁRIO local até uma coluna `date`
  * (0 = vence hoje, negativo = passou). Substitui
  * `Math.ceil((new Date(col) - Date.now()) / 86400000)`, que herda o parse UTC
