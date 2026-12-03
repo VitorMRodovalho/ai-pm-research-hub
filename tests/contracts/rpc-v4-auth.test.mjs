@@ -79,7 +79,8 @@ function usesV4Can(body) {
       || /[^\w]can\s*\(\s*auth\.uid/i.test(body)
       || /[^\w]can\s*\(\s*\w+\s*,\s*['"]/i.test(body)  // can(person_id_var, 'action', ...)
       || /\bpublic\._can_\w+\s*\(/i.test(body)  // V4 helpers (e.g., _can_sign_gate)
-      || /[^\w]_can_\w+\s*\(/i.test(body);
+      || /[^\w]_can_\w+\s*\(/i.test(body)
+      || /\bcan_org(_by_member)?\s*\(/i.test(body);  // #1985: stricter org-scoped form (#1945)
 }
 
 // V3 hardcoded role-based authority — what ADR-0011 forbids in new RPCs.
@@ -255,4 +256,13 @@ test('ADR-0011: p169 V4 auth hotfix migrations use can_by_member', () => {
         `Hotfix ${file} must reference public.can_by_member (ADR-0011)`);
     }
   }
+});
+
+// #1985 — synthetic positive and negative controls for the recognizer itself, so the vocabulary
+// cannot drift silently: a body gated only by can_org_by_member counts as V4, a body with no
+// V4 call does not.
+test('#1985: usesV4Can recognizes can_org / can_org_by_member and still rejects bodies without a V4 call', () => {
+  assert.equal(usesV4Can("IF NOT public.can_org_by_member(v_caller, 'manage_platform') THEN RAISE"), true);
+  assert.equal(usesV4Can("IF NOT can_org(auth.uid(), 'view_pii') THEN RAISE"), true);
+  assert.equal(usesV4Can("IF v_role NOT IN ('manager') THEN RAISE EXCEPTION 'Unauthorized'"), false);
 });

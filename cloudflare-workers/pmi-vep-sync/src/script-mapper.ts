@@ -65,9 +65,6 @@ export function mapScriptToNucleo(
   // Decision 5 enforcement (defense-in-depth): if profilePrivate=true, NULL all profile_* fields
   // RPC import_vep_applications also re-clears (atomicity Princípio 11), but mapper does it first.
   const phaseBLocation = isPhaseBPrivate ? null : (app.profileLocation ?? null);
-  const phaseBState = isPhaseBPrivate ? null : (app.profileState ?? null);
-  const phaseBCity = isPhaseBPrivate ? null : (app.profileCity ?? null);
-  const phaseBCountry = isPhaseBPrivate ? null : (app.profileCountry ?? null);
   // p150 worker patch — PMI Community API often returns profileMembershipChapters
   // as a double-encoded JSON STRING (e.g. "[\"PMI Global\",\"Ceará, Brazil Chapter\"]")
   // instead of a real array. Sediment: feedback_pmi_community_double_encoded_json.md (p125).

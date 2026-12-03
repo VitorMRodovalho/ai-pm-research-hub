@@ -116,7 +116,7 @@ export const COURSES: Course[] = [
     tier: 'master',
     isTrail: false,
     hasCredly: true,
-    url: 'https://www.pmi.org/certifications/managing-artificial-intelligence',
+    url: 'https://www.pmi.org/certifications/ai-project-management-cpmai',
   },
 ];
 
