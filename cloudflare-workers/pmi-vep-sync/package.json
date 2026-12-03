@@ -18,8 +18,8 @@
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261028.1",
     "@eslint/js": "^10.0.1",
-    "@typescript-eslint/parser": "^8.72.1",
-    "eslint": "^10.13.0",
+    "@typescript-eslint/parser": "^8.74.0",
+    "eslint": "^10.16.0",
     "typescript": "^5.6.0",
     "vitest": "^5.0.5",
     "wrangler": "^4.154.0"
