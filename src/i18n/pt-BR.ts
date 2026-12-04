@@ -1123,6 +1123,11 @@ const ptBR: Record<string, string> = {
   'cpmaiStudyGroup.title': 'Grupo de Estudos PMI-CPMAI',
   'cpmaiStudyGroup.body': 'Estudo crítico e aplicado da metodologia CPMAI, à luz dos padrões do PMI e de casos reais. Não é curso preparatório para a prova. São 8 encontros semanais ao vivo pelo Zoom, com início previsto em 20 de fevereiro de 2027. O grupo é pago, com valor diferenciado para filiados ao PMI.',
   'cpmaiStudyGroup.cta': 'Conheça o grupo e inscreva-se',
+  // Aviso do concurso da nova mascote (some em 16/01/2027; data em src/lib/mascotContestNotice.ts).
+  'mascotContest.badge': 'Concurso aberto',
+  'mascotContest.title': 'Concurso da nova mascote do Núcleo',
+  'mascotContest.body': 'Crie a proposta da nova mascote do Núcleo IA & GP. O concurso é aberto a membros e a não membros, com inscrições até 15 de janeiro de 2027. Pode usar IA, desde que declare a ferramenta. Os finalistas vão à votação dos membros.',
+  'mascotContest.cta': 'Enviar proposta',
   'ladder.title': 'Uma escada de maestria, por tier',
   'ladder.subtitle': 'Da Trilha PMI AI ao grupo de estudos CPMAI até a certificação PMI-CPMAI™ (emitidas pelo PMI) — uma progressão por mérito e protagonismo. Cada degrau soma ao seu portfólio de pesquisa e à meta anual do Núcleo.',
   // ── Trail PMI AI (p169 — canonical naming "Trilha PMI AI" + 4 tiers) ──
