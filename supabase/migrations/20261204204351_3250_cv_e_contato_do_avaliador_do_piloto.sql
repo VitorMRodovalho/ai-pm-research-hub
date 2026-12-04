@@ -57,7 +57,7 @@ CREATE OR REPLACE FUNCTION public.get_application_resume_path(p_application_id u
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path TO 'public', 'pg_temp'
 AS $$
 DECLARE
   v_caller_id uuid;
