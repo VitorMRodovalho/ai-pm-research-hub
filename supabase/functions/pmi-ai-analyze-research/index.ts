@@ -17,7 +17,7 @@
  * (motivation_letter, leadership_experience, etc) + outcome label.
  */
 
-import { createClient } from "jsr:@supabase/supabase-js@2.105.0";
+import { createClient } from "jsr:@supabase/supabase-js@2.120.0";
 import { isServiceRoleToken } from "../_shared/service-auth.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;

@@ -22,7 +22,7 @@
 
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { isServiceRoleToken } from "../_shared/service-auth.ts";
-import { extractText, getDocumentProxy } from "npm:unpdf@1.6.2";
+import { extractText, getDocumentProxy } from "npm:unpdf@1.9.1";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -200,7 +200,7 @@ Deno.serve(async (req) => {
     .insert({
       application_id,
       model_provider: "other",
-      model_id: "unpdf@1.6.2",
+      model_id: "unpdf@1.9.1",
       purpose: "enrichment",
       triggered_by: triggeredBy,
       prompt_hash: promptHash,
