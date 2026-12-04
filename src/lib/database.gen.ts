@@ -32634,6 +32634,18 @@ export type Database = {
         Args: { p_month: number; p_year: number }
         Returns: Json
       }
+      _atribui_equipe_da_vaga: {
+        Args: {
+          p_actor?: string
+          p_application_id?: string
+          p_opportunity_id: string
+        }
+        Returns: number
+      }
+      _atribui_equipe_das_vagas_cron: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       _attendance_eligible_events: {
         Args: { p_cycle_start?: string; p_member_id: string }
         Returns: {
