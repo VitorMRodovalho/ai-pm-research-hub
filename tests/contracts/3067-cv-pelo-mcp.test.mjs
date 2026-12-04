@@ -15,7 +15,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { latestFunctionCapture, maskJsComments, maskLineComments } from '../helpers/guard-pin-staleness.mjs';
 import { dbFetch } from '../helpers/db-fetch.mjs';
@@ -33,7 +33,8 @@ function captura() {
 test('#3067 S: sem view_pii, a RPC recusa antes de ler o caminho', () => {
   const { corpo } = captura();
   assert.match(corpo,
-    /IF NOT public\.can_by_member\(v_caller_id, 'view_pii'::text\) THEN RAISE EXCEPTION 'Unauthorized: view_pii required' USING ERRCODE = 'insufficient_privilege'; END IF; SELECT sa\.resume_storage_path INTO v_path/,
+    // #3250 (GP 04/12/2026): view_pii OU a atribuição ativa no piloto desta candidatura, antes de ler o caminho.
+    /IF NOT public\.can_by_member\(v_caller_id, 'view_pii'::text\) AND NOT public\._cv_liberado_ao_avaliador\(v_caller_id, p_application_id\) THEN RAISE EXCEPTION 'Unauthorized: view_pii required' USING ERRCODE = 'insufficient_privilege'; END IF; SELECT sa\.resume_storage_path INTO v_path/,
     'o portão view_pii não vem antes da leitura do caminho');
   assert.match(corpo, /SELECT m\.id INTO v_caller_id FROM public\.members m WHERE m\.auth_id = auth\.uid\(\) AND m\.is_active = true; IF v_caller_id IS NULL THEN RAISE EXCEPTION/,
     'quem chama não é resolvido pelo auth.uid() de membro ativo');
@@ -48,8 +49,12 @@ test('#3067 S: a RPC registra o acesso antes de devolver o caminho', () => {
 });
 
 test('#3067 S: a RPC é fechada a anon e aberta só a authenticated', () => {
-  const { file } = captura();
-  const sql = maskLineComments(readFileSync(resolve(ROOT, 'supabase/migrations', file), 'utf8')).replace(/\s+/g, ' ');
+  // CREATE OR REPLACE preserva os grants: valem os da migration MAIS RECENTE que mexe nos grants desta função
+  // (#3250 redefiniu o corpo sem tocá-los). Nenhuma migration pode abri-la a anon.
+  const todas = readdirSync(resolve(ROOT, 'supabase/migrations')).filter((f) => f.endsWith('.sql')).sort()
+    .map((f) => maskLineComments(readFileSync(resolve(ROOT, 'supabase/migrations', f), 'utf8')).replace(/\s+/g, ' '));
+  for (const t of todas) assert.doesNotMatch(t, /GRANT[^;]*get_application_resume_path[^;]*\banon\b/, 'a RPC foi aberta a anon');
+  const sql = todas.filter((t) => /(GRANT|REVOKE)[^;]*get_application_resume_path/.test(t)).pop() || '';
   assert.match(sql, /REVOKE ALL ON FUNCTION public\.get_application_resume_path\(uuid\) FROM PUBLIC, anon;/, 'o REVOKE de anon sumiu');
   assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.get_application_resume_path\(uuid\) TO authenticated;/, 'o GRANT a authenticated sumiu');
   assert.doesNotMatch(sql, /GRANT[^;]*get_application_resume_path[^;]*\banon\b/, 'a RPC foi aberta a anon');

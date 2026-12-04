@@ -53,6 +53,19 @@ const ME_I18N = {
   fieldTheme: t('myEvals.field.theme', lang),
   fieldAreas: t('myEvals.field.areas', lang),
   fieldLinkedin: t('myEvals.field.linkedin', lang),
+  // #3250: currículo, contato e PMI para quem avalia (GP, 04/12/2026)
+  fieldCvPdf: t('myEvals.field.cvPdf', lang),
+  fieldCvText: t('myEvals.field.cvText', lang),
+  fieldCvError: t('myEvals.field.cvError', lang),
+  fieldWhatsapp: t('myEvals.field.whatsapp', lang),
+  fieldPhone: t('myEvals.field.phone', lang),
+  fieldCredly: t('myEvals.field.credly', lang),
+  fieldAvailability: t('myEvals.field.availability', lang),
+  fieldCertifications: t('myEvals.field.certifications', lang),
+  fieldPmi: t('myEvals.field.pmi', lang),
+  fieldPmiNone: t('myEvals.field.pmiNone', lang),
+  fieldPmiUntil: t('myEvals.field.pmiUntil', lang),
+  fieldContactHeading: t('myEvals.field.contactHeading', lang),
   scoreRequired: t('myEvals.scoreRequired', lang),
   // #3120: piloto da linha, por parte (objetiva, vídeo, fit), com a rubrica da vaga em 3 níveis
   partObjective: t('myEvals.part.objective', lang),
@@ -264,7 +277,21 @@ const ME_I18N = {
       </div>`;
     };
 
-    const linkedin = String(app.linkedin_url || app.profile_linkedin_url || '').trim();
+    const linkedin = safeHttps(app.linkedin_url || app.profile_linkedin_url);
+    const credly = safeHttps(app.credly_url);
+    // #3250: WhatsApp pelo número declarado. Sem DDI, um número brasileiro de 10 ou 11 dígitos ganha o 55.
+    const phoneRaw = String(app.phone ?? '').trim();
+    const phoneDigits = phoneRaw.replace(/\D/g, '');
+    const waDigits = phoneDigits.length === 10 || phoneDigits.length === 11 ? '55' + phoneDigits : phoneDigits;
+    const whatsapp = waDigits.length >= 12 && waDigits.length <= 15 ? `https://wa.me/${waDigits}` : '';
+    const pmi = Array.isArray(app.pmi_memberships) ? app.pmi_memberships : [];
+    const pmiLine = pmi.length
+      ? pmi.map((m: any) => `${esc(m?.chapterName ?? '')}${m?.expiryDate ? ` (${esc(I.fieldPmiUntil)} ${esc(m.expiryDate)})` : ''}`).join(' &middot; ')
+      : esc(I.fieldPmiNone);
+    const cvText = String(app.cv_extracted_text ?? '').trim();
+    const linkBtn = (href: string, label: string) =>
+      `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer"
+         class="inline-flex items-center px-3 py-1.5 rounded-lg border border-[var(--border)] text-sm font-semibold text-navy no-underline hover:bg-[var(--surface-hover)]">${esc(label)} &rarr;</a>`;
 
     const body = $('me-form-body');
     if (!body) return;
@@ -281,9 +308,30 @@ const ME_I18N = {
         ${field(I.fieldAcademic, app.academic_background)}
         ${field(I.fieldTheme, app.proposed_theme)}
         ${field(I.fieldAreas, app.areas_of_interest)}
-        ${linkedin
-          ? `<div class="mb-1"><a href="${esc(linkedin)}" target="_blank" rel="noopener"
-               class="text-sm font-semibold text-navy hover:underline">${esc(I.fieldLinkedin)} &rarr;</a></div>`
+        ${field(I.fieldAvailability, app.availability_declared)}
+        ${field(I.fieldCertifications, app.certifications)}
+      </div>
+
+      <div class="bg-white border border-[var(--border)] rounded-2xl p-5 mb-5" data-me-contact>
+        <h3 class="text-sm font-bold uppercase tracking-wide text-[var(--text-secondary)] mb-3">
+          ${esc(I.fieldContactHeading)}</h3>
+        <div class="flex flex-wrap gap-2 mb-3">
+          ${app.resume_storage_path
+            ? `<button type="button" id="me-cv-pdf" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-navy text-white text-sm font-semibold border-0 cursor-pointer hover:opacity-90">${esc(I.fieldCvPdf)}</button>`
+            : ''}
+          ${linkedin ? linkBtn(linkedin, I.fieldLinkedin) : ''}
+          ${credly ? linkBtn(credly, I.fieldCredly) : ''}
+          ${whatsapp ? linkBtn(whatsapp, I.fieldWhatsapp) : ''}
+        </div>
+        <p id="me-cv-error" class="hidden text-xs text-red-700 mb-2">${esc(I.fieldCvError)}</p>
+        ${phoneRaw ? field(I.fieldPhone, phoneRaw) : ''}
+        <div class="mb-3">
+          <p class="text-xs uppercase tracking-wide text-[var(--text-muted)] mb-1">${esc(I.fieldPmi)}</p>
+          <p class="text-sm text-[var(--text-primary)]">${pmiLine}</p>
+        </div>
+        ${cvText
+          ? `<details class="mt-2"><summary class="text-sm font-semibold text-navy cursor-pointer">${esc(I.fieldCvText)}</summary>
+               <p class="mt-2 text-sm text-[var(--text-primary)] whitespace-pre-wrap max-h-96 overflow-y-auto">${esc(cvText)}</p></details>`
           : ''}
       </div>
 
@@ -344,6 +392,7 @@ const ME_I18N = {
     });
 
     body.querySelector('#me-submit')?.addEventListener('click', () => submitForm(applicationId, part, criteria));
+    body.querySelector('#me-cv-pdf')?.addEventListener('click', () => openResume(applicationId));
 
     showOnly('form');
   }
@@ -424,6 +473,30 @@ const ME_I18N = {
     } catch (e: any) {
       toast(`${I.errorSubmit} ${e?.message ?? ''}`.trim(), 'error');
       if (btn) { btn.disabled = false; btn.textContent = I.submitBtn || 'Submeter'; }
+    }
+  }
+
+  /* #3250: só link https sai como link; o resto fica de fora. */
+  function safeHttps(v: unknown): string {
+    const s = String(v ?? '').trim();
+    return /^https:\/\/[^\s"'<>]+$/i.test(s) ? s : '';
+  }
+
+  /* #3250: o PDF do currículo. A RPC confere a atribuição e registra o acesso; o link assinado dura 10 min. */
+  async function openResume(applicationId: string) {
+    const err = $('me-cv-error');
+    err?.classList.add('hidden');
+    const win = window.open('', '_blank');
+    try {
+      const { data, error } = await sb.rpc('get_application_resume_path', { p_application_id: applicationId });
+      const path = data?.resume_storage_path;
+      if (error || !path) throw error || new Error('no path');
+      const signed = await sb.storage.from('selection-resumes').createSignedUrl(path, 600);
+      if (signed.error || !signed.data?.signedUrl) throw signed.error || new Error('no url');
+      if (win) win.location.href = signed.data.signedUrl; else window.location.href = signed.data.signedUrl;
+    } catch {
+      win?.close();
+      err?.classList.remove('hidden');
     }
   }
 
