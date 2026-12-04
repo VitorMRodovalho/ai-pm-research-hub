@@ -18,10 +18,15 @@ import { resolve } from 'node:path';
 const PAGE = resolve(process.cwd(), 'src/pages/admin/selection.astro');
 const src = readFileSync(PAGE, 'utf8');
 
-/** The condition of the nearest `if (...) {` that opens before `rpc('<name>'`. */
-function guardingCondition(rpcName) {
-  const at = src.indexOf(`rpc('${rpcName}'`);
-  assert.ok(at > 0, `rpc('${rpcName}') not found in the selection page`);
+/** Every call site of `rpc('<name>'`; each one is checked on its own. */
+function callSites(rpcName) {
+  const sites = [...src.matchAll(new RegExp(`rpc\\('${rpcName}'`, 'g'))].map((m) => m.index);
+  assert.ok(sites.length > 0, `rpc('${rpcName}') not found in the selection page`);
+  return sites;
+}
+
+/** The condition of the nearest `if (...) {` that opens before the call at `at`. */
+function guardingCondition(rpcName, at) {
   const before = src.slice(0, at);
   const ifs = [...before.matchAll(/\bif \(([^\n]*)\) \{\s*\n/g)];
   assert.ok(ifs.length > 0, `no if-block before rpc('${rpcName}')`);
@@ -36,13 +41,18 @@ function guardingCondition(rpcName) {
 }
 
 test('get_onboarding_blocked_cohort is called only with manage_platform', () => {
-  const cond = guardingCondition('get_onboarding_blocked_cohort');
-  assert.match(cond, /canFor\('manage_platform'\)/, `condition was: ${cond}`);
-  assert.doesNotMatch(cond, /\|\|/, `an OR would let a caller without manage_platform through: ${cond}`);
+  for (const at of callSites('get_onboarding_blocked_cohort')) {
+    const cond = guardingCondition('get_onboarding_blocked_cohort', at);
+    assert.match(cond, /&&\s*canFor\('manage_platform'\)/, `condition was: ${cond}`);
+    assert.doesNotMatch(cond, /!\s*canFor/, `a negated permission inverts the gate: ${cond}`);
+    assert.doesNotMatch(cond, /\|\|/, `an OR would let a caller without manage_platform through: ${cond}`);
+  }
 });
 
 test('get_application_onboarding_pct is called only with manage_platform or view_pii', () => {
-  const cond = guardingCondition('get_application_onboarding_pct');
-  assert.match(cond, /canFor\('manage_platform'\)\s*\|\|\s*canFor\('view_pii'\)/, `condition was: ${cond}`);
-  assert.match(cond, /&&\s*\(canFor\('manage_platform'\)/, `the permission must be AND-ed with the rest: ${cond}`);
+  for (const at of callSites('get_application_onboarding_pct')) {
+    const cond = guardingCondition('get_application_onboarding_pct', at);
+    assert.match(cond, /&&\s*\(canFor\('manage_platform'\)\s*\|\|\s*canFor\('view_pii'\)\)/, `condition was: ${cond}`);
+    assert.doesNotMatch(cond, /!\s*canFor/, `a negated permission inverts the gate: ${cond}`);
+  }
 });
