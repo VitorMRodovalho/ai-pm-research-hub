@@ -1969,7 +1969,9 @@ const SEL_I18N = {
       // exige sessao e nao ha login vinculado), nao falta de interesse, e a coluna precisa
       // dizer isso. Falha em silencio: e enriquecimento, nao pode derrubar a lista.
       blockedNoAccountAppIds = new Set<string>();
-      if (sb) {
+      // A RPC exige manage_platform e responde 400 a quem nao tem. O comite de selecao abre esta
+      // tela sem esse poder: chamar so com ele, para o console do avaliador nao encher de erro.
+      if (sb && canFor('manage_platform')) {
         try {
           const { data: blocked } = await sb.rpc('get_onboarding_blocked_cohort');
           for (const bp of (blocked?.people ?? [])) {
@@ -1982,7 +1984,10 @@ const SEL_I18N = {
       const approvedIds = applications
         .filter((r: any) => ['approved', 'converted'].includes(r.status))
         .map((r: any) => r.id);
-      if (approvedIds.length > 0 && sb) {
+      // A RPC exige manage_platform, ou o comite do ciclo COM view_pii. Sem nenhum dos dois ela
+      // responde 400 uma vez por candidatura aprovada: medido em 04/12/2026, dezenas de erros no
+      // console de um avaliador do comite. A coluna fica vazia para quem nao a pode ler.
+      if (approvedIds.length > 0 && sb && (canFor('manage_platform') || canFor('view_pii'))) {
         try {
           const pctPromises = approvedIds.map((appId: string) =>
             sb.rpc('get_application_onboarding_pct', { p_application_id: appId })
@@ -4458,7 +4463,7 @@ const SEL_I18N = {
               <input type="range" min="0" max="10" step="1" value="${draft?.scores?.[c.key] ?? 5}"
                 data-leader-key="${esc(c.key)}" ${isLocked ? 'disabled' : ''}
                 class="w-full accent-purple-600" />
-              <p class="text-[10px] text-[var(--text-muted)] mt-1">${esc(c.guide || '')}</p>
+              ${c.guide ? `<div class="text-[10px] leading-relaxed text-[var(--text-muted)] mt-1">${String(c.guide).split('|').map((s: string) => '<span class="block">' + esc(s.trim()) + '</span>').join('')}</div>` : ''}
               <textarea data-leader-note-key="${esc(c.key)}" class="w-full mt-1.5 px-2 py-1.5 text-[11px] border border-[var(--border-default)] rounded-lg bg-[var(--surface-input)] h-10 resize-none" placeholder="Pré-nota: justifique este critério de liderança..." ${isLocked ? 'disabled' : ''}>${esc(draft?.criterion_notes?.[c.key] || '')}</textarea>
             </div>
           `).join('')}
