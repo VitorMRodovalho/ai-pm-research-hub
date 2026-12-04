@@ -1122,6 +1122,11 @@ const enUS: Record<string, string> = {
   'cpmaiStudyGroup.title': 'PMI-CPMAI Study Group',
   'cpmaiStudyGroup.body': 'A critical, applied study of the CPMAI methodology, in light of PMI standards and real cases. It is not an exam prep course. Eight weekly live sessions on Zoom, expected to start on February 20, 2027. The group is paid, with a special price for PMI members.',
   'cpmaiStudyGroup.cta': 'See the group and enroll',
+  // Aviso do concurso da nova mascote (some em 16/01/2027; data em src/lib/mascotContestNotice.ts).
+  'mascotContest.badge': 'Contest open',
+  'mascotContest.title': 'Contest for the Núcleo\'s new mascot',
+  'mascotContest.body': 'Create a proposal for the new mascot of Núcleo IA & GP. The contest is open to members and non-members, with submissions until January 15, 2027. You may use AI, as long as you declare the tool. The finalists go to a vote by the members.',
+  'mascotContest.cta': 'Submit a proposal',
   'ladder.title': 'A mastery ladder, by tier',
   'ladder.subtitle': 'From the PMI AI Trail to the CPMAI study group to the PMI-CPMAI™ certification (issued by PMI) — a progression by merit and protagonism. Every rung adds to your research portfolio and to the Núcleo\'s annual goal.',
   // ── Trail ──

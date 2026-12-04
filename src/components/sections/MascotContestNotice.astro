@@ -1,0 +1,29 @@
+---
+// Aviso do concurso da nova mascote do Núcleo, logo depois do hero da home (pt-BR, /en e /es).
+// O botão abre o formulário do concurso em outra aba. A data de saída e o endereço moram em
+// src/lib/mascotContestNotice.ts; sem leitura do banco, para chegar ao visitante anônimo.
+import { t, type Lang } from '../../i18n/utils';
+import { isMascotContestNoticeVisible, MASCOT_CONTEST_URL } from '../../lib/mascotContestNotice';
+
+interface Props { lang?: Lang; }
+const { lang = 'pt-BR' } = Astro.props;
+const visible = isMascotContestNoticeVisible(new Date());
+---
+
+{visible && (
+  <div class="px-6 pt-10">
+    <aside id="mascot-contest-notice" class="max-w-[800px] mx-auto rounded-2xl border border-orange/30 bg-orange/5 p-5">
+      <span class="inline-block text-[.62rem] font-bold tracking-wide uppercase px-2 py-0.5 rounded-full border bg-orange/10 text-orange border-orange/30 mb-2">
+        {t('mascotContest.badge', lang)}
+      </span>
+      <h3 class="font-bold text-lg text-[var(--text-primary)] mb-1">{t('mascotContest.title', lang)}</h3>
+      <p class="text-[.9rem] text-[var(--text-secondary)] leading-relaxed mb-4">{t('mascotContest.body', lang)}</p>
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <a href={MASCOT_CONTEST_URL} target="_blank" rel="noopener noreferrer"
+          class="inline-flex items-center gap-1 px-4 py-2 rounded-xl font-semibold text-sm text-white no-underline bg-[var(--color-orange-deep)] hover:opacity-90">
+          {t('mascotContest.cta', lang)} →
+        </a>
+      </div>
+    </aside>
+  </div>
+)}

@@ -1122,6 +1122,11 @@ const esLATAM: Record<string, string> = {
   'cpmaiStudyGroup.title': 'Grupo de Estudio PMI-CPMAI',
   'cpmaiStudyGroup.body': 'Estudio crítico y aplicado de la metodología CPMAI, a la luz de los estándares del PMI y de casos reales. No es un curso preparatorio para el examen. Son 8 encuentros semanales en vivo por Zoom, con inicio previsto el 20 de febrero de 2027. El grupo es de pago, con un valor diferenciado para miembros del PMI.',
   'cpmaiStudyGroup.cta': 'Conoce el grupo e inscríbete',
+  // Aviso do concurso da nova mascote (some em 16/01/2027; data em src/lib/mascotContestNotice.ts).
+  'mascotContest.badge': 'Concurso abierto',
+  'mascotContest.title': 'Concurso de la nueva mascota del Núcleo',
+  'mascotContest.body': 'Crea la propuesta de la nueva mascota del Núcleo IA & GP. El concurso está abierto a miembros y no miembros, con inscripciones hasta el 15 de enero de 2027. Puedes usar IA, siempre que declares la herramienta. Los finalistas pasan a la votación de los miembros.',
+  'mascotContest.cta': 'Enviar propuesta',
   'ladder.title': 'Una escalera de maestría, por tier',
   'ladder.subtitle': 'De la Ruta PMI AI al grupo de estudio CPMAI hasta la certificación PMI-CPMAI™ (emitidas por PMI) — una progresión por mérito y protagonismo. Cada peldaño suma a tu portafolio de investigación y a la meta anual del Núcleo.',
   // ── Trail ──
