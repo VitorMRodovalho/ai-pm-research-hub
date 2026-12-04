@@ -4403,6 +4403,8 @@ const SEL_I18N = {
           if (ta.dataset.evalNoteKey && ta.value.trim()) criterionNotes[ta.dataset.evalNoteKey] = ta.value.trim();
         });
         const notes = (container.querySelector('#eval-notes') as HTMLTextAreaElement)?.value || '';
+        // #3250: o parecer é obrigatório (o servidor confere igual); avisa antes de travar o botão.
+        if (notes.trim().length < 30) { (window as any).toast?.('Escreva o parecer geral (mínimo 30 caracteres): ele explica as notas.', 'error'); return; }
         const btn = container.querySelector('#submit-evaluation-btn') as HTMLButtonElement;
         if (btn) { btn.disabled = true; btn.textContent = 'Submetendo...'; }
         try {
@@ -4493,6 +4495,8 @@ const SEL_I18N = {
           if (ta.dataset.leaderNoteKey && ta.value.trim()) criterionNotes[ta.dataset.leaderNoteKey] = ta.value.trim();
         });
         const notes = (leaderContainer.querySelector('#leader-eval-notes') as HTMLTextAreaElement)?.value || '';
+        // #3250: o parecer é obrigatório (o servidor confere igual); avisa antes de travar o botão.
+        if (notes.trim().length < 30) { (window as any).toast?.('Escreva o parecer geral (mínimo 30 caracteres): ele explica as notas.', 'error'); return; }
         const btn = leaderContainer.querySelector('#submit-leader-eval-btn') as HTMLButtonElement;
         if (btn) { btn.disabled = true; btn.textContent = 'Submetendo...'; }
         try {

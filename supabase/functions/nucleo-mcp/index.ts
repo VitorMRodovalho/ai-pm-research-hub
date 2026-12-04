@@ -4531,7 +4531,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
     application_id: z.string().describe("Application UUID"),
     evaluation_type: z.string().describe("'objective' | 'interview' | 'leader_extra'"),
     scores_json: z.string().describe("JSON string com scores object keyed by criterion_id. Schema depends on evaluation_type — call get_evaluation_form first to discover."),
-    notes: z.string().optional().describe("Free-text notes about your overall evaluation reasoning"),
+    notes: z.string().optional().describe("Overall evaluation reasoning. Required to submit (confirm=true): at least 30 characters, refused by the server otherwise (#3250)."),
     criterion_notes_json: z.string().optional().describe("p197: JSON string mapping criterion_key → short justification text. Optional but recommended for audit trail and calibration."),
     ai_suggestion_id: z.string().optional().describe("p197: UUID linking your submit to an AI suggestion you reviewed/accepted/adjusted (from selection_evaluation_ai_suggestions). Optional."),
     confirm: z.boolean().optional().describe("true = execute submit. false (or omitted) = return rich preview with criteria_with_weights + weighted_subtotal_preview + pert_cutoff + cohort_position.")
@@ -11245,7 +11245,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   // ── W4 · evaluation_submit (R/W) — the evaluator loop; committee self-scoped ──
   mcp.tool(
     "evaluation_submit",
-    "The evaluator loop (absorbs get_my_pending_evaluations + get_evaluation_form + submit_evaluation + submit_interview_scores + get_evaluation_results + get_my_evaluation_feedback). Set `mode`: 'queue' (my pending evaluations), 'form' (application_id + evaluation_type → blank scoring form), 'submit' (application_id + evaluation_type + scores{criterion:score} [+ notes, criterion_notes, ai_suggestion_id] — WRITE, idempotent: a locked evaluation cannot be re-submitted), 'interview_scores' (interview_id + scores [+ theme, notes, criterion_notes] — WRITE), 'results' (application_id → consolidated results), 'feedback' (my received evaluator feedback). Authority: committee membership of the cycle (RPC-gated; manage_platform bypass). Stable envelope.",
+    "The evaluator loop (absorbs get_my_pending_evaluations + get_evaluation_form + submit_evaluation + submit_interview_scores + get_evaluation_results + get_my_evaluation_feedback). Set `mode`: 'queue' (my pending evaluations), 'form' (application_id + evaluation_type → blank scoring form), 'submit' (application_id + evaluation_type + scores{criterion:score} + notes (required, at least 30 characters) [+ criterion_notes, ai_suggestion_id] — WRITE, idempotent: a locked evaluation cannot be re-submitted), 'interview_scores' (interview_id + scores [+ theme, notes, criterion_notes] — WRITE), 'results' (application_id → consolidated results), 'feedback' (my received evaluator feedback). Authority: committee membership of the cycle (RPC-gated; manage_platform bypass). Stable envelope.",
     {
       mode: z.enum(["queue", "form", "submit", "interview_scores", "results", "feedback"]).describe("Evaluator operation."),
       application_id: z.string().optional().describe("Application UUID — form / submit / results."),

@@ -125,7 +125,7 @@ const ISLAND = maskJsComments(readFileSync(resolve(ROOT, 'src/components/selecti
 
 test('I. tela do avaliador: parte, níveis sem pré-marcação, mínimo do fit, textos', () => {
   assert.match(ME, /data-eval-part="\$\{esc\(p\.part \|\| 'objective'\)\}"/);
-  assert.match(ME, /openForm\(btn\.dataset\.evalApp as string, btn\.dataset\.evalPart \|\| 'objective'\)/);
+  assert.match(ME, /openForm\(btn\.dataset\.evalApp as string, btn\.dataset\.evalPart \|\| 'objective', btn\.dataset\.evalDue \|\| ''\)/);
   assert.match(ME, /p_application_id: applicationId,\s*p_evaluation_type: part,\s*\}\);/, 'o formulário não pede a parte');
   assert.match(ME, /p_evaluation_type: part,\s*p_scores: scores,/, 'o envio não manda a parte');
   assert.match(ME, /if \(c\.anchors\) return rubricItem\(c, locked\);/);
