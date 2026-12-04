@@ -33060,6 +33060,14 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      _cv_do_bucket_liberado_ao_avaliador: {
+        Args: { p_name: string }
+        Returns: boolean
+      }
+      _cv_liberado_ao_avaliador: {
+        Args: { p_application_id: string; p_member_id: string }
+        Returns: boolean
+      }
       _cycle_window: {
         Args: { p_cycle?: number }
         Returns: {
