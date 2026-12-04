@@ -57,6 +57,7 @@ const ME_I18N = {
   fieldCvPdf: t('myEvals.field.cvPdf', lang),
   fieldCvText: t('myEvals.field.cvText', lang),
   fieldCvError: t('myEvals.field.cvError', lang),
+  fieldCvDenied: t('myEvals.field.cvDenied', lang),
   fieldWhatsapp: t('myEvals.field.whatsapp', lang),
   fieldPhone: t('myEvals.field.phone', lang),
   fieldCredly: t('myEvals.field.credly', lang),
@@ -78,6 +79,25 @@ const ME_I18N = {
   justificationRequired: t('myEvals.justificationRequired', lang),
   pickLevel: t('myEvals.pickLevel', lang),
   rubricVersion: t('myEvals.rubricVersion', lang),
+  // #3250: ficha pela pergunta da vaga, fila por vaga, envio sem nota pré-marcada e com confirmação
+  generalQueue: t('myEvals.generalQueue', lang),
+  dueOn: t('myEvals.dueOn', lang),
+  overdueSince: t('myEvals.overdueSince', lang),
+  noDue: t('myEvals.noDue', lang),
+  pendingCount: t('myEvals.pendingCount', lang),
+  overdueCount: t('myEvals.overdueCount', lang),
+  workload: t('myEvals.workload', lang),
+  noAnswer: t('myEvals.noAnswer', lang),
+  answerUnavailable: t('myEvals.answerUnavailable', lang),
+  notScored: t('myEvals.notScored', lang),
+  unscoredLeft: t('myEvals.unscoredLeft', lang),
+  notesRequired: t('myEvals.notesRequired', lang),
+  notesCounter: t('myEvals.notesCounter', lang),
+  confirmHeading: t('myEvals.confirmHeading', lang),
+  confirmBody: t('myEvals.confirmBody', lang),
+  confirmSend: t('myEvals.confirmSend', lang),
+  confirmBack: t('myEvals.confirmBack', lang),
+  localDraft: t('myEvals.localDraft', lang),
   locale: lang === 'es-LATAM' ? 'es' : lang,
 };
 ---
@@ -206,15 +226,18 @@ const ME_I18N = {
     const cycleEl = $('me-cycle');
     if (cycleEl) cycleEl.textContent = data?.cycle_code || '—';
 
-    const done = Number(data?.completed_count ?? 0);
-    const total = Number(data?.total_count ?? 0);
-    const pct = Number(data?.progress_pct ?? 0);
-    const progEl = $('me-progress');
-    if (progEl) progEl.textContent = `${done}/${total} (${pct}%)`;
-    const bar = $('me-progress-bar');
-    if (bar) (bar as HTMLElement).style.width = `${Math.min(100, Math.max(0, pct))}%`;
-
     const pending: any[] = Array.isArray(data?.pending) ? data.pending : [];
+    // #3250: o cabeçalho diz o que falta, não um percentual do ciclo. O percentual antigo contava só a fila geral
+    // (o piloto voltava 0/N para sempre) e somava o trabalho de outras pessoas.
+    const now = Date.now();
+    const overdue = pending.filter((p) => p.due_at && new Date(p.due_at).getTime() < now).length;
+    const progEl = $('me-progress');
+    if (progEl) {
+      progEl.textContent = String(I.pendingCount || '{n} pendentes').replace('{n}', String(pending.length))
+        + (overdue ? ` · ${String(I.overdueCount || '{n} vencidas').replace('{n}', String(overdue))}` : '');
+      progEl.classList.toggle('text-red-700', overdue > 0);
+    }
+    $('me-progress-bar')?.parentElement?.classList.add('hidden');
     const host = $('me-pending');
     if (!host) return;
 
@@ -225,26 +248,50 @@ const ME_I18N = {
       host.innerHTML = `<div class="bg-white border border-[var(--border)] rounded-2xl p-8 text-center">
         <p class="text-[var(--text-muted)] text-sm" data-me-empty="${data?.cycle_code ? 'done' : 'no-cycle'}">${esc(emptyText)}</p></div>`;
     } else {
-      host.innerHTML = pending.map((p) => `
-        <div class="bg-white border border-[var(--border)] rounded-2xl p-4 mb-3 flex items-center justify-between gap-3 flex-wrap">
-          <div>
-            <p class="font-semibold text-navy">${esc(p.applicant_name)}</p>
-            <p class="text-xs text-[var(--text-muted)] mt-0.5">
-              ${esc(roleLabel(p.role_applied))}
-              ${p.part ? `<span class="ml-2 px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 font-semibold" data-part="${esc(p.part)}">${esc(partLabel(p.part))}</span>` : ''}
-              ${p.has_my_evaluation_in_progress
-                ? `<span class="ml-2 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">${esc(I.draftBadge)}</span>`
-                : ''}
-            </p>
-          </div>
-          <button type="button" data-eval-app="${esc(p.application_id)}" data-eval-part="${esc(p.part || 'objective')}"
-            class="px-4 py-2 rounded-xl bg-navy text-white text-sm font-semibold hover:opacity-90">
-            ${esc(I.evaluateBtn)}
-          </button>
-        </div>`).join('');
+      // #3250: agrupada por vaga (o piloto tem vaga; a fila geral do ciclo não), com prazo, vencidas primeiro.
+      const groups = new Map<string, { title: string; items: any[] }>();
+      for (const p of pending) {
+        const key = p.vaga?.opportunity_id ? String(p.vaga.opportunity_id) : '__cycle';
+        const title = p.vaga?.opportunity_id
+          ? `${p.vaga.opportunity_id} · ${p.vaga.title || ''}`
+          : `${I.generalQueue || 'Fila geral do ciclo'} · ${data?.cycle_code || ''}`;
+        if (!groups.has(key)) groups.set(key, { title, items: [] });
+        groups.get(key)!.items.push(p);
+      }
+      const dueTs = (p: any) => (p.due_at ? new Date(p.due_at).getTime() : Number.MAX_SAFE_INTEGER);
+      const firstDue = (g: { items: any[] }) => Math.min(...g.items.map(dueTs));
+      host.innerHTML = [...groups.values()].sort((a, b) => firstDue(a) - firstDue(b)).map((g) => `
+        <section class="mb-6" data-me-group>
+          <h3 class="text-sm font-bold text-navy mb-2">${esc(g.title)} <span class="font-normal text-[var(--text-muted)]">(${g.items.length})</span></h3>
+          ${g.items.sort((a, b) => dueTs(a) - dueTs(b)).map((p) => {
+            const late = p.due_at && new Date(p.due_at).getTime() < now;
+            const dueTxt = p.due_at
+              ? String(late ? (I.overdueSince || 'vencida desde {d}') : (I.dueOn || 'prazo {d}')).replace('{d}', fmtDate(p.due_at))
+              : '';
+            return `
+          <div class="bg-white border ${late ? 'border-red-300' : 'border-[var(--border)]'} rounded-2xl p-4 mb-3 flex items-center justify-between gap-3 flex-wrap">
+            <div>
+              <p class="font-semibold text-navy">${esc(p.applicant_name)}</p>
+              <p class="text-xs text-[var(--text-muted)] mt-0.5">
+                ${esc(roleLabel(p.role_applied))}
+                ${p.part ? `<span class="ml-2 px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 font-semibold" data-part="${esc(p.part)}">${esc(partLabel(p.part))}</span>` : ''}
+                ${dueTxt ? `<span class="ml-2 font-semibold ${late ? 'text-red-700' : 'text-[var(--text-secondary)]'}" data-me-due>${esc(dueTxt)}</span>` : ''}
+                ${readDraft(p.application_id, p.part || 'objective')
+                  ? `<span class="ml-2 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">${esc(I.localDraft || I.draftBadge)}</span>`
+                  : ''}
+              </p>
+            </div>
+            <button type="button" data-eval-app="${esc(p.application_id)}" data-eval-part="${esc(p.part || 'objective')}"
+              data-eval-due="${esc(p.due_at || '')}"
+              class="px-4 py-2 rounded-xl bg-navy text-white text-sm font-semibold hover:opacity-90">
+              ${esc(I.evaluateBtn)}
+            </button>
+          </div>`;
+          }).join('')}
+        </section>`).join('');
 
       host.querySelectorAll<HTMLButtonElement>('button[data-eval-app]').forEach((btn) => {
-        btn.addEventListener('click', () => openForm(btn.dataset.evalApp as string, btn.dataset.evalPart || 'objective'));
+        btn.addEventListener('click', () => openForm(btn.dataset.evalApp as string, btn.dataset.evalPart || 'objective', btn.dataset.evalDue || ''));
       });
     }
 
@@ -252,7 +299,7 @@ const ME_I18N = {
   }
 
   /* ── formulário ──────────────────────────────────── */
-  async function openForm(applicationId: string, part: string = 'objective') {
+  async function openForm(applicationId: string, part: string = 'objective', dueAt: string = '') {
     showOnly('loading');
     const { data, error } = await sb.rpc('get_evaluation_form', {
       p_application_id: applicationId,
@@ -293,22 +340,46 @@ const ME_I18N = {
       `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer"
          class="inline-flex items-center px-3 py-1.5 rounded-lg border border-[var(--border)] text-sm font-semibold text-navy no-underline hover:bg-[var(--surface-hover)]">${esc(label)} &rarr;</a>`;
 
+    // #3250: as respostas vêm pela pergunta da própria vaga (essay_mapping), na ordem dela, todas. Uma pergunta sem
+    // resposta aparece como tal; um campo que esta tela não recebe também, em vez de sumir calado.
+    const vaga = data?.vaga || null;
+    const mapping = vaga?.essay_mapping && typeof vaga.essay_mapping === 'object' ? vaga.essay_mapping : null;
+    const mapped = mapping
+      ? Object.keys(mapping).sort((a, b) => Number(a) - Number(b)).map((k) => mapping[k]).filter((m: any) => m && m.field)
+      : [];
+    const answersHtml = mapped.length
+      ? mapped.map((m: any, i: number) => {
+          const has = Object.prototype.hasOwnProperty.call(app, m.field);
+          const v = String(app[m.field] ?? '').trim();
+          return `<div class="mb-4" data-me-answer="${esc(m.field)}">
+            <p class="text-xs font-semibold text-[var(--text-secondary)] mb-1">${i + 1}. ${esc(m.question || m.field)}</p>
+            ${v
+              ? `<p class="text-sm text-[var(--text-primary)] whitespace-pre-wrap">${esc(v)}</p>`
+              : `<p class="text-sm italic text-[var(--text-muted)]">${esc(has ? (I.noAnswer || 'Sem resposta.') : (I.answerUnavailable || 'Resposta não disponível nesta tela.'))}</p>`}
+          </div>`;
+        }).join('')
+      : [
+          field(I.fieldMotivation, app.motivation_letter),
+          field(I.fieldReason, app.reason_for_applying),
+          field(I.fieldExperience, app.leadership_experience || app.non_pmi_experience),
+          field(I.fieldAcademic, app.academic_background),
+          field(I.fieldTheme, app.proposed_theme),
+          field(I.fieldAreas, app.areas_of_interest),
+          field(I.fieldAvailability, app.availability_declared),
+        ].join('');
+
     const body = $('me-form-body');
     if (!body) return;
 
     body.innerHTML = `
       <div class="bg-white border border-[var(--border)] rounded-2xl p-5 mb-5">
         <h2 class="text-lg font-bold text-navy">${esc(app.applicant_name)}</h2>
-        <p class="text-xs text-[var(--text-muted)] mb-4">${esc(roleLabel(app.role_applied))}</p>
-        <h3 class="text-sm font-bold uppercase tracking-wide text-[var(--text-secondary)] mb-3">
+        <p class="text-xs text-[var(--text-muted)] mb-1">${esc(roleLabel(app.role_applied))} &middot; ${esc(partLabel(part))}${dueAt ? ` &middot; <span data-me-form-due>${esc(String(I.dueOn || 'prazo {d}').replace('{d}', fmtDate(dueAt)))}</span>` : ''}</p>
+        ${vaga?.opportunity_id ? `<p class="text-sm font-semibold text-navy" data-me-form-vaga>${esc(vaga.opportunity_id)} · ${esc(vaga.title || '')}</p>` : ''}
+        ${vaga?.time_commitment ? `<p class="text-xs text-[var(--text-muted)]">${esc(I.workload || 'Carga da vaga')}: ${esc(vaga.time_commitment)}</p>` : ''}
+        <h3 class="text-sm font-bold uppercase tracking-wide text-[var(--text-secondary)] mt-4 mb-3">
           ${esc(I.applicationHeading)}</h3>
-        ${field(I.fieldMotivation, app.motivation_letter)}
-        ${field(I.fieldReason, app.reason_for_applying)}
-        ${field(I.fieldExperience, app.leadership_experience || app.non_pmi_experience)}
-        ${field(I.fieldAcademic, app.academic_background)}
-        ${field(I.fieldTheme, app.proposed_theme)}
-        ${field(I.fieldAreas, app.areas_of_interest)}
-        ${field(I.fieldAvailability, app.availability_declared)}
+        ${answersHtml}
         ${field(I.fieldCertifications, app.certifications)}
       </div>
 
@@ -345,7 +416,10 @@ const ME_I18N = {
         ${criteria.map((c) => {
           // #3120: item de rubrica (vídeo ou fit) = 3 níveis com a âncora escrita de cada um, sem valor pré-marcado.
           if (c.anchors) return rubricItem(c, locked);
-          const cur = c.your_score ?? Math.ceil(Number(c.max ?? 10) / 2);
+          // #3250: nenhuma nota vem pré-marcada. Sem nota, o controle mostra "—" e o envio é recusado até a pessoa
+          // tocar nele (antes, começava no meio da escala e enviar sem mexer gravava nota média).
+          const scored = c.your_score != null;
+          const cur = scored ? c.your_score : 0;
           return `
           <div class="mb-5 pb-5 border-b border-[var(--border)] last:border-0 last:mb-0 last:pb-0">
             <div class="flex items-baseline justify-between gap-2 mb-1">
@@ -356,10 +430,11 @@ const ME_I18N = {
             ${c.guide ? `<div class="text-xs text-[var(--text-muted)] mb-2 leading-relaxed">${String(c.guide).split('|').map((s: string) => '<span class="block">' + esc(s.trim()) + '</span>').join('')}</div>` : ''}
             <div class="flex items-center gap-3">
               <input type="range" min="0" max="${esc(c.max ?? 10)}" step="1" value="${esc(cur)}"
-                data-eval-key="${esc(c.key)}" ${locked ? 'disabled' : ''}
-                class="flex-1 accent-navy" />
-              <span class="eval-score-display font-bold text-navy w-8 text-right"
-                data-key="${esc(c.key)}">${esc(cur)}</span>
+                data-eval-key="${esc(c.key)}" data-scored="${scored ? '1' : '0'}" ${locked ? 'disabled' : ''}
+                aria-label="${esc(c.label || c.key)}"
+                class="flex-1 accent-navy ${scored ? '' : 'opacity-40'}" />
+              <span class="eval-score-display font-bold text-navy w-24 text-right"
+                data-key="${esc(c.key)}">${scored ? esc(cur) : esc(I.notScored || '—')}</span>
             </div>
             <textarea data-eval-note-key="${esc(c.key)}" rows="2" ${locked ? 'disabled' : ''}
               placeholder="${esc(I.criterionNotePlaceholder)}"
@@ -372,10 +447,12 @@ const ME_I18N = {
           <label class="block text-xs uppercase tracking-wide text-[var(--text-muted)] mb-1">
             ${esc(I.notesLabel)}</label>
           <textarea id="me-notes" rows="4" ${locked ? 'disabled' : ''}
-            placeholder="${esc(I.notesPlaceholder)}"
+            placeholder="${esc(I.notesPlaceholder)}" required minlength="${NOTES_MIN}"
             class="w-full text-sm rounded-xl border border-[var(--border)] px-3 py-2"
             >${esc(draft?.notes || '')}</textarea>
+          <p class="text-xs text-[var(--text-muted)] mt-1" id="me-notes-counter"></p>
         </div>
+        <div id="me-confirm" class="hidden mt-4 p-4 rounded-xl border border-amber-300 bg-amber-50"></div>
 
         ${locked
           ? ''
@@ -384,13 +461,40 @@ const ME_I18N = {
                ${esc(I.submitBtn)}</button>`}
       </div>`;
 
+    const markScored = (slider: HTMLInputElement) => {
+      slider.dataset.scored = '1';
+      slider.classList.remove('opacity-40');
+      const d = body.querySelector(`.eval-score-display[data-key="${slider.dataset.evalKey}"]`);
+      if (d) d.textContent = slider.value;
+    };
     body.querySelectorAll<HTMLInputElement>('input[type="range"][data-eval-key]').forEach((slider) => {
-      slider.addEventListener('input', () => {
-        const d = body.querySelector(`.eval-score-display[data-key="${slider.dataset.evalKey}"]`);
-        if (d) d.textContent = slider.value;
-      });
+      // Tocar no controle já conta como nota, inclusive para escolher o 0, que não muda o valor.
+      // Tab e Shift+Tab só passam pelo controle: não contam como nota.
+      ['input', 'change', 'pointerdown'].forEach((ev) => slider.addEventListener(ev, () => markScored(slider)));
+      slider.addEventListener('keydown', (e) => { if (ARROW_KEYS.has(e.key)) markScored(slider); });
     });
 
+    // #3250: rascunho neste navegador (sobrevive a fechar a aba); some depois do envio.
+    if (!locked) {
+      const saved = readDraft(applicationId, part);
+      if (saved) {
+        Object.entries(saved.scores || {}).forEach(([k, v]) => {
+          const sl = body.querySelector<HTMLInputElement>(`input[type="range"][data-eval-key="${CSS.escape(k)}"]`);
+          if (sl) { sl.value = String(v); markScored(sl); }
+          const r = body.querySelector<HTMLInputElement>(`input[type="radio"][data-eval-key="${CSS.escape(k)}"][value="${CSS.escape(String(v))}"]`);
+          if (r) r.checked = true;
+        });
+        Object.entries(saved.criterionNotes || {}).forEach(([k, v]) => {
+          const ta = body.querySelector<HTMLTextAreaElement>(`textarea[data-eval-note-key="${CSS.escape(k)}"]`);
+          if (ta && !ta.value) ta.value = String(v);
+        });
+        const n = body.querySelector<HTMLTextAreaElement>('#me-notes');
+        if (n && !n.value && saved.notes) n.value = saved.notes;
+      }
+      updateCounter(body);
+    }
+
+    currentForm = locked ? null : { app: applicationId, part };
     body.querySelector('#me-submit')?.addEventListener('click', () => submitForm(applicationId, part, criteria));
     body.querySelector('#me-cv-pdf')?.addEventListener('click', () => openResume(applicationId));
 
@@ -429,9 +533,17 @@ const ME_I18N = {
     const btn = body.querySelector('#me-submit') as HTMLButtonElement | null;
 
     const scores: Record<string, number> = {};
+    const unscored: string[] = [];
     body.querySelectorAll<HTMLInputElement>('input[type="range"][data-eval-key]').forEach((s) => {
-      if (s.dataset.evalKey) scores[s.dataset.evalKey] = parseInt(s.value, 10);
+      if (!s.dataset.evalKey) return;
+      if (s.dataset.scored !== '1') { unscored.push(s.getAttribute('aria-label') || s.dataset.evalKey); return; }
+      scores[s.dataset.evalKey] = parseInt(s.value, 10);
     });
+    // #3250: critério sem nota não vai: o servidor recusaria "Missing score", e antes ia a nota do meio da escala.
+    if (unscored.length) {
+      toast(`${I.unscoredLeft || 'Dê nota a todos os critérios. Faltam:'} ${unscored.join(', ')}`, 'error');
+      return;
+    }
     // #3120: rubrica. Todo item precisa de um nível marcado; nenhum vem pré-marcado.
     const rubricKeys = criteria.filter((c) => c.anchors).map((c) => String(c.key));
     for (const k of rubricKeys) {
@@ -449,6 +561,12 @@ const ME_I18N = {
       if (ta.dataset.evalNoteKey && ta.value.trim()) criterionNotes[ta.dataset.evalNoteKey] = ta.value.trim();
     });
     const notes = (body.querySelector('#me-notes') as HTMLTextAreaElement | null)?.value || '';
+    // #3250: o parecer é obrigatório (o servidor confere igual): ele explica a nota que não pode mais ser alterada.
+    if (notes.trim().length < NOTES_MIN) {
+      toast(String(I.notesRequired || 'Escreva o parecer geral (mínimo {n} caracteres).').replace('{n}', String(NOTES_MIN)), 'error');
+      (body.querySelector('#me-notes') as HTMLTextAreaElement | null)?.focus();
+      return;
+    }
     // #3120: no fit, nota abaixo do mínimo do critério pede justificativa naquele critério (o servidor confere igual).
     for (const c of criteria) {
       if (c.min_level == null || scores[c.key] == null) continue;
@@ -457,6 +575,10 @@ const ME_I18N = {
         return;
       }
     }
+
+    // #3250: o envio é definitivo; antes de gravar, a pessoa vê o resumo e confirma.
+    const ok = await confirmSubmit(body, criteria, scores);
+    if (!ok) return;
 
     if (btn) { btn.disabled = true; btn.textContent = I.submitting || '...'; }
     try {
@@ -468,12 +590,78 @@ const ME_I18N = {
         p_criterion_notes: criterionNotes,
       });
       if (error) throw error;
+      clearDraft(applicationId, part);
       toast(I.submitted || 'Avaliação submetida');
       await loadPending();
     } catch (e: any) {
       toast(`${I.errorSubmit} ${e?.message ?? ''}`.trim(), 'error');
       if (btn) { btn.disabled = false; btn.textContent = I.submitBtn || 'Submeter'; }
     }
+  }
+
+  /* #3250: parecer mínimo, rascunho local, data e confirmação. */
+  const NOTES_MIN = 30;
+  // #3250: o rascunho é do formulário ABERTO. Um ouvinte só, ligado uma vez no boot, lê esta variável; ligar um
+  // ouvinte por abertura deixava os antigos vivos e gravava a nota de B no rascunho de A.
+  let currentForm: { app: string; part: string } | null = null;
+  const ARROW_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown']);
+  const draftKey = (app: string, part: string) => `me-draft:${app}:${part}`;
+  function readDraft(app: string, part: string): any {
+    try { const v = localStorage.getItem(draftKey(app, part)); return v ? JSON.parse(v) : null; } catch { return null; }
+  }
+  function clearDraft(app: string, part: string) {
+    try { localStorage.removeItem(draftKey(app, part)); } catch { /* sem armazenamento: nada a limpar */ }
+  }
+  function saveDraft(app: string, part: string, body: HTMLElement) {
+    const scores: Record<string, number> = {};
+    body.querySelectorAll<HTMLInputElement>('input[type="range"][data-eval-key]').forEach((s) => {
+      if (s.dataset.evalKey && s.dataset.scored === '1') scores[s.dataset.evalKey] = parseInt(s.value, 10);
+    });
+    body.querySelectorAll<HTMLInputElement>('input[type="radio"][data-eval-key]:checked').forEach((r) => {
+      if (r.dataset.evalKey) scores[r.dataset.evalKey] = parseInt(r.value, 10);
+    });
+    const criterionNotes: Record<string, string> = {};
+    body.querySelectorAll<HTMLTextAreaElement>('textarea[data-eval-note-key]').forEach((ta) => {
+      if (ta.dataset.evalNoteKey && ta.value.trim()) criterionNotes[ta.dataset.evalNoteKey] = ta.value;
+    });
+    const notes = (body.querySelector('#me-notes') as HTMLTextAreaElement | null)?.value || '';
+    try { localStorage.setItem(draftKey(app, part), JSON.stringify({ scores, criterionNotes, notes, at: Date.now() })); } catch { /* sem armazenamento */ }
+  }
+  function updateCounter(body: HTMLElement) {
+    const n = (body.querySelector('#me-notes') as HTMLTextAreaElement | null)?.value.trim().length ?? 0;
+    const el = body.querySelector('#me-notes-counter');
+    if (el) {
+      el.textContent = String(I.notesCounter || '{n} de no mínimo {min} caracteres').replace('{n}', String(n)).replace('{min}', String(NOTES_MIN));
+      el.classList.toggle('text-red-700', n < NOTES_MIN);
+    }
+  }
+  function fmtDate(iso: string): string {
+    const d = new Date(iso);
+    return isNaN(d.getTime()) ? '' : d.toLocaleDateString(I.locale || 'pt-BR', { day: '2-digit', month: '2-digit' });
+  }
+  function confirmSubmit(body: HTMLElement, criteria: any[], scores: Record<string, number>): Promise<boolean> {
+    const box = body.querySelector('#me-confirm') as HTMLElement | null;
+    const btn = body.querySelector('#me-submit') as HTMLButtonElement | null;
+    if (!box) return Promise.resolve(true);
+    const rows = criteria.map((c) => `<li><span class="text-[var(--text-secondary)]">${esc(c.label || c.key)}:</span> <strong class="text-navy">${esc(scores[c.key] ?? '—')}</strong>${c.max != null && !c.anchors ? ` / ${esc(c.max)}` : ''}</li>`).join('');
+    box.innerHTML = `
+      <p class="font-bold text-amber-900 mb-1">${esc(I.confirmHeading || 'Confira antes de enviar')}</p>
+      <p class="text-sm text-amber-900 mb-2">${esc(I.confirmBody || 'O envio é definitivo: depois dele, você não consegue alterar as notas nem o parecer.')}</p>
+      <ul class="text-sm mb-3 space-y-0.5">${rows}</ul>
+      <div class="flex gap-2 flex-wrap">
+        <button type="button" data-me-confirm="yes" class="px-4 py-2 rounded-xl bg-navy text-white text-sm font-semibold">${esc(I.confirmSend || 'Confirmar envio')}</button>
+        <button type="button" data-me-confirm="no" class="px-4 py-2 rounded-xl border border-[var(--border)] text-sm font-semibold text-navy">${esc(I.confirmBack || 'Voltar e revisar')}</button>
+      </div>`;
+    box.classList.remove('hidden');
+    btn?.classList.add('hidden');
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return new Promise((resolve) => {
+      box.querySelectorAll<HTMLButtonElement>('button[data-me-confirm]').forEach((b) => b.addEventListener('click', () => {
+        box.classList.add('hidden');
+        btn?.classList.remove('hidden');
+        resolve(b.dataset.meConfirm === 'yes');
+      }, { once: true }));
+    });
   }
 
   /* #3250: só link https sai como link; o resto fica de fora. */
@@ -490,6 +678,12 @@ const ME_I18N = {
     try {
       const { data, error } = await sb.rpc('get_application_resume_path', { p_application_id: applicationId });
       const path = data?.resume_storage_path;
+      // #3250: recusa de permissão não é falha passageira; diz o que é.
+      if (error && (error.code === '42501' || /Unauthorized/i.test(error.message || ''))) {
+        win?.close();
+        if (err) { err.textContent = I.fieldCvDenied || err.textContent; err.classList.remove('hidden'); }
+        return;
+      }
       if (error || !path) throw error || new Error('no path');
       const signed = await sb.storage.from('selection-resumes').createSignedUrl(path, 600);
       if (signed.error || !signed.data?.signedUrl) throw signed.error || new Error('no url');
@@ -509,7 +703,11 @@ const ME_I18N = {
     if (r.kind === 'no-member') { showOnly('guest'); return; }
     if (r.kind === 'member-failed') { showOnly('failed'); return; }
     sb = (window as any).navGetSb?.();
-    $('me-back')?.addEventListener('click', () => { loadPending(); });
+    $('me-back')?.addEventListener('click', () => { currentForm = null; loadPending(); });
+    const formBody = $('me-form-body');
+    const onEdit = () => { if (currentForm && formBody) { saveDraft(currentForm.app, currentForm.part, formBody); updateCounter(formBody); } };
+    formBody?.addEventListener('input', onEdit);
+    formBody?.addEventListener('change', onEdit);
     loadPending();
   }
 
