@@ -4463,7 +4463,7 @@ const SEL_I18N = {
               <input type="range" min="0" max="10" step="1" value="${draft?.scores?.[c.key] ?? 5}"
                 data-leader-key="${esc(c.key)}" ${isLocked ? 'disabled' : ''}
                 class="w-full accent-purple-600" />
-              <p class="text-[10px] text-[var(--text-muted)] mt-1">${esc(c.guide || '')}</p>
+              ${c.guide ? `<div class="text-[10px] leading-relaxed text-[var(--text-muted)] mt-1">${String(c.guide).split('|').map((s: string) => '<span class="block">' + esc(s.trim()) + '</span>').join('')}</div>` : ''}
               <textarea data-leader-note-key="${esc(c.key)}" class="w-full mt-1.5 px-2 py-1.5 text-[11px] border border-[var(--border-default)] rounded-lg bg-[var(--surface-input)] h-10 resize-none" placeholder="Pré-nota: justifique este critério de liderança..." ${isLocked ? 'disabled' : ''}>${esc(draft?.criterion_notes?.[c.key] || '')}</textarea>
             </div>
           `).join('')}

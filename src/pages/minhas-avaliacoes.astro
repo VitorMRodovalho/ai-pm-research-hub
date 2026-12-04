@@ -305,7 +305,7 @@ const ME_I18N = {
               <span class="text-xs text-[var(--text-muted)]">
                 ${esc(I.weightLabel)} ${esc(c.weight)} &middot; max ${esc(c.max)}</span>
             </div>
-            ${c.guide ? `<p class="text-xs text-[var(--text-muted)] mb-2">${esc(c.guide)}</p>` : ''}
+            ${c.guide ? `<div class="text-xs text-[var(--text-muted)] mb-2 leading-relaxed">${String(c.guide).split('|').map((s: string) => '<span class="block">' + esc(s.trim()) + '</span>').join('')}</div>` : ''}
             <div class="flex items-center gap-3">
               <input type="range" min="0" max="${esc(c.max ?? 10)}" step="1" value="${esc(cur)}"
                 data-eval-key="${esc(c.key)}" ${locked ? 'disabled' : ''}
