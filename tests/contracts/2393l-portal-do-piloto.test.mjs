@@ -21,7 +21,8 @@ import { maskJsComments } from '../helpers/guard-pin-staleness.mjs';
 const ROOT = process.cwd();
 const SRC = maskJsComments(readFileSync(resolve(ROOT, 'src/components/pmi-onboarding/PMIOnboardingPortal.tsx'), 'utf8')).replace(/\s+/g, ' ');
 const CHAVES = ['introPilot', 'periodLabel', 'periodValue', 'expiresOn', 'journeyTitle', 'journeyReceived', 'journeyNow', 'journeyVideo',
-  'journeyVideoSoon', 'journeyFit', 'journeyResult', 'journeyResultNoDate', 'journeyWho', 'consentDone', 'consentDonePilot', 'helpLine', 'withdrawLine',
+  'journeyFit', 'journeyFitNoVideo', 'journeyResult', 'journeyResultNoDate', 'journeyWho', 'journeyWhoNoVideo', 'consentDone', 'consentDonePilot',
+  'consentDonePilotNoVideo', 'helpLine', 'withdrawLine',
   'withdrawSubject', 'helpSubject'];
 
 test('#2393l: a trilha vem da vaga no payload, e sem ela o portal fica como era', () => {
@@ -46,8 +47,14 @@ test('#2393l C2 e X1: o piloto vê a jornada, e o texto do comitê fica para as 
   const jornada = SRC.slice(ini, SRC.indexOf('</section>', ini));
   for (const k of ['journeyReceived', 'journeyNow', 'journeyFit', 'journeyWho'])
     assert.ok(jornada.includes(`T('pmi.onboarding.${k}')`), `a jornada perdeu ${k}`);
-  assert.match(jornada, /\{opening\?\.video_invite_by \? T\('pmi\.onboarding\.journeyVideo'\)\.replace\('\{date\}', fmtData\(opening\.video_invite_by\)\) : T\('pmi\.onboarding\.journeyVideoSoon'\)\}/,
-    'a jornada deixou de prometer a data do convite que a vaga declara');
+  // #3250 (GP 04/12/2026): sem data de convite, a vaga não tem etapa de vídeo; o passo some, e nada promete vídeo sem data.
+  assert.match(jornada, /\{opening\?\.video_invite_by && \( <li>\{T\('pmi\.onboarding\.journeyVideo'\)\.replace\('\{date\}', fmtData\(opening\.video_invite_by\)\)\}<\/li> \)\}/,
+    'o passo do vídeo deixou de depender da data que a vaga declara');
+  assert.doesNotMatch(jornada, /journeyVideoSoon/, 'voltou a promessa de vídeo sem data');
+  assert.match(jornada, /<li>\{opening\?\.video_invite_by \? T\('pmi\.onboarding\.journeyFit'\) : T\('pmi\.onboarding\.journeyFitNoVideo'\)\}<\/li>/,
+    'a conversa voltou a vir "depois do vídeo" numa vaga sem vídeo');
+  assert.match(jornada, /\{opening\?\.video_invite_by \? T\('pmi\.onboarding\.journeyWho'\) : T\('pmi\.onboarding\.journeyWhoNoVideo'\)\}/,
+    'quem avalia voltou a citar avaliadores de vídeo numa vaga sem vídeo');
   assert.match(jornada, /\{opening\?\.result_by \? T\('pmi\.onboarding\.journeyResult'\)\.replace\('\{date\}', fmtData\(opening\.result_by\)\) : T\('pmi\.onboarding\.journeyResultNoDate'\)\}/,
     'o resultado deixou de mostrar a data que o servidor conta da emissão do token');
   assert.match(jornada, /href=\{mailto\(T\('pmi\.onboarding\.helpSubject'\)\)\}/, 'a saída de ajuda sumiu');
@@ -60,7 +67,7 @@ test('#2393l C6: depois do consentimento, a pessoa vê que a escolha ficou regis
   assert.match(SRC, /application: \{ \.\.\.app, has_consent: grant, has_revoked: !grant \} \}\); setConsentConfirmed\(true\);/,
     'a confirmação deixou de vir depois do registro');
   assert.match(SRC,
-    /\{consentConfirmed && \( <p role="status" data-testid="consent-done" [^>]*> \{isLinePilot && opening\?\.video_invite_by \? T\('pmi\.onboarding\.consentDonePilot'\)\.replace\('\{date\}', fmtData\(opening\.video_invite_by\)\) : T\('pmi\.onboarding\.consentDone'\)\} <\/p> \)\}/,
+    /\{consentConfirmed && \( <p role="status" data-testid="consent-done" [^>]*> (?:\{\s*\} )?\{isLinePilot \? \(opening\?\.video_invite_by \? T\('pmi\.onboarding\.consentDonePilot'\)\.replace\('\{date\}', fmtData\(opening\.video_invite_by\)\) : T\('pmi\.onboarding\.consentDonePilotNoVideo'\)\) : T\('pmi\.onboarding\.consentDone'\)\} <\/p> \)\}/,
     'a confirmação do consentimento mudou de condição ou de texto');
 });
 

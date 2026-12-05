@@ -188,7 +188,14 @@ test('#2393n C9: o texto do lembrete só usa variável que o cron passa, nas 3 l
   const bloco = m.s.slice(ini, m.s.indexOf("WHERE NOT EXISTS (SELECT 1 FROM public.campaign_templates WHERE slug = 'pmi_pilot_portal_reminder');", ini));
   const usadas = new Set([...bloco.matchAll(/\{\{([a-z_]+)\}\}/g)].map((x) => x[1]));
   const cron = captura('_lembrete_do_portal_do_piloto_cron');
-  for (const v of usadas) assert.match(cron, new RegExp(`'${v}', `), `o texto usa {{${v}}}, que o cron não passa`);
+  // #3250: uma migration posterior pode tirar uma variável do lembrete (variables - 'x'); o guard 3250 prova que o
+  // texto que a usava foi trocado nas 3 línguas.
+  const retiradas = new Set(todas().filter((x) => x.s.includes("WHERE slug = 'pmi_pilot_portal_reminder';"))
+    .flatMap((x) => [...x.s.matchAll(/variables = variables - '([a-z_]+)'/g)].map((y) => y[1])));
+  for (const v of usadas) {
+    if (retiradas.has(v)) continue;
+    assert.match(cron, new RegExp(`'${v}', `), `o texto usa {{${v}}}, que o cron não passa`);
+  }
   assert.doesNotMatch(bloco, /—|–/, 'travessão no texto do lembrete');
   for (const lang of ['pt', 'en', 'es']) assert.ok((bloco.match(new RegExp(`'${lang}', '`, 'g')) || []).length >= 3, `falta ${lang} no assunto ou no corpo`);
 });

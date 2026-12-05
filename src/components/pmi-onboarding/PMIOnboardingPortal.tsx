@@ -845,8 +845,11 @@ export default function PMIOnboardingPortal({
         </div>
         {consentConfirmed && (
           <p role="status" data-testid="consent-done" className="mt-3 text-sm text-green-800">
-            {isLinePilot && opening?.video_invite_by
-              ? T('pmi.onboarding.consentDonePilot').replace('{date}', fmtData(opening.video_invite_by))
+            {/* #3250: vaga piloto sem data de convite = vaga sem etapa de vídeo neste ciclo */}
+            {isLinePilot
+              ? (opening?.video_invite_by
+                ? T('pmi.onboarding.consentDonePilot').replace('{date}', fmtData(opening.video_invite_by))
+                : T('pmi.onboarding.consentDonePilotNoVideo'))
               : T('pmi.onboarding.consentDone')}
           </p>
         )}
@@ -1063,15 +1066,16 @@ export default function PMIOnboardingPortal({
           <ol className="space-y-2 text-sm text-blue-900 list-decimal pl-5">
             <li>✓ {T('pmi.onboarding.journeyReceived')}</li>
             <li><strong>{T('pmi.onboarding.journeyNow')}</strong></li>
-            <li>{opening?.video_invite_by
-              ? T('pmi.onboarding.journeyVideo').replace('{date}', fmtData(opening.video_invite_by))
-              : T('pmi.onboarding.journeyVideoSoon')}</li>
-            <li>{T('pmi.onboarding.journeyFit')}</li>
+            {/* #3250: sem data de convite, a vaga não tem etapa de vídeo; nada promete um vídeo sem data */}
+            {opening?.video_invite_by && (
+              <li>{T('pmi.onboarding.journeyVideo').replace('{date}', fmtData(opening.video_invite_by))}</li>
+            )}
+            <li>{opening?.video_invite_by ? T('pmi.onboarding.journeyFit') : T('pmi.onboarding.journeyFitNoVideo')}</li>
             <li>{opening?.result_by
               ? T('pmi.onboarding.journeyResult').replace('{date}', fmtData(opening.result_by))
               : T('pmi.onboarding.journeyResultNoDate')}</li>
           </ol>
-          <p className="mt-4 text-sm text-blue-800">{T('pmi.onboarding.journeyWho')}</p>
+          <p className="mt-4 text-sm text-blue-800">{opening?.video_invite_by ? T('pmi.onboarding.journeyWho') : T('pmi.onboarding.journeyWhoNoVideo')}</p>
           <div className="mt-4 space-y-1 text-sm text-blue-800">
             <p>{T('pmi.onboarding.helpLine').split('{email}')[0]}<a className="underline" href={mailto(T('pmi.onboarding.helpSubject'))}>nucleoia@pmigo.org.br</a>{T('pmi.onboarding.helpLine').split('{email}')[1]}</p>
             <p>{T('pmi.onboarding.withdrawLine').split('{email}')[0]}<a className="underline" href={mailto(T('pmi.onboarding.withdrawSubject'))}>nucleoia@pmigo.org.br</a>{T('pmi.onboarding.withdrawLine').split('{email}')[1]}</p>
