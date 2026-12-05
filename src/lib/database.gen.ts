@@ -33170,6 +33170,10 @@ export type Database = {
         Args: { p_filename: string }
         Returns: string
       }
+      _faixa_pert_do_corte: {
+        Args: { p_avg: number; p_max: number; p_min: number }
+        Returns: Record<string, unknown>
+      }
       _fit_aberto: { Args: { p_application_id: string }; Returns: boolean }
       _gate_threshold_met: {
         Args: { p_chain_id: string; p_gate: Json }
@@ -33350,6 +33354,10 @@ export type Database = {
       _notify_partner_lead_received: {
         Args: { p_created: boolean; p_door: string; p_partner_id: string }
         Returns: number
+      }
+      _objetiva_completa: {
+        Args: { p_application_id: string }
+        Returns: boolean
       }
       _onboarding_journey_role: {
         Args: { p_member_id: string }
@@ -36602,6 +36610,10 @@ export type Database = {
           p_limit?: number
           p_target_member_id?: string
         }
+        Returns: Json
+      }
+      get_pilot_decision_proposal: {
+        Args: { p_opportunity_id: string }
         Returns: Json
       }
       get_pilot_metrics: { Args: { p_pilot_id: string }; Returns: Json }

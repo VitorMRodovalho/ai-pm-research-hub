@@ -11,7 +11,8 @@
  *      video e fit, uma versão por vaga e parte, organização obrigatória;
  *   B. selection_evaluations aceita video e fit e guarda a versão da rubrica (coluna nula, sem default);
  *   C. auxiliares: a vigente é a maior versão da vaga piloto; o critério tem escala 1..3, âncoras e mínimo; o fit abre
- *      com nota de vídeo ENVIADA; a parte trava com nota ENVIADA daquela parte na vaga;
+ *      com nota de vídeo ENVIADA (vaga sem vídeo: objetiva completa, #3250); a parte trava com nota ENVIADA daquela
+ *      parte na vaga;
  *   D. save_selection_rubric: gestão ou líder ATIVO da vaga; recusa travada antes de gravar; vídeo de 3 a 5; âncora nos
  *      3 níveis; mínimo só no fit e de 1 a 3; versão = maior + 1; histórico;
  *   E. formulário: a trava da rubrica e do fit vem antes do registro de acesso, e vídeo e fit leem a rubrica;
@@ -69,7 +70,9 @@ test('B. selection_evaluations aceita video e fit e guarda a versão da rubrica'
 test('C. auxiliares', () => {
   assert.match(cap('_rubrica_vigente_id'), /JOIN public\.vep_opportunities vo ON vo\.opportunity_id = sa\.vep_opportunity_id AND vo\.evaluation_track = 'line_pilot' JOIN public\.selection_opening_rubrics r ON r\.opportunity_id = vo\.opportunity_id AND r\.part = p_part WHERE sa\.id = p_application_id ORDER BY r\.version DESC LIMIT 1;/);
   assert.match(cap('_criterios_da_rubrica'), /'key', i->>'key', 'label', i->>'label', 'guide', i->>'question', 'weight', 1, 'max', 3, 'scale_min', 1, 'anchors', i->'anchors', 'min_level', i->'min_level'\) ORDER BY o\.n\) FROM public\.selection_opening_rubrics r, jsonb_array_elements\(r\.items\) WITH ORDINALITY AS o\(i, n\) WHERE r\.id = public\._rubrica_vigente_id\(p_application_id, p_part\)\)/);
-  assert.match(cap('_fit_aberto'), /WHERE e\.application_id = p_application_id AND e\.evaluation_type = 'video' AND e\.submitted_at IS NOT NULL\);/);
+  // #3250 (05/12/2026): na vaga piloto sem vídeo o fit abre com a objetiva completa (guard 3250-fit-sem-video); com
+  // vídeo, segue a nota de vídeo ENVIADA, no ramo ELSE.
+  assert.match(cap('_fit_aberto'), /THEN public\._objetiva_completa\(p_application_id\) ELSE EXISTS \(SELECT 1 FROM public\.selection_evaluations e WHERE e\.application_id = p_application_id AND e\.evaluation_type = 'video' AND e\.submitted_at IS NOT NULL\) END;/);
   assert.match(cap('_rubrica_travada'), /WHERE sa\.vep_opportunity_id = p_opportunity_id AND e\.evaluation_type = p_part AND e\.submitted_at IS NOT NULL\);/);
   for (const f of ['_rubrica_vigente_id(uuid, text)', '_criterios_da_rubrica(uuid, text)', '_fit_aberto(uuid)', '_rubrica_travada(text, text)']) {
     assert.ok(SQL.includes(`REVOKE ALL ON FUNCTION public.${f} FROM PUBLIC, anon, authenticated;`), `${f} exposta ao cliente`);
