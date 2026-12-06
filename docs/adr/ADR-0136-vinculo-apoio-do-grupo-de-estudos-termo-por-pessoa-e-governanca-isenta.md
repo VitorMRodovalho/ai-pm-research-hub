@@ -4,6 +4,15 @@
 **Relacionadas:** ADR-0006 (pessoa e vínculo), ADR-0007 (`can()`), ADR-0008 (ciclo de vida e base legal por kind), ADR-0009 (tipo novo é configuração, não código), ADR-0012 (uma fonte por conceito), ADR-0060 (boas-vindas por kind), ADR-0121 (concessão interina), ADR-0126 (membro ativo operacional), ADR-0131 (externo é atributo do vínculo).
 **Rastreio:** item interno 61.
 
+## Decisões complementares do GP (06/12/2026, depois da proposta)
+
+As quatro pendências listadas em "O que não foi medido nem decidido" foram fechadas pelo GP no mesmo dia:
+
+1. **`study_group_owner` passa a `volunteer_term`.** O instrumento próprio, que só existia como marcador sem corpo, é abandonado; o dono do grupo de estudos assina o termo de voluntário do Núcleo.
+2. **Isentos por governança (`exempt_governance`):** `committee_coordinator`, `committee_member` e `external_signer`, além de `chapter_board`, `sponsor` e `institutional_auditor`. **`partner_contact` vai para `not_required`**: é ponto focal de parceira, não governança.
+3. **O kind novo entra no ramo `researcher`** da escada de `operational_role`: conta como membro ativo operacional (ADR-0126) e recebe onboarding e boas-vindas de voluntário.
+4. **Convivência com o `observer` para quem precisa reassinar: 14 dias.** Passado o prazo, o vínculo `observer` é encerrado e o acesso ao quadro volta quando a pessoa assinar a versão vigente.
+
 ---
 
 ## Decisão do GP que esta ADR organiza (06/12/2026)
@@ -165,4 +174,4 @@ Cada regra tem um contrato em `tests/contracts/`, registrado nas duas listas do 
 - **Quantas pessoas provisórias têm termo na versão vigente** e quantas teriam de reassinar.
 - **Se toda ativação de versão conta como "superada"**, ou só algumas. Hoje o banco não distingue ajuste de redação de mudança material; a proposta segue a decisão literal (qualquer versão não vigente é antiga).
 - **Se o prazo do termo (`period_end`) também conta** para "em dia". A decisão 2 fala só de versão.
-- Decisões do GP pendentes: classe de `study_group_owner`; os quatro kinds "a confirmar"; ramo da escada para o kind novo; prazo de convivência do `observer` para quem precisa reassinar.
+- ~~Decisões do GP pendentes~~: fechadas em 06/12/2026, ver "Decisões complementares do GP" no topo.
