@@ -29459,6 +29459,7 @@ export type Database = {
           home_listing: string
           id: string
           initiative_id: string | null
+          interview_owner_member_id: string | null
           is_active: boolean | null
           opportunity_id: string
           organization_id: string
@@ -29486,6 +29487,7 @@ export type Database = {
           home_listing?: string
           id?: string
           initiative_id?: string | null
+          interview_owner_member_id?: string | null
           is_active?: boolean | null
           opportunity_id: string
           organization_id?: string
@@ -29512,6 +29514,7 @@ export type Database = {
           home_listing?: string
           id?: string
           initiative_id?: string | null
+          interview_owner_member_id?: string | null
           is_active?: boolean | null
           opportunity_id?: string
           organization_id?: string
@@ -29539,6 +29542,76 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "initiatives"
             referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "vep_opportunities_interview_owner_member_id_fkey"
+            columns: ["interview_owner_member_id"]
+            isOneToOne: false
+            referencedRelation: "active_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vep_opportunities_interview_owner_member_id_fkey"
+            columns: ["interview_owner_member_id"]
+            isOneToOne: false
+            referencedRelation: "member_attendance_summary"
+            referencedColumns: ["member_id"]
+          },
+          {
+            foreignKeyName: "vep_opportunities_interview_owner_member_id_fkey"
+            columns: ["interview_owner_member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vep_opportunities_interview_owner_member_id_fkey"
+            columns: ["interview_owner_member_id"]
+            isOneToOne: false
+            referencedRelation: "members_public_safe"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vep_opportunities_interview_owner_member_id_fkey"
+            columns: ["interview_owner_member_id"]
+            isOneToOne: false
+            referencedRelation: "public_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vep_opportunities_interview_owner_member_id_fkey"
+            columns: ["interview_owner_member_id"]
+            isOneToOne: false
+            referencedRelation: "v_active_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vep_opportunities_interview_owner_member_id_fkey"
+            columns: ["interview_owner_member_id"]
+            isOneToOne: false
+            referencedRelation: "v_initiative_roster"
+            referencedColumns: ["member_id"]
+          },
+          {
+            foreignKeyName: "vep_opportunities_interview_owner_member_id_fkey"
+            columns: ["interview_owner_member_id"]
+            isOneToOne: false
+            referencedRelation: "v_member_operational_tiers"
+            referencedColumns: ["member_id"]
+          },
+          {
+            foreignKeyName: "vep_opportunities_interview_owner_member_id_fkey"
+            columns: ["interview_owner_member_id"]
+            isOneToOne: false
+            referencedRelation: "v_operational_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vep_opportunities_interview_owner_member_id_fkey"
+            columns: ["interview_owner_member_id"]
+            isOneToOne: false
+            referencedRelation: "v_tribe_active_members"
+            referencedColumns: ["member_id"]
           },
           {
             foreignKeyName: "vep_opportunities_organization_id_fkey"
