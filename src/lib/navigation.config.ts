@@ -113,6 +113,16 @@ export interface NavItem {
    *   'evaluator' — só quem avalia (ex.: a fila de avaliação)
    */
   allowedSelectionCommittee?: 'any' | 'evaluator';
+  /**
+   * #3261 — quinto eixo: o membro tem atribuição de avaliação ativa
+   * (`get_member_by_auth().has_active_evaluation_assignment`).
+   *
+   * Existe porque, no piloto de linha, o líder avalia por ATRIBUIÇÃO, sem entrar em
+   * `selection_committee`, e a fila dele sumia do menu. Não reaproveita o eixo do comitê de
+   * propósito: pôr esse líder como `evaluator` no comitê abriria também `/admin/selection` e a
+   * escrita do comitê, que ele não tem. Como os outros eixos, só conta onde a entrada o declara.
+   */
+  allowedEvaluationAssignment?: boolean;
   requiresAuth: boolean;
   section: 'main' | 'drawer' | 'both';
   group?: string;
@@ -207,7 +217,7 @@ export const NAV_ITEMS: NavItem[] = [
   // `lgpdSensitive` porque a fila lista nome de candidato. As RPCs continuam sendo a autoridade
   // real (`get_my_pending_evaluations` / `get_evaluation_form` / `submit_evaluation`, todas
   // committee-scoped); esta entrada é UX, não fronteira.
-  { key: 'my-evaluations', labelKey: 'nav.myEvaluations', href: '/minhas-avaliacoes', minTier: 'admin', requiresAuth: true, section: 'drawer', group: 'profile', drawerSection: 'meu-espaco', allowedSelectionCommittee: 'evaluator', lgpdSensitive: true },
+  { key: 'my-evaluations', labelKey: 'nav.myEvaluations', href: '/minhas-avaliacoes', minTier: 'admin', requiresAuth: true, section: 'drawer', group: 'profile', drawerSection: 'meu-espaco', allowedSelectionCommittee: 'evaluator', allowedEvaluationAssignment: true, lgpdSensitive: true },
 
   // ─── Admin area ───
   { key: 'admin',           labelKey: 'nav.admin',          href: '/admin',           minTier: 'observer', requiresAuth: true, section: 'both',   group: 'admin', badge: 'purple', drawerSection: 'admin', navSlot: 'primary' },
@@ -258,7 +268,8 @@ export function getItemAccessibility(
   isLoggedIn: boolean,
   operationalRole?: string,
   selectionCommitteeRole?: string | null,
-  chapter?: string | null
+  chapter?: string | null,
+  hasEvaluationAssignment?: boolean
 ): ItemAccessibility {
   if (item.requiresAuth && !isLoggedIn) {
     return { visible: false, enabled: false, requiredTier: item.minTier };
@@ -288,7 +299,9 @@ export function getItemAccessibility(
       : item.allowedSelectionCommittee === 'evaluator'
         ? selectionCommitteeRole === 'evaluator'
         : false;
-  const enabled = meetsMinTier || hasDesig || hasOperationalRole || hasCommittee;
+  // #3261: atribuição ativa abre só a entrada que declara o eixo, e só com o sinal estritamente true.
+  const hasAssignment = item.allowedEvaluationAssignment === true && hasEvaluationAssignment === true;
+  const enabled = meetsMinTier || hasDesig || hasOperationalRole || hasCommittee || hasAssignment;
 
   if (item.lgpdSensitive && !enabled) {
     return { visible: false, enabled: false, requiredTier: item.minTier };

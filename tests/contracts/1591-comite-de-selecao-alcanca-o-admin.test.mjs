@@ -95,7 +95,8 @@ describe('#1591 A — o eixo existe e é declarado na rota certa', () => {
       'servidor: getItemAccessibility não considera o eixo');
     assert.match(clientSrc,
       // #2974 (F1): o capítulo do membro vem depois, como 7º argumento; o guard da F1 o confere.
-      /getItemAccessibility\(\s*item, tier, designations, true,\s*String\(_member\?\.operational_role \|\| ''\),\s*_member\?\.selection_committee_role \?\? null,?\s*(?:_member\?\.chapter \?\? null,?\s*)?\)/,
+      // #3261: a atribuição de avaliação vem como 8º; o guard 3261 o confere.
+      /getItemAccessibility\(\s*item, tier, designations, true,\s*String\(_member\?\.operational_role \|\| ''\),\s*_member\?\.selection_committee_role \?\? null,?\s*(?:_member\?\.chapter \?\? null,?\s*(?:_member\?\.has_active_evaluation_assignment === true,?\s*)?)?\)/,
       'cliente: getItemAccessClient não passa o papel do comitê ao predicado');
   });
 
