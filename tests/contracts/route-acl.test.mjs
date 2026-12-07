@@ -60,6 +60,8 @@ function parseNavItem(key) {
     // não conhece é um caminho para rota `lgpdSensitive` que ninguém vigia, e as asserções abaixo
     // continuariam verdes enquanto a porta estivesse aberta.
     allowedSelectionCommittee: readStringProp(block, 'allowedSelectionCommittee'),
+    // #3261 — quinto eixo, modelado aqui pelo mesmo motivo do quarto.
+    allowedEvaluationAssignment: readBooleanProp(block, 'allowedEvaluationAssignment'),
   };
 }
 
@@ -74,7 +76,8 @@ function canAccess(item, profile) {
     item.allowedSelectionCommittee === 'any' ? Boolean(profile.selectionCommitteeRole)
     : item.allowedSelectionCommittee === 'evaluator' ? profile.selectionCommitteeRole === 'evaluator'
     : false;
-  const enabled = meetsMinTier || hasDesig || hasOpRole || hasCommittee;
+  const hasAssignment = item.allowedEvaluationAssignment === true && profile.hasEvaluationAssignment === true;
+  const enabled = meetsMinTier || hasDesig || hasOpRole || hasCommittee || hasAssignment;
   if (item.lgpdSensitive && !enabled) return false;
   return enabled;
 }
@@ -163,6 +166,34 @@ test('#1591: a FILA de avaliação é só de quem avalia — observador não', (
   assert.equal(canAccess(item, { ...base, selectionCommitteeRole: 'observer' }), false,
     'observador OBSERVA: convidá-lo a pontuar candidato não é a função dele');
   assert.equal(canAccess(item, { ...base, selectionCommitteeRole: null }), false);
+});
+
+// ─── #3261: o quinto eixo (atribuição de avaliação) abre o que declara, e SÓ o que declara ───
+
+test('#3261: atribuição de avaliação abre a fila e nenhuma outra rota', () => {
+  // Medido em 07/12/2026: o líder de uma linha em piloto avalia por atribuição, fora do comitê,
+  // e o item "Minhas avaliações" não aparecia. O eixo novo não pode virar chave-mestra.
+  const lider = { tier: 'leader', isLoggedIn: true, designations: [], operationalRole: 'tribe_leader',
+    selectionCommitteeRole: null };
+  const comAtribuicao = { ...lider, hasEvaluationAssignment: true };
+
+  const fila = parseNavItem('my-evaluations');
+  assert.equal(fila.allowedEvaluationAssignment, true, 'a fila precisa declarar o eixo');
+  assert.equal(fila.lgpdSensitive, true, 'a fila lista nome de candidato');
+  assert.equal(canAccess(fila, comAtribuicao), true, 'avaliador por atribuição vê a própria fila');
+  assert.equal(canAccess(fila, lider), false, 'líder sem atribuição continua sem a fila');
+
+  const painel = parseNavItem('admin-selection');
+  assert.equal(canAccess(painel, comAtribuicao), false,
+    'atribuição não abre o painel do comitê: é o motivo de o eixo não ser o do comitê');
+
+  const abertas = navItemKeys.map(parseNavItem)
+    .filter(i => i.requiresAuth && canAccess(i, comAtribuicao))
+    .filter(i => !i.allowedEvaluationAssignment);
+  for (const item of abertas) {
+    assert.equal(canAccess(item, lider), true,
+      `${item.key} abriu POR CAUSA da atribuição sem declarar allowedEvaluationAssignment`);
+  }
 });
 
 test('LGPD-sensitive routes are accessible to admin tier', () => {
