@@ -58,7 +58,7 @@ Se qualquer invariante ≠ OK, **pare e reporte imediatamente**.
 
 **Esta seção NÃO carrega pins — nem os seus.** A regra "nunca pinar count mutável" (CLAUDE.md p133+, `.claude/rules/mcp.md`, `.claude/rules/deploy.md`) vale para ESTE arquivo tanto quanto para os que você audita: um número escrito aqui envelhece igual e, pior, envelhece dentro do agente cujo trabalho é detectar drift. Se você precisa de um número, **produza-o com um comando nesta execução**. Auditar:
 
-- **MCP tools**: `grep -c 'mcp.tool(' supabase/functions/nucleo-mcp/index.ts` (lista flat = /mcp + /semantic + overflow) vs. a contagem viva por superfície (`tools/list` por endpoint, e `/health`). ⚠️ O próprio `/health` afirma `/mcp` e `/semantic` por **literal hardcoded** (`/actions` computa via `ACTIONS_ALLOWLIST.size`) — então `/health` pode mentir; `tools/list` é a verdade. Gap rastreado em #1392.
+- **MCP tools**: `grep -c 'mcp.registerTool(' supabase/functions/nucleo-mcp/index.ts` (lista flat = /mcp + /semantic + overflow) vs. a contagem viva por superfície (`tools/list` por endpoint, e `/health`). ⚠️ O próprio `/health` afirma `/mcp` e `/semantic` por **literal hardcoded** (`/actions` computa via `ACTIONS_ALLOWLIST.size`) — então `/health` pode mentir; `tools/list` é a verdade. Gap rastreado em #1392.
 - **Edge functions**: `ls supabase/functions/ | wc -l` (lembre que `_shared` não é função).
 - **Tests**: rodar/pedir `npm test`; critério = `fail: 0`. Sem baseline.
 - **ADRs**: `ls docs/adr/ADR-*.md | wc -l` vs. o índice `docs/adr/README.md` — o drift a reportar é **arquivos × índice**, não arquivos × um número decorado. (Numeração tem buracos intencionais documentados no índice; e há ADR PRIVADO fora de `docs/adr/` — ver §6.)

@@ -128,7 +128,10 @@ supabase functions deploy <name> --no-verify-jwt  # Deploy EF
 ## Key Architecture Decisions (do NOT re-litigate)
 1. `checkOrigin: false` + manual CSRF in middleware (Astro's check blocks OAuth/MCP POSTs)
 2. Custom domain, not `.workers.dev` (Bot Fight Mode blocks datacenter IPs there). Canonical host `nucleoia.org` since 2026-11-06; `nucleoia.vitormr.dev` stays co-hosted (`src/lib/canonical.ts`)
-3. `@modelcontextprotocol/sdk@1.32.2` + WebStandardStreamableHTTPServerTransport + Zod 4 schemas for MCP
+3. `@modelcontextprotocol/server@2.5.0` (SDK v2, exact pin, never < 2.3.0 per GHSA-jm63) + `WebStandardStreamableHTTPServerTransport`
+   stateless per request (`sessionIdGenerator: undefined`), serving the 2025 spec + Zod 4 schemas (`registerTool` with
+   `z.object`). OAuth keeps DCR until a decision on CIMD. `createMcpHandler` / spec 2026-07-28 is the next step, not
+   adopted yet (#2860: path B 09/12/2026, path C after)
 4. Webinars table is source of truth (not events filtered by type)
 5. Board items read-all for Tier 1+ members (curators need cross-board access). **Carve-out (ADR-0105, #785):** confidential initiatives (`initiatives.visibility='confidential'`) are EXCLUDED from this read-all — their board/events/artifacts/docs are visible only to engaged members + GP (`manage_platform`). Gate = `rls_can_see_initiative()`; curation excludes confidential by default. Any new SECDEF read RPC over initiative-linked tables MUST apply the gate (see `docs/reference/V4_AUTHORITY_MODEL.md`).
 6. LGPD: anon/ghost gets nothing from PII tables; public data via SECURITY DEFINER RPCs only

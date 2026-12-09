@@ -33,7 +33,7 @@ Run a full platform audit. Checks:
 
 ## ADR coverage / Knowledge drift
 14. **CLAUDE.md metrics drift**: Compare advertised counts to reality
-    - MCP tools: `grep -c 'mcp\.tool(' supabase/functions/nucleo-mcp/index.ts` vs CLAUDE.md line "76 MCP tools"
+    - MCP tools: `grep -c 'mcp\.registerTool(' supabase/functions/nucleo-mcp/index.ts` vs CLAUDE.md line "76 MCP tools"
     - Edge Functions: `ls supabase/functions/ | wc -l` vs CLAUDE.md "22 Edge Functions"
     - Tests: last `npm test` output vs CLAUDE.md "1184 unit + 40 e2e"
     - Version: CLAUDE.md "v3.2.0" vs `docs/RELEASE_LOG.md` top entry
