@@ -169,7 +169,10 @@ function violacoesPct(bodyRaw) {
 
 test('#1997 static: get_application_onboarding_pct mede a jornada que a candidatura tem', () => {
   const cap = capturaVigente('get_application_onboarding_pct');
-  const v = violacoesPct(cap.body);
+  // Jornadas fatia F1: a leitura das linhas da candidatura mora no resolvedor que a barra chama; o filtro morto
+  // estaria lá, então os dois corpos são julgados juntos.
+  assert.match(cap.body, /public\._application_journey_member\(p_application_id\) AS member_id/);
+  const v = violacoesPct(cap.body + capturaVigente('_application_journey_member').body);
   assert.deepEqual(v, [], `captura ${cap.file}:\n - ${v.join('\n - ')}`);
 });
 
@@ -216,11 +219,11 @@ test('#1997 static: a asserção do detector reprova o corpo com o defeito reinj
 });
 
 test('#1997 static: a asserção do pct reprova o corpo com o filtro de phase reinjetado', () => {
-  const { body } = capturaVigente('get_application_onboarding_pct');
+  const body = capturaVigente('get_application_onboarding_pct').body + capturaVigente('_application_journey_member').body;
   assert.deepEqual(violacoesPct(body), [], 'pré-condição: o corpo real está saudável');
 
-  // Jornadas fatia E (09/12): a barra passou a ler a régua do membro da candidatura; o filtro morto é reinjetado
-  // na leitura da candidatura, que é onde ele estaria.
+  // Jornadas fatia E/F1 (09/12): a barra lê a régua do membro da candidatura, e o membro vem do resolvedor; o filtro
+  // morto é reinjetado na leitura das linhas da candidatura, dentro do resolvedor, que é onde ele estaria.
   const adulterado = body.replace(
     'WHERE op.application_id = p_application_id LIMIT 1',
     "WHERE op.application_id = p_application_id\n                   AND op.metadata->>'phase' = 'pre_onboarding' LIMIT 1"

@@ -32699,6 +32699,10 @@ export type Database = {
         Args: { p_member_id: string; p_person_id: string }
         Returns: number
       }
+      _application_journey_member: {
+        Args: { p_application_id: string }
+        Returns: string
+      }
       _artia_safe_event_summary: {
         Args: { p_end_date: string; p_start_date: string }
         Returns: Json

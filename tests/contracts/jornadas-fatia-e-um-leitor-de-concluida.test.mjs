@@ -93,7 +93,8 @@ test('E2d. a barra do /admin/selection é a régua do membro da candidatura', ()
   const b = cap('get_application_onboarding_pct');
   assert.match(b, /WHEN v\.member_id IS NULL THEN -1\s+WHEN count\(h\.step_key\) = 0 THEN 100\s+ELSE round\(100\.0 \* count\(\*\) FILTER \(WHERE h\.status IN \('completed', 'skipped'\)\) \/ count\(h\.step_key\)\)::int/);
   assert.match(b, new RegExp(`LEFT JOIN LATERAL ${H}\\(v\\.member_id\\) h ON true`));
-  assert.match(b, /WHERE op\.application_id = p_application_id LIMIT 1\),/, 'o membro vem primeiro das linhas da candidatura');
+  // Desde a F1 o membro vem do resolvedor único; a ordem (linhas da candidatura primeiro) é afirmada no guard da F1.
+  assert.match(b, /FROM \(SELECT public\._application_journey_member\(p_application_id\) AS member_id\) v/, 'o membro vem do resolvedor da jornada');
   assert.doesNotMatch(b, /FROM public\.onboarding_progress\s+WHERE application_id = p_application_id;/, 'a barra voltou a contar linhas da candidatura');
 });
 
