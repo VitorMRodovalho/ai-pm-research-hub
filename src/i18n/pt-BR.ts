@@ -4432,12 +4432,8 @@ const ptBR: Record<string, string> = {
 
   // ── W130: Onboarding Modal ──
   'onb.modalWelcome': 'Bem-vindo ao Núcleo, {name}!',
-  'onb.modalRole': 'Você é {role} na Tribo {tribe}',
-  'onb.modalSteps': 'Seus primeiros passos:',
-  'onb.modalStep1': 'Completar perfil (foto, bio, LinkedIn, Credly)',
-  'onb.modalStep2': 'Iniciar a Trilha PMI AI (6 mini-certs com badge Credly)',
-  'onb.modalStep3': 'Conhecer sua tribo e colegas',
-  'onb.modalCta': 'Começar pelo Perfil',
+  'onb.modalJourney': 'Sua jornada de entrada está no Workspace: lá você vê as etapas que valem para o seu papel e o que falta.',
+  'onb.modalCta': 'Ver minha jornada',
   'onb.modalDismiss': 'Ver depois',
 
   // ── Campaigns ──
