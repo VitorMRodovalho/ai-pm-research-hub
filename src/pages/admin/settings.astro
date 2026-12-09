@@ -51,6 +51,22 @@ const SETTINGS_I18N = {
   slaRescheduleInitialHelp: t('admin.settings.slaRescheduleInitialHelp', lang),
   slaRescheduleRepeatLabel: t('admin.settings.slaRescheduleRepeatLabel', lang),
   slaRescheduleRepeatHelp: t('admin.settings.slaRescheduleRepeatHelp', lang),
+  slaNotWiredBadge: t('admin.settings.slaNotWiredBadge', lang),
+  slaNotWiredHint: t('admin.settings.slaNotWiredHint', lang),
+  slaOnbApprovedNoAccountLabel: t('admin.settings.slaOnbApprovedNoAccountLabel', lang),
+  slaOnbApprovedNoAccountHelp: t('admin.settings.slaOnbApprovedNoAccountHelp', lang),
+  slaOnbVisitorNoTermLabel: t('admin.settings.slaOnbVisitorNoTermLabel', lang),
+  slaOnbVisitorNoTermHelp: t('admin.settings.slaOnbVisitorNoTermHelp', lang),
+  slaOnbTermNoTribeLabel: t('admin.settings.slaOnbTermNoTribeLabel', lang),
+  slaOnbTermNoTribeHelp: t('admin.settings.slaOnbTermNoTribeHelp', lang),
+  slaOnbTribeRequestAlertLabel: t('admin.settings.slaOnbTribeRequestAlertLabel', lang),
+  slaOnbTribeRequestAlertHelp: t('admin.settings.slaOnbTribeRequestAlertHelp', lang),
+  slaOnbTribeRequestExpiryLabel: t('admin.settings.slaOnbTribeRequestExpiryLabel', lang),
+  slaOnbTribeRequestExpiryHelp: t('admin.settings.slaOnbTribeRequestExpiryHelp', lang),
+  slaOnbNoFirstMeetingLabel: t('admin.settings.slaOnbNoFirstMeetingLabel', lang),
+  slaOnbNoFirstMeetingHelp: t('admin.settings.slaOnbNoFirstMeetingHelp', lang),
+  slaOnbEngagementEndingLeadLabel: t('admin.settings.slaOnbEngagementEndingLeadLabel', lang),
+  slaOnbEngagementEndingLeadHelp: t('admin.settings.slaOnbEngagementEndingLeadHelp', lang),
   whatsappInviteInvalid: t('admin.invalidWhatsAppUrl', lang),
   configSaved: t('common.saved', lang),
 };
@@ -135,6 +151,11 @@ const SETTINGS_I18N = {
             <div>
               <div class="text-[.6rem] font-semibold uppercase tracking-wide text-[var(--text-muted)] mb-2">{t('admin.settings.slaGroupReschedule', lang)}</div>
               <div id="sla-group-reschedule" class="space-y-3"></div>
+            </div>
+            <hr class="border-[var(--border-subtle)]">
+            <div>
+              <div class="text-[.6rem] font-semibold uppercase tracking-wide text-[var(--text-muted)] mb-2">{t('admin.settings.slaGroupOnboarding', lang)}</div>
+              <div id="sla-group-onboarding" class="space-y-3"></div>
             </div>
           </div>
         </div>
@@ -270,6 +291,22 @@ const SETTINGS_I18N = {
     slaRescheduleInitialHelp: 'Dias após um pedido de remarcação antes do primeiro email de lembrete ser enviado ao candidato.',
     slaRescheduleRepeatLabel: 'Intervalo entre lembretes de remarcação',
     slaRescheduleRepeatHelp: 'Dias mínimos entre emails de lembrete subsequentes ao candidato que ainda não remarcou.',
+    slaNotWiredBadge: 'Ainda não ligado',
+    slaNotWiredHint: 'Ainda não ligado: nenhuma automação lê este prazo por enquanto. Ele será lido pela fila da jornada.',
+    slaOnbApprovedNoAccountLabel: 'Aprovado sem conta',
+    slaOnbApprovedNoAccountHelp: 'Dias depois da aprovação sem a pessoa criar o acesso à plataforma.',
+    slaOnbVisitorNoTermLabel: 'Visitante sem Termo',
+    slaOnbVisitorNoTermHelp: 'Dias como visitante sem assinar o Termo de Voluntário.',
+    slaOnbTermNoTribeLabel: 'Com Termo e sem tribo',
+    slaOnbTermNoTribeHelp: 'Dias depois do Termo assinado sem entrar numa tribo.',
+    slaOnbTribeRequestAlertLabel: 'Pedido de tribo: alerta ao time',
+    slaOnbTribeRequestAlertHelp: 'Dia em que um pedido de tribo ainda pendente vira alerta para o time de onboarding.',
+    slaOnbTribeRequestExpiryLabel: 'Pedido de tribo: expiração',
+    slaOnbTribeRequestExpiryHelp: 'Dias até um pedido de tribo sem resposta expirar. Hoje o pedido expira em 7 dias, valor fixo, o mesmo que o guia e a ajuda prometem.',
+    slaOnbNoFirstMeetingLabel: 'Em tribo sem primeira reunião',
+    slaOnbNoFirstMeetingHelp: 'Dias em uma tribo sem participar da primeira reunião.',
+    slaOnbEngagementEndingLeadLabel: 'Vínculo de tribo vencendo',
+    slaOnbEngagementEndingLeadHelp: 'Quantos dias antes do fim do vínculo a pessoa entra na fila.',
   };
 
   let sb: any = null;
@@ -602,11 +639,19 @@ const SETTINGS_I18N = {
   }
 
   // ── J4 PR2 (#766): SLA Windows ──
-  const SLA_FIELDS: Array<{ key: string; group: string; labelKey: string; helpKey: string; minHours: number; maxHours: number }> = [
+  const SLA_FIELDS: Array<{ key: string; group: string; labelKey: string; helpKey: string; minHours: number; maxHours: number; notWired?: boolean }> = [
     { key: 'interview_overdue_grace', group: 'interviews', labelKey: 'slaInterviewOverdueLabel', helpKey: 'slaInterviewOverdueHelp', minHours: 1, maxHours: 168 },
     { key: 'stuck_scheduled_grace', group: 'interviews', labelKey: 'slaStuckScheduledLabel', helpKey: 'slaStuckScheduledHelp', minHours: 1, maxHours: 336 },
     { key: 'reschedule_nudge_initial', group: 'reschedule', labelKey: 'slaRescheduleInitialLabel', helpKey: 'slaRescheduleInitialHelp', minHours: 24, maxHours: 720 },
     { key: 'reschedule_nudge_repeat', group: 'reschedule', labelKey: 'slaRescheduleRepeatLabel', helpKey: 'slaRescheduleRepeatHelp', minHours: 24, maxHours: 720 },
+    // Jornadas fatia F2: prazos da jornada de entrada (D5). Declarados, ainda sem leitor: o selo diz isso na tela.
+    { key: 'onboarding_approved_no_account', group: 'onboarding', labelKey: 'slaOnbApprovedNoAccountLabel', helpKey: 'slaOnbApprovedNoAccountHelp', minHours: 24, maxHours: 1440, notWired: true },
+    { key: 'onboarding_visitor_no_term', group: 'onboarding', labelKey: 'slaOnbVisitorNoTermLabel', helpKey: 'slaOnbVisitorNoTermHelp', minHours: 24, maxHours: 2160, notWired: true },
+    { key: 'onboarding_term_no_tribe', group: 'onboarding', labelKey: 'slaOnbTermNoTribeLabel', helpKey: 'slaOnbTermNoTribeHelp', minHours: 24, maxHours: 2160, notWired: true },
+    { key: 'onboarding_tribe_request_alert', group: 'onboarding', labelKey: 'slaOnbTribeRequestAlertLabel', helpKey: 'slaOnbTribeRequestAlertHelp', minHours: 24, maxHours: 720, notWired: true },
+    { key: 'onboarding_tribe_request_expiry', group: 'onboarding', labelKey: 'slaOnbTribeRequestExpiryLabel', helpKey: 'slaOnbTribeRequestExpiryHelp', minHours: 24, maxHours: 720, notWired: true },
+    { key: 'onboarding_no_first_meeting', group: 'onboarding', labelKey: 'slaOnbNoFirstMeetingLabel', helpKey: 'slaOnbNoFirstMeetingHelp', minHours: 24, maxHours: 2160, notWired: true },
+    { key: 'onboarding_engagement_ending_lead', group: 'onboarding', labelKey: 'slaOnbEngagementEndingLeadLabel', helpKey: 'slaOnbEngagementEndingLeadHelp', minHours: 24, maxHours: 2880, notWired: true },
   ];
 
   type SlaParsed = { value: number | null; unit: 'hours' | 'days'; ok: boolean; raw: string };
@@ -653,6 +698,7 @@ const SETTINGS_I18N = {
       const groupEls: Record<string, HTMLElement | null> = {
         interviews: document.getElementById('sla-group-interviews'),
         reschedule: document.getElementById('sla-group-reschedule'),
+        onboarding: document.getElementById('sla-group-onboarding'),
       };
       // Clear any live confirm-timers before re-rendering rows (avoids stale timers on detached nodes)
       Object.keys(slaConfirmTimers).forEach((k) => clearTimeout(slaConfirmTimers[k]));
@@ -673,8 +719,9 @@ const SETTINGS_I18N = {
         const row = document.createElement('div');
         row.className = 'p-3 rounded-lg border border-[var(--border-subtle)]';
         row.innerHTML = `
-          <label for="${valId}" class="text-[.78rem] font-semibold text-[var(--text-primary)] block">${escapeHtml(label)}</label>
-          <p class="text-[.6rem] text-[var(--text-muted)] mt-0.5">${escapeHtml(help)}</p>
+          <label for="${valId}" class="text-[.78rem] font-semibold text-[var(--text-primary)] block">${escapeHtml(label)}${f.notWired ? ` <span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[.55rem] font-semibold align-middle" title="${escapeHtml(T.slaNotWiredHint)}">${escapeHtml(T.slaNotWiredBadge)}</span>` : ''}</label>
+          <p class="text-[.6rem] text-[var(--text-muted)] mt-0.5">${escapeHtml(help)}</p>${f.notWired ? `
+          <p class="text-[.6rem] text-amber-700 mt-0.5">${escapeHtml(T.slaNotWiredHint)}</p>` : ''}
           <div class="grid grid-cols-1 sm:grid-cols-[80px_110px_auto] gap-2 items-center mt-2">
             <input type="number" id="${valId}" value="${escapeHtml(valAttr)}" min="1" step="1" data-sla-val="${escapeHtml(f.key)}"
               class="w-full px-2 py-1.5 border border-[var(--border-default)] rounded-lg text-[.78rem] text-center" />
