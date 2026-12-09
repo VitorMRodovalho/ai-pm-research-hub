@@ -10,7 +10,6 @@ interface OnboardingProgressEntry {
   completed_at: string | null;
   evidence_url: string | null;
   notes: string | null;
-  sla_deadline: string | null;
 }
 
 interface OnboardingStepDef {

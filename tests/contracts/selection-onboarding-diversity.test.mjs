@@ -43,7 +43,6 @@ function findFunctionBody(funcName) {
 const PHASE4_RPCS = [
   'get_onboarding_dashboard',
   'get_diversity_dashboard',
-  'detect_onboarding_overdue',
   'get_selection_pipeline_metrics',
 ];
 
@@ -175,37 +174,24 @@ test('get_diversity_dashboard includes historical snapshots', () => {
   assert.ok(/snapshot_type/i.test(body), 'Must include snapshot_type');
 });
 
-// ─── detect_onboarding_overdue ───
+// ─── detect_onboarding_overdue (retired) ───
 
-test('detect_onboarding_overdue marks pending steps as overdue', () => {
-  const body = findFunctionBody('detect_onboarding_overdue');
-  assert.ok(/UPDATE\s+(?:public\.)?onboarding_progress[\s\S]*?'overdue'/i.test(body),
-    'Must UPDATE status to overdue');
-  assert.ok(/sla_deadline\s*<\s*now\(\)/i.test(body),
-    'Must check sla_deadline < now()');
-});
-
-test('detect_onboarding_overdue sends notification to member', () => {
-  const body = findFunctionBody('detect_onboarding_overdue');
-  assert.ok(/create_notification[\s\S]*?selection_onboarding_overdue/i.test(body),
-    'Must send selection_onboarding_overdue notification');
-});
-
-test('detect_onboarding_overdue is admin-only', () => {
-  const body = findFunctionBody('detect_onboarding_overdue');
-  // V3 legacy was 'is_superadmin'/'manager'; updated p63 ext Pacote N to V4
-  // can_by_member('manage_platform'). Accept either pattern.
-  assert.ok(
-    (/is_superadmin/i.test(body) && /manager/i.test(body))
-      || /can_by_member\s*\([^)]*manage_platform/i.test(body),
-    'Must check admin role (V3 is_superadmin+manager OR V4 can_by_member manage_platform)'
-  );
-});
-
-test('detect_onboarding_overdue returns counts', () => {
-  const body = findFunctionBody('detect_onboarding_overdue');
-  assert.ok(/steps_marked_overdue/i.test(body), 'Must return steps_marked_overdue');
-  assert.ok(/notifications_sent/i.test(body), 'Must return notifications_sent');
+// Jornadas slice F3 (09/12): the per-step overdue detector left with the per-step deadline. The deadline is now per
+// STAGE of the person (sla_policies, GP decision D5) and the journey queue reads it. Same reason as above: the history
+// keeps the old CREATE, so this asserts the LAST event is the DROP, and that the cron that called it is unscheduled.
+test('detect_onboarding_overdue stays retired (the last event is DROP) and its cron is unscheduled', () => {
+  let last = null;
+  for (const m of migrations) {
+    const re = /(CREATE\s+OR\s+REPLACE\s+FUNCTION|DROP\s+FUNCTION(?:\s+IF\s+EXISTS)?)\s+(?:public\.)?detect_onboarding_overdue\s*\(/gi;
+    for (const x of m.content.matchAll(re)) last = /^DROP/i.test(x[1]) ? 'drop' : 'create';
+  }
+  assert.equal(last, 'drop', 'detect_onboarding_overdue was re-created after its retirement');
+  let cron = null;
+  for (const m of migrations) {
+    const re = /cron\.(schedule|unschedule)\(\s*'detect-onboarding-overdue-daily'/g;
+    for (const x of m.content.matchAll(re)) cron = x[1];
+  }
+  assert.equal(cron, 'unschedule', 'detect-onboarding-overdue-daily was scheduled again after its retirement');
 });
 
 // ─── get_selection_pipeline_metrics ───
@@ -266,11 +252,16 @@ for (const notifType of PHASE4_NOTIFICATION_TYPES) {
 
 // ─── Onboarding schema contract ───
 
-test('onboarding_progress table has sla_deadline column', () => {
-  assert.ok(
-    /sla_deadline\s+timestamptz/i.test(allSQL),
-    'onboarding_progress must have sla_deadline timestamptz column'
-  );
+// Jornadas slice F3 (09/12): the per-step deadline column was dropped (the deadline is per stage, in sla_policies).
+test('onboarding_progress.sla_deadline stays dropped (the last event is DROP COLUMN)', () => {
+  let last = null;
+  for (const m of migrations) {
+    const re = /(ADD\s+COLUMN(?:\s+IF\s+NOT\s+EXISTS)?\s+sla_deadline\b|DROP\s+COLUMN(?:\s+IF\s+EXISTS)?\s+sla_deadline\b|\bsla_deadline\s+timestamptz)/gi;
+    const onOp = /onboarding_progress/i.test(m.content);
+    if (!onOp) continue;
+    for (const x of m.content.matchAll(re)) last = /^DROP/i.test(x[1]) ? 'drop' : 'add';
+  }
+  assert.equal(last, 'drop', 'onboarding_progress.sla_deadline came back after its retirement');
 });
 
 test('onboarding_progress table has evidence_url column', () => {

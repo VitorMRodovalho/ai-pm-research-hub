@@ -19471,7 +19471,6 @@ export type Database = {
           member_id: string | null
           metadata: Json | null
           notes: string | null
-          sla_deadline: string | null
           status: string
           step_key: string
           updated_at: string | null
@@ -19486,7 +19485,6 @@ export type Database = {
           member_id?: string | null
           metadata?: Json | null
           notes?: string | null
-          sla_deadline?: string | null
           status?: string
           step_key: string
           updated_at?: string | null
@@ -19500,7 +19498,6 @@ export type Database = {
           member_id?: string | null
           metadata?: Json | null
           notes?: string | null
-          sla_deadline?: string | null
           status?: string
           step_key?: string
           updated_at?: string | null
@@ -35280,10 +35277,6 @@ export type Database = {
           pattern: string
           tool_name: string
         }[]
-      }
-      detect_onboarding_overdue: {
-        Args: Record<PropertyKey, never>
-        Returns: Json
       }
       detect_operational_alerts: {
         Args: Record<PropertyKey, never>
