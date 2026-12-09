@@ -49,11 +49,16 @@ const ordem = (corpo, marcos, rotulo) => {
 };
 
 test('A. o fit abre com a objetiva completa na vaga piloto sem vídeo; com vídeo, com a 1ª nota de vídeo', () => {
+  // #3261: o marcador "sem vídeo" passou para _fit_abre_pela_objetiva, lido também pela mensagem do fit fechado.
   const c = cap('_fit_aberto');
   assert.match(c,
-    /SELECT CASE WHEN EXISTS \(SELECT 1 FROM public\.selection_applications sa JOIN public\.vep_opportunities vo ON vo\.opportunity_id = sa\.vep_opportunity_id WHERE sa\.id = p_application_id AND vo\.evaluation_track = 'line_pilot' AND vo\.video_invite_by IS NULL\) THEN public\._objetiva_completa\(p_application_id\) ELSE EXISTS \(SELECT 1 FROM public\.selection_evaluations e WHERE e\.application_id = p_application_id AND e\.evaluation_type = 'video' AND e\.submitted_at IS NOT NULL\) END;/,
+    /SELECT CASE WHEN public\._fit_abre_pela_objetiva\(p_application_id\) THEN public\._objetiva_completa\(p_application_id\) ELSE EXISTS \(SELECT 1 FROM public\.selection_evaluations e WHERE e\.application_id = p_application_id AND e\.evaluation_type = 'video' AND e\.submitted_at IS NOT NULL\) END;/,
     'o fit deixou de decidir pelo marcador "sem vídeo" ou trocou o que abre cada ramo');
-  assert.doesNotMatch(c, /'\d{5}'/, 'o fit voltou a citar um número de vaga');
+  const h = cap0('_fit_abre_pela_objetiva');
+  assert.match(h,
+    /SELECT EXISTS \(SELECT 1 FROM public\.selection_applications sa JOIN public\.vep_opportunities vo ON vo\.opportunity_id = sa\.vep_opportunity_id WHERE sa\.id = p_application_id AND vo\.evaluation_track = 'line_pilot' AND vo\.video_invite_by IS NULL\);/,
+    'o marcador "sem vídeo" deixou de ser vaga line_pilot com video_invite_by nulo');
+  assert.doesNotMatch(c + h, /'\d{5}'/, 'o fit voltou a citar um número de vaga');
 });
 
 test('B. objetiva completa = ao menos uma atribuição ativa e nenhuma ativa sem nota enviada da pessoa', () => {
