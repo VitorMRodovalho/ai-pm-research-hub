@@ -36611,10 +36611,6 @@ export type Database = {
         Args: { p_member_id?: string }
         Returns: Json
       }
-      get_onboarding_status: {
-        Args: { p_application_id: string }
-        Returns: Json
-      }
       get_opening_application: {
         Args: { p_application_id: string }
         Returns: Json

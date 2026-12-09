@@ -29,6 +29,11 @@ const RAW = migFiles.length === 1 ? readFileSync(join(MIG_DIR, migFiles[0]), 'ut
 const MIG = maskLineComments(RAW);
 const cap = (n) => maskLineComments(latestFunctionCapture(ROOT, n).block);
 const capFile = (n) => latestFunctionCapture(ROOT, n).file?.split('/').pop();
+// A captura vigente é a da E1 ou uma posterior (a E2 recapturou a barra): o que vale é o corpo, afirmado abaixo.
+const desdeE1 = (n) => {
+  const f = capFile(n);
+  assert.ok(f && migFiles[0] && f >= migFiles[0], `${n}: a captura vigente (${f}) é anterior à fatia E1`);
+};
 const H = 'public\\._onboarding_member_steps';
 const LEITORES = ['get_my_onboarding', 'get_onboarding_dashboard', 'get_application_onboarding_pct',
   'update_pmi_onboarding_step', 'get_onboarding_blocked_cohort'];
@@ -38,7 +43,7 @@ test('E0. a migration existe e é uma só', () => {
 });
 
 test('E1. _onboarding_member_steps é a régua única e só lê', () => {
-  assert.equal(capFile('_onboarding_member_steps'), migFiles[0]);
+  desdeE1('_onboarding_member_steps');
   const b = cap('_onboarding_member_steps');
   assert.match(b, /RETURNS TABLE\(step_key text, status text\)\s+LANGUAGE sql\s+STABLE\s+SECURITY DEFINER\s+SET search_path TO 'public', 'pg_temp'/);
   assert.match(b, /JOIN public\.onboarding_steps s\s+ON s\.is_required AND public\.onboarding_step_applies\(s\.applies_to_role, r\.journey_role\)/,
@@ -56,7 +61,7 @@ test('E1. _onboarding_member_steps é a régua única e só lê', () => {
 });
 
 test('E2a. get_my_onboarding: total, feitas, concluída e a lista vêm da régua', () => {
-  assert.equal(capFile('get_my_onboarding'), migFiles[0]);
+  desdeE1('get_my_onboarding');
   const b = cap('get_my_onboarding');
   const leitura = b.slice(b.indexOf('SELECT jsonb_build_object('));
   assert.ok(leitura.length > 100);
@@ -68,7 +73,7 @@ test('E2a. get_my_onboarding: total, feitas, concluída e a lista vêm da régua
 });
 
 test('E2b. o painel mede cada membro pela régua', () => {
-  assert.equal(capFile('get_onboarding_dashboard'), migFiles[0]);
+  desdeE1('get_onboarding_dashboard');
   const b = cap('get_onboarding_dashboard');
   assert.match(b, new RegExp(`\\(SELECT count\\(\\*\\) FROM ${H}\\(m\\.id\\) h\\) AS total_steps,\\s+\\(SELECT count\\(\\*\\) FROM ${H}\\(m\\.id\\) h WHERE h\\.status IN \\('completed', 'skipped'\\)\\) AS completed_count,`));
   assert.match(b, /'fully_onboarded', \(SELECT count\(\*\) FROM pm WHERE pm\.completed_count = pm\.total_steps\),/);
@@ -77,24 +82,23 @@ test('E2b. o painel mede cada membro pela régua', () => {
   assert.doesNotMatch(b, /onboarding_step_applies|op\.status\s*(!=|<>)\s*'completed'|op\.status = 'completed'/, 'o painel voltou a contar por conta própria');
 });
 
-test('E2c. get_onboarding_status fica de fora da fatia, à espera da decisão sobre o portão', () => {
-  // Recapturá-la exige levar o portão V3 (is_superadmin, designations) ao can(), pelo ADR-0011, e isso muda quem lê;
-  // a alternativa é aposentá-la (1 chamada no MCP desde 02/09). As duas são decisão do GP, então ela não muda aqui.
-  assert.doesNotMatch(MIG, /FUNCTION public\.get_onboarding_status\(/, 'a fatia recapturou get_onboarding_status sem a decisão');
-  assert.notEqual(capFile('get_onboarding_status'), migFiles[0]);
+test('E2c. get_onboarding_status ficou fora da E1 e foi aposentada na E2', () => {
+  // Fora da E1 porque o portão era V3 e o ADR-0011 barra recapturá-la; o GP decidiu aposentá-la (09/12), e a E2 a
+  // remove. A ausência é afirmada no guard da E2 e na suíte selection-onboarding-diversity.
+  assert.doesNotMatch(MIG, /FUNCTION public\.get_onboarding_status\(/, 'a fatia E1 recapturou get_onboarding_status');
 });
 
 test('E2d. a barra do /admin/selection é a régua do membro da candidatura', () => {
-  assert.equal(capFile('get_application_onboarding_pct'), migFiles[0]);
+  desdeE1('get_application_onboarding_pct');
   const b = cap('get_application_onboarding_pct');
   assert.match(b, /WHEN v\.member_id IS NULL THEN -1\s+WHEN count\(h\.step_key\) = 0 THEN 100\s+ELSE round\(100\.0 \* count\(\*\) FILTER \(WHERE h\.status IN \('completed', 'skipped'\)\) \/ count\(h\.step_key\)\)::int/);
   assert.match(b, new RegExp(`LEFT JOIN LATERAL ${H}\\(v\\.member_id\\) h ON true`));
-  assert.match(b, /WHERE op\.application_id = p_application_id LIMIT 1\) AS member_id\) v/);
+  assert.match(b, /WHERE op\.application_id = p_application_id LIMIT 1\),/, 'o membro vem primeiro das linhas da candidatura');
   assert.doesNotMatch(b, /FROM public\.onboarding_progress\s+WHERE application_id = p_application_id;/, 'a barra voltou a contar linhas da candidatura');
 });
 
 test('E2e. o portal do token responde all_done pela régua, depois da recusa da fatia B', () => {
-  assert.equal(capFile('update_pmi_onboarding_step'), migFiles[0]);
+  desdeE1('update_pmi_onboarding_step');
   const b = cap('update_pmi_onboarding_step');
   assert.match(b, new RegExp(`INTO v_total, v_completed\\s+FROM ${H}\\(v_step\\.member_id\\) h;\\s+v_all_done := \\(v_completed = v_total\\);`));
   assert.ok(b.indexOf("closed_by = 'fact'") > 0 && b.indexOf("closed_by = 'fact'") < b.indexOf('UPDATE public.onboarding_progress'),
@@ -103,7 +107,7 @@ test('E2e. o portal do token responde all_done pela régua, depois da recusa da 
 });
 
 test('E2f. a coorte bloqueada só conta etapas da régua', () => {
-  assert.equal(capFile('get_onboarding_blocked_cohort'), migFiles[0]);
+  desdeE1('get_onboarding_blocked_cohort');
   const b = cap('get_onboarding_blocked_cohort');
   assert.match(b, new RegExp(`WHERE m\\.auth_id IS NULL\\s+AND op\\.step_key IN \\(SELECT h\\.step_key FROM ${H}\\(m\\.id\\) h\\)\\s+GROUP BY`));
   assert.match(b, /HAVING count\(\*\) FILTER \(WHERE op\.status NOT IN \('completed', 'skipped'\)\) > 0/);
@@ -141,8 +145,8 @@ test('E4. nenhuma captura vigente volta ao "tudo feito" por linhas da candidatur
   // Exceção nomeada: update_onboarding_step não tem chamador (0 no pg_proc e 0 no repositório em 09/12) e é o alvo do
   // DROP da fatia A, que ainda não entrou. Quando o DROP entrar, ela sai sozinha pelo ramo de cima, e a exceção
   // passa a falhar abaixo, pedindo para ser retirada daqui.
-  // get_onboarding_status espera a decisão do GP sobre o portão (E2c); quando for recapturada ou retirada, sai daqui.
-  const PENDENTE_FATIA_A = new Set(['get_onboarding_status', 'update_onboarding_step']);
+  // get_onboarding_status saiu daqui na E2: o DROP a tira pelo ramo de cima.
+  const PENDENTE_FATIA_A = new Set(['update_onboarding_step']);
   const vivos = [];
   const excecoesUsadas = [];
   for (const n of [...nomes].sort()) {

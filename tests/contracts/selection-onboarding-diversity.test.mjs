@@ -2,7 +2,7 @@
  * W124 Phase 4 Contract Test: Onboarding + Diversity
  * Static analysis of migration SQL to verify:
  * - RPCs exist with correct signatures and SECURITY DEFINER
- * - get_onboarding_status returns checklist with SLA + completion %
+ * - get_onboarding_status was retired in jornadas slice E2 (09/12): the test below asserts it stays dropped
  * - update_onboarding_step marks steps + notifies on completion
  * - get_onboarding_dashboard aggregates per-step + per-chapter
  * - get_diversity_dashboard returns 5 dimensions
@@ -41,7 +41,6 @@ function findFunctionBody(funcName) {
 // ─── RPC existence + SECURITY DEFINER ───
 
 const PHASE4_RPCS = [
-  'get_onboarding_status',
   'update_onboarding_step',
   'get_onboarding_dashboard',
   'get_diversity_dashboard',
@@ -66,37 +65,19 @@ for (const rpcName of PHASE4_RPCS) {
   });
 }
 
-// ─── get_onboarding_status ───
+// ─── get_onboarding_status (retired) ───
 
-test('get_onboarding_status checks auth via auth.uid()', () => {
-  const body = findFunctionBody('get_onboarding_status');
-  assert.ok(/auth\.uid\(\)/i.test(body), 'Must use auth.uid()');
-});
-
-test('get_onboarding_status returns step details with SLA', () => {
-  const body = findFunctionBody('get_onboarding_status');
-  assert.ok(/step_key/i.test(body), 'Must return step_key');
-  assert.ok(/sla_deadline/i.test(body), 'Must return sla_deadline');
-  assert.ok(/is_overdue/i.test(body), 'Must compute is_overdue');
-  assert.ok(/evidence_url/i.test(body), 'Must return evidence_url');
-});
-
-test('get_onboarding_status computes progress percentage', () => {
-  const body = findFunctionBody('get_onboarding_status');
-  assert.ok(/progress_pct/i.test(body), 'Must return progress_pct');
-  assert.ok(/completed_steps/i.test(body), 'Must return completed_steps');
-  assert.ok(/total_steps/i.test(body), 'Must return total_steps');
-});
-
-test('get_onboarding_status checks committee lead or superadmin', () => {
-  const body = findFunctionBody('get_onboarding_status');
-  assert.ok(/selection_committee/i.test(body), 'Must check selection_committee');
-  assert.ok(/is_superadmin/i.test(body), 'Must check is_superadmin');
-});
-
-test('get_onboarding_status allows own member to view', () => {
-  const body = findFunctionBody('get_onboarding_status');
-  assert.ok(/member_id\s*=\s*v_caller\.id/i.test(body), 'Must check if caller is the member');
+// Jornadas slice E2 (09/12): retired by the GP's decision. Its gate was V3 (ADR-0011 rejects re-capturing it), it had
+// 1 MCP call since 02/09, and the same data lives in get_application_onboarding_pct and the dashboard, both on the
+// single "done" ruler. findFunctionBody() reads the whole history, so a presence test would stay green after the DROP;
+// this asserts the LAST event for the function is the DROP.
+test('get_onboarding_status stays retired (the last event is DROP)', () => {
+  let last = null;
+  for (const m of migrations) {
+    const re = /(CREATE\s+OR\s+REPLACE\s+FUNCTION|DROP\s+FUNCTION(?:\s+IF\s+EXISTS)?)\s+(?:public\.)?get_onboarding_status\s*\(/gi;
+    for (const x of m.content.matchAll(re)) last = /^DROP/i.test(x[1]) ? 'drop' : 'create';
+  }
+  assert.equal(last, 'drop', 'get_onboarding_status was re-created after its retirement');
 });
 
 // ─── update_onboarding_step ───
