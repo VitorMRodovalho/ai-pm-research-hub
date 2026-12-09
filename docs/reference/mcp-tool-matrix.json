@@ -1,13 +1,13 @@
 {
-  "generated_at": "2026-12-09T03:47:42.054Z",
+  "generated_at": "2026-12-09T17:42:46.341Z",
   "source": "supabase/functions/nucleo-mcp/index.ts",
-  "total": 392,
+  "total": 391,
   "runtime_status": "skipped (--runtime not passed)",
   "by_domain": {
     "personal": 23,
     "events": 19,
     "gamification": 17,
-    "board": 78,
+    "board": 77,
     "tribe": 124,
     "comms": 19,
     "knowledge": 13,
@@ -1990,21 +1990,6 @@
       "return_shape_hint": "data"
     },
     {
-      "name": "detect_onboarding_overdue",
-      "description": "Detects members whose onboarding steps passed SLA. Admin only. Returns list for follow-up action.",
-      "domain": "board",
-      "rpcs": [
-        "detect_onboarding_overdue"
-      ],
-      "tables": [],
-      "canV4_actions": [
-        "manage_member"
-      ],
-      "external_fetch_count": 0,
-      "uses_service_role": false,
-      "return_shape_hint": "data"
-    },
-    {
       "name": "get_application_onboarding_pct",
       "description": "Returns onboarding completion percentage (0-100) for a specific application. Lightweight summary of the same per-member ruler the member sees in /workspace.",
       "domain": "board",
@@ -2695,7 +2680,7 @@
     },
     {
       "name": "get_selection_health",
-      "description": "Returns selection funnel health: active cycle, application counts per stage (kanban-like), stale_tokens_48h (welcome tokens not consumed >48h), welcome_backlog (approved without dispatched welcome), status of 4 critical crons (send-notification-emails, retry-pending-ai-analyses, nudge-reschedule-pending-daily, detect-onboarding-overdue-daily) with last_run_at + last_5_status, and a green/yellow/red health_signal. Authority: view_internal_analytics (admin/comitê). Use when triaging 'is the selection funnel healthy?' before/during a cycle.",
+      "description": "Returns selection funnel health: active cycle, application counts per stage (kanban-like), stale_tokens_48h (welcome tokens not consumed >48h), welcome_backlog (approved without dispatched welcome), status of 3 critical crons (send-notification-emails, retry-pending-ai-analyses, nudge-reschedule-pending-daily) with last_run_at + last_5_status, and a green/yellow/red health_signal. Authority: view_internal_analytics (admin/comitê). Use when triaging 'is the selection funnel healthy?' before/during a cycle.",
       "domain": "selection",
       "rpcs": [
         "get_selection_health"

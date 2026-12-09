@@ -51,13 +51,15 @@ test('D1. a checagem fica só com o ramo de perfil e devolve a mesma forma', () 
 
 test('D2. o progresso do candidato não devolve mais a pré-jornada', () => {
   const b = cap('get_candidate_onboarding_progress');
-  assert.equal(latestFunctionCapture(ROOT, 'get_candidate_onboarding_progress').file?.split('/').pop(), migFiles[0],
-    'a captura vigente é a da fatia D');
+  // Jornadas fatia F3 (09/12): a recaptura que tira o prazo por passo também vale; o resto de D2 continua igual.
+  const vigente = latestFunctionCapture(ROOT, 'get_candidate_onboarding_progress').file?.split('/').pop();
+  assert.ok(vigente === migFiles[0] || /_jornadas_f3_retira_detector_de_atraso\.sql$/.test(vigente),
+    `a captura vigente é a da fatia D ou a da F3 (veio ${vigente})`);
   assert.doesNotMatch(b, /'pre_onboarding'/, 'o agregado pre_onboarding voltou');
   assert.doesNotMatch(b, /metadata->>'(phase|xp)'/, 'xp ou phase por etapa voltou');
   for (const k of MORTAS) assert.doesNotMatch(b, new RegExp(`WHEN '${k}'`), `a ordenação morta de ${k} voltou`);
-  assert.match(b, /'sla_deadline', op\.sla_deadline\s+\) ORDER BY\s+CASE op\.step_key\s+WHEN 'complete_profile' THEN 2\s+WHEN 'code_of_conduct' THEN 7/,
-    'cada etapa devolve até o prazo, e a ordem das etapas vivas não muda');
+  assert.match(b, /'completed_at', op\.completed_at\s+\) ORDER BY\s+CASE op\.step_key\s+WHEN 'complete_profile' THEN 2\s+WHEN 'code_of_conduct' THEN 7/,
+    'cada etapa fecha na data de conclusão (o prazo por passo saiu na F3), e a ordem das etapas vivas não muda');
   assert.match(b, /\), '\[\]'::json\),\s+'onboarding', json_build_object\(\s+'total',/, 'o agregado onboarding segue logo depois das etapas');
   assert.match(b, /v_member_role := public\._onboarding_journey_role\(v_mid\);/, 'o recorte pelo papel da jornada (#3156) continua');
 });

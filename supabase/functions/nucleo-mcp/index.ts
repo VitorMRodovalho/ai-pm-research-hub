@@ -3577,18 +3577,6 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  // TOOL: detect_onboarding_overdue
-  mcp.tool("detect_onboarding_overdue", "Detects members whose onboarding steps passed SLA. Admin only. Returns list for follow-up action.", {}, async () => {
-    const start = Date.now();
-    const member = await getMember(sb);
-    if (!member) { await logUsage(sb, null, "detect_onboarding_overdue", false, "Not authenticated", start); return err("Not authenticated"); }
-    if (!(await canV4(sb, member.id, 'manage_member'))) { await logUsage(sb, member.id, "detect_onboarding_overdue", false, "Unauthorized", start); return err("Unauthorized: admin only."); }
-    const { data, error } = await sb.rpc("detect_onboarding_overdue");
-    if (error) { await logUsage(sb, member.id, "detect_onboarding_overdue", false, error.message, start); return err(error.message); }
-    await logUsage(sb, member.id, "detect_onboarding_overdue", true, undefined, start);
-    return ok(data);
-  });
-
   // ===== #86 Wave 1 — ONBOARDING + SELECTION COVERAGE EXPANSION =====
 
   // TOOL: get_application_onboarding_pct — quick % completion summary
@@ -4731,7 +4719,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_selection_health — admin observability for selection funnel (ARM Onda 2.4 — p107)
-  mcp.tool("get_selection_health", "Returns selection funnel health: active cycle, application counts per stage (kanban-like), stale_tokens_48h (welcome tokens not consumed >48h), welcome_backlog (approved without dispatched welcome), status of 4 critical crons (send-notification-emails, retry-pending-ai-analyses, nudge-reschedule-pending-daily, detect-onboarding-overdue-daily) with last_run_at + last_5_status, and a green/yellow/red health_signal. Authority: view_internal_analytics (admin/comitê). Use when triaging 'is the selection funnel healthy?' before/during a cycle.", {}, async () => {
+  mcp.tool("get_selection_health", "Returns selection funnel health: active cycle, application counts per stage (kanban-like), stale_tokens_48h (welcome tokens not consumed >48h), welcome_backlog (approved without dispatched welcome), status of 3 critical crons (send-notification-emails, retry-pending-ai-analyses, nudge-reschedule-pending-daily) with last_run_at + last_5_status, and a green/yellow/red health_signal. Authority: view_internal_analytics (admin/comitê). Use when triaging 'is the selection funnel healthy?' before/during a cycle.", {}, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_selection_health", false, "Not authenticated", start); return err("Not authenticated"); }

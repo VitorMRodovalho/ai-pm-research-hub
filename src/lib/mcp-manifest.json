@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-09T03:47:42.025Z",
+  "generated_at": "2026-12-09T17:42:46.310Z",
   "source": "supabase/functions/nucleo-mcp/index.ts",
-  "total": 392,
+  "total": 391,
   "by_domain": {
     "personal": 23,
     "tribe": 130,
-    "board": 78,
+    "board": 77,
     "events": 19,
     "governance": 26,
     "comms": 19,
@@ -18,7 +18,7 @@
   },
   "by_permission": {
     "read": 273,
-    "write": 108,
+    "write": 107,
     "admin": 11
   },
   "sensitive_count": 11,
@@ -1480,13 +1480,6 @@
       "is_sensitive": false
     },
     {
-      "name": "detect_onboarding_overdue",
-      "description": "Detects members whose onboarding steps passed SLA. Admin only. Returns list for follow-up action.",
-      "domain": "board",
-      "permission": "write",
-      "is_sensitive": false
-    },
-    {
       "name": "dismiss_onboarding",
       "description": "Dismisses remaining onboarding prompts for experienced members who don't need guided flow.",
       "domain": "board",
@@ -2426,7 +2419,7 @@
     },
     {
       "name": "get_selection_health",
-      "description": "Returns selection funnel health: active cycle, application counts per stage (kanban-like), stale_tokens_48h (welcome tokens not consumed >48h), welcome_backlog (approved without dispatched welcome), status of 4 critical crons (send-notification-emails, retry-pending-ai-analyses, nudge-reschedule-pending-daily, detect-onboarding-overdue-daily) with last_run_at + last_5_status, and a green/yellow/red health_signal. Authority: view_internal_analytics (admin/comitê). Use when triaging 'is the selection funnel healthy?' before/during a cycle.",
+      "description": "Returns selection funnel health: active cycle, application counts per stage (kanban-like), stale_tokens_48h (welcome tokens not consumed >48h), welcome_backlog (approved without dispatched welcome), status of 3 critical crons (send-notification-emails, retry-pending-ai-analyses, nudge-reschedule-pending-daily) with last_run_at + last_5_status, and a green/yellow/red health_signal. Authority: view_internal_analytics (admin/comitê). Use when triaging 'is the selection funnel healthy?' before/during a cycle.",
       "domain": "selection",
       "permission": "read",
       "is_sensitive": false
