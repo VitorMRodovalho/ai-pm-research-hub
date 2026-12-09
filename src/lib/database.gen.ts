@@ -5228,6 +5228,7 @@ export type Database = {
           id: string
           recipient_count: number
           scheduled_at: string | null
+          sending_started_at: string | null
           sent_at: string | null
           sent_by: string
           source_idea_id: string | null
@@ -5247,6 +5248,7 @@ export type Database = {
           id?: string
           recipient_count?: number
           scheduled_at?: string | null
+          sending_started_at?: string | null
           sent_at?: string | null
           sent_by: string
           source_idea_id?: string | null
@@ -5265,6 +5267,7 @@ export type Database = {
           id?: string
           recipient_count?: number
           scheduled_at?: string | null
+          sending_started_at?: string | null
           sent_at?: string | null
           sent_by?: string
           source_idea_id?: string | null
@@ -34622,6 +34625,8 @@ export type Database = {
         Args: { p_recipient_ids: string[] }
         Returns: string
       }
+      campaign_send_claim: { Args: { p_send_id: string }; Returns: string }
+      campaign_send_lease: { Args: Record<PropertyKey, never>; Returns: string }
       campaign_send_one_off: {
         Args: {
           p_metadata?: Json
