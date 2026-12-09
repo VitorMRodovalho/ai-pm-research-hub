@@ -16,7 +16,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ERRORS=0
 
 # ── Extract actual metrics ──
-MCP_TOOLS=$(grep -c 'mcp\.tool(' "$ROOT/supabase/functions/nucleo-mcp/index.ts" 2>/dev/null || echo 0)
+MCP_TOOLS=$(grep -c 'mcp\.registerTool(' "$ROOT/supabase/functions/nucleo-mcp/index.ts" 2>/dev/null || echo 0)
 EF_COUNT=$(find "$ROOT/supabase/functions" -mindepth 1 -maxdepth 1 -type d ! -name '_shared' | wc -l | tr -d ' ')
 I18N_KEYS=$(grep -c "'" "$ROOT/src/i18n/pt-BR.ts" 2>/dev/null || echo 0)
 

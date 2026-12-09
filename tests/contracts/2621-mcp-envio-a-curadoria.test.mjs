@@ -36,7 +36,7 @@ function slice(startMarker, endMarker, label) {
 }
 
 const helper = () => slice('async function submitForCurationAndReadState(', '\n}\n', 'helper');
-const rawTool = () => slice('mcp.tool("submit_for_curation"', '\n  });\n', 'ferramenta crua');
+const rawTool = () => slice('mcp.registerTool("submit_for_curation"', '\n  });\n', 'ferramenta crua');
 const cardBranch = () => slice('if (params.action === "submit_for_curation") {', '\n      }\n', 'ramo do card_write');
 
 test('A. o helper chama a RPC e devolve o erro dela como esta', () => {
@@ -122,7 +122,7 @@ test('H. as leituras de curadoria perguntam write_board em ALGUM lugar, como as 
     /const \{ data, error \} = await sb\.rpc\("_can_anywhere_by_member", \{ p_member_id: memberId, p_action: action \}\);\s+if \(error\) return false;/,
     'mesma funcao da RPC, e falha fechada');
   for (const tool of ['get_curation_dashboard', 'get_curation_queue_state']) {
-    const t = slice(`mcp.tool("${tool}"`, '\n  });\n', tool);
+    const t = slice(`mcp.registerTool("${tool}"`, '\n  });\n', tool);
     const call = t.indexOf(`sb.rpc("${tool}"`);
     assert.ok(call !== -1, `${tool} chama a RPC`);
     const gate = t.slice(0, call);

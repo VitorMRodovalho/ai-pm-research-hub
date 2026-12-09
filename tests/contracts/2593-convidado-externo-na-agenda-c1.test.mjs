@@ -193,7 +193,11 @@ test('#2593 MCP agenda_blocks: convidado externo leva e-mail e idioma até a RPC
   const MCP = maskJsComments(read('supabase/functions/nucleo-mcp/index.ts'));
   const a = MCP.indexOf('"agenda_blocks",');
   assert.ok(a > 0, 'a tool agenda_blocks sumiu');
-  const tool = MCP.slice(a, MCP.indexOf('mcp.tool(', a + 20));
+  // #2860: sem achar o próximo registro, indexOf dá -1 e o recorte vira o resto do arquivo inteiro,
+  // onde as asserções abaixo passariam por texto de outra ferramenta.
+  const end = MCP.indexOf('mcp.registerTool(', a + 20);
+  assert.ok(end > a, 'o recorte de agenda_blocks não achou o registro seguinte');
+  const tool = MCP.slice(a, end);
   assert.match(tool, /guest_email: z\.string\(\)\.optional\(\)/);
   assert.match(tool, /guest_language: z\.enum\(\["pt-BR", "en-US", "es-LATAM"\]\)\.optional\(\)/);
   assert.match(tool, /p_external_guest: params\.external_guest \?\? false,\s+p_guest_email: params\.guest_email \?\? null,\s+p_guest_language: params\.guest_language \?\? null,/);

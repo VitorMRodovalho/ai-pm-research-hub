@@ -34,13 +34,13 @@ import { resolve } from 'node:path';
 const ROOT = process.cwd();
 const SRC = readFileSync(resolve(ROOT, 'supabase/functions/nucleo-mcp/index.ts'), 'utf8');
 
-/** O bloco da tool: de `mcp.tool(\n "attendance_seal"` ate o proximo cabecalho de tool. */
+/** O bloco da tool: de `mcp.registerTool(\n "attendance_seal"` ate o proximo cabecalho de tool. */
 function blocoDaTool(nome) {
   const i = SRC.indexOf(`"${nome}",`);
   assert.ok(i > -1, `tool ${nome} nao registrada`);
-  const inicio = SRC.lastIndexOf('mcp.tool(', i);
-  assert.ok(inicio > -1, `abertura de mcp.tool para ${nome} nao encontrada`);
-  const proximo = SRC.indexOf('mcp.tool(', i);
+  const inicio = SRC.lastIndexOf('mcp.registerTool(', i);
+  assert.ok(inicio > -1, `abertura de mcp.registerTool para ${nome} nao encontrada`);
+  const proximo = SRC.indexOf('mcp.registerTool(', i);
   return SRC.slice(inicio, proximo > -1 ? proximo : SRC.length);
 }
 
@@ -121,7 +121,7 @@ test('#1710 MCP: /semantic conta a tool nova, e o teto de 256 do /mcp nao a cont
     'o numero pinado de tools do /semantic (1402) nao acompanhou a tool nova');
 
   const ponte = readFileSync(resolve(ROOT, 'tests/contracts/mcp-semantic-gateway-bridge.test.mjs'), 'utf8');
-  assert.match(ponte, /exactly 55 mcp\.tool\(\) calls/,
+  assert.match(ponte, /exactly 55 mcp\.registerTool\(\) calls/,
     'o segundo numero pinado do /semantic (mcp-semantic-gateway-bridge) nao acompanhou a tool nova');
 
   // #1590 onda C (13/08/2026): a versao da superficie subiu para 0.14.0 SEM tool nova — a

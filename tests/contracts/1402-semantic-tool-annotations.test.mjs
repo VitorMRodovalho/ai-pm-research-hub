@@ -41,7 +41,7 @@ function semanticBody(src) {
 
 /** All tool names registered inside registerSemanticTools(). */
 function registeredSemanticTools(body) {
-  const re = /mcp\.tool\(\s*\n?\s*"([a-zA-Z0-9_]+)"/g;
+  const re = /mcp\.registerTool\(\s*\n?\s*"([a-zA-Z0-9_]+)"/g;
   const names = [];
   let m;
   while ((m = re.exec(body)) !== null) names.push(m[1]);

@@ -203,9 +203,9 @@ describe('p569-s3 — EF gate widening (fail-closed)', () => {
 
 describe('p569-s3 — MCP tool', () => {
   it('get_ots_pipeline_health registered with the standard logUsage pattern', () => {
-    assert.match(MCP_INDEX, /mcp\.tool\("get_ots_pipeline_health",/);
+    assert.match(MCP_INDEX, /mcp\.registerTool\("get_ots_pipeline_health",/);
     assert.match(MCP_INDEX, /sb\.rpc\("get_ots_pipeline_health"\)/);
-    const block = MCP_INDEX.split('mcp.tool("get_ots_pipeline_health"')[1]?.split('mcp.tool(')[0] ?? '';
+    const block = MCP_INDEX.split('mcp.registerTool("get_ots_pipeline_health"')[1]?.split('mcp.registerTool(')[0] ?? '';
     assert.match(block, /logUsage\(sb, null, "get_ots_pipeline_health", false, "Not authenticated", start\)/);
     assert.match(block, /logUsage\(sb, member\.id, "get_ots_pipeline_health", true, undefined, start\)/);
   });

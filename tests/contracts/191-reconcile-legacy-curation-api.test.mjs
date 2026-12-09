@@ -24,7 +24,7 @@ const EF = readFileSync(resolve(ROOT, 'supabase/functions/nucleo-mcp/index.ts'),
 const MATRIX_JSON = readFileSync(resolve(ROOT, 'docs/reference/mcp-tool-matrix.json'), 'utf8');
 
 test('#191: the broken advance_card_curation MCP tool is removed', () => {
-  assert.doesNotMatch(EF, /mcp\.tool\(\s*"advance_card_curation"/,
+  assert.doesNotMatch(EF, /mcp\.registerTool\(\s*"advance_card_curation"/,
     'advance_card_curation tool must be removed from the MCP catalog');
   assert.match(EF, /advance_card_curation MCP tool REMOVED/,
     'a removal-trace comment documents why');

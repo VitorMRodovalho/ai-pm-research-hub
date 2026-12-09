@@ -10,7 +10,7 @@
  * Para regerar após mudanças no nucleo-mcp:
  *   node scripts/generate-mcp-manifest.mjs
  * O frescor é garantido em CI por tests/contracts/mcp-manifest-fresh.test.mjs
- * (falha o `npm test` se um mcp.tool() for adicionado/removido sem regerar).
+ * (falha o `npm test` se um mcp.registerTool() for adicionado/removido sem regerar).
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { t, getLangFromURL, type Lang } from '../../i18n/utils';

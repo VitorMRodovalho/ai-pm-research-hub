@@ -131,7 +131,7 @@ test('#209: revoke EF uses write scope, acts only on approved, classifies 403/40
 // ───────────────────────── Static: MCP + crons ─────────────────────────
 test('#209: 3 MCP tools registered + /health derives the /mcp count (#1392)', () => {
   for (const t of ['list_drive_revocation_pending', 'approve_drive_revocation', 'bulk_approve_drive_revocations']) {
-    assert.match(mcpIndex, new RegExp(`mcp\\.tool\\("${t}"`), `tool ${t} not registered`);
+    assert.match(mcpIndex, new RegExp(`mcp\\.registerTool\\("${t}"`), `tool ${t} not registered`);
   }
   // #1392: /health derives the /mcp count from the registrar (was a hardcoded literal that drifted to
   // 323 while the live catalog grew). Assert the wiring, not a pinned number.

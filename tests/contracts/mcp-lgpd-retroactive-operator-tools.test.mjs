@@ -43,10 +43,10 @@ const MATRIX_MD_PATH = resolve(ROOT, 'docs/reference/MCP_TOOL_MATRIX.md');
 
 const EF = readFileSync(EF_PATH, 'utf8');
 
-// Pull the full text of an mcp.tool block by name (greedy across multiline body).
+// Pull the full text of an mcp.registerTool block by name (greedy across multiline body).
 // Stops at the matching closing `});` at the same depth.
 function toolBlock(name) {
-  const start = EF.indexOf(`mcp.tool("${name}"`);
+  const start = EF.indexOf(`mcp.registerTool("${name}"`);
   if (start < 0) return null;
   // Walk forward counting balanced parens to find the closer.
   let depth = 0;
@@ -72,9 +72,9 @@ function toolBlock(name) {
 
 // ─── 1. Tool registrations exist ─────────────────────────────────────────────
 
-test('p239b #332: mcp.tool("lgpd_record_retroactive_notification") is registered', () => {
+test('p239b #332: mcp.registerTool("lgpd_record_retroactive_notification") is registered', () => {
   const block = toolBlock('lgpd_record_retroactive_notification');
-  assert.ok(block, 'expected mcp.tool block for lgpd_record_retroactive_notification');
+  assert.ok(block, 'expected mcp.registerTool block for lgpd_record_retroactive_notification');
   assert.match(
     block,
     /lgpd_art_18_retroactive_notification/i,
@@ -82,9 +82,9 @@ test('p239b #332: mcp.tool("lgpd_record_retroactive_notification") is registered
   );
 });
 
-test('p239b #332: mcp.tool("lgpd_execute_retroactive_deletion") is registered', () => {
+test('p239b #332: mcp.registerTool("lgpd_execute_retroactive_deletion") is registered', () => {
   const block = toolBlock('lgpd_execute_retroactive_deletion');
-  assert.ok(block, 'expected mcp.tool block for lgpd_execute_retroactive_deletion');
+  assert.ok(block, 'expected mcp.registerTool block for lgpd_execute_retroactive_deletion');
   assert.match(
     block,
     /lgpd_art_18_deletion_executed|deletion_artifacts/i,
@@ -236,8 +236,12 @@ test('#1418: nucleo-ia-hub MCP server bumped to 2.80.0 (was 2.79.0 pre-#1418 raw
 // #2217 (30/10/2026): 2.103.0 -> 2.104.0. SDK do MCP 1.30.0 -> 1.32.2, zod 4.3.6 -> 4.6.7 e hono
 // 4.12.9 -> 4.13.14, com `maxToolInputElements` ligado nas tres superficies. Sem tool nova; o bump
 // e o que mostra, numa chamada a /health, que o deploy pegou o SDK novo (o campo `sdk` sobe junto).
-test('ef_version is 2.104.0 (#2217 SDK 1.32.2; 2.103.0 no #1836; 2.102.0 no #1819)', () => {
-  assert.match(EF, /ef_version:\s*"2\.104\.0"/, '/health must report ef_version 2.104.0');
+// #2860 (09/12/2026): 2.104.0 -> 2.105.0. SDK do MCP 1.32.2 (`@modelcontextprotocol/sdk`) ->
+// `@modelcontextprotocol/server@2.5.0`, mesmo transporte stateless, spec 2025. Sem tool nova; o bump
+// e o campo `sdk` mostram, numa chamada a /health, que o deploy pegou o SDK v2.
+test('ef_version is 2.105.0 and /health reports the v2 SDK (#2860; 2.104.0 no #2217; 2.103.0 no #1836)', () => {
+  assert.match(EF, /ef_version:\s*"2\.105\.0"/, '/health must report ef_version 2.105.0');
+  assert.match(EF, /\n  sdk: "@modelcontextprotocol\/server@2\.5\.0",\n\}\)\);/, '/health must report sdk @modelcontextprotocol/server@2.5.0');
 });
 
 test('#1392: /health /mcp surface derives its tool count + keeps version 2.80.0', () => {
@@ -288,6 +292,6 @@ test('p239b #332: forward-defense — both tool names must remain present in ind
   // This guards against accidental removal via blanket refactor. To intentionally
   // remove either tool, the offending PR must update both this assertion AND
   // file an ADR documenting the operator path migration.
-  assert.match(EF, /mcp\.tool\(\s*"lgpd_record_retroactive_notification"/);
-  assert.match(EF, /mcp\.tool\(\s*"lgpd_execute_retroactive_deletion"/);
+  assert.match(EF, /mcp\.registerTool\(\s*"lgpd_record_retroactive_notification"/);
+  assert.match(EF, /mcp\.registerTool\(\s*"lgpd_execute_retroactive_deletion"/);
 });

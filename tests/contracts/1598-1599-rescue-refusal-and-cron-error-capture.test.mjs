@@ -300,7 +300,7 @@ describe('#1598 — os consumidores do rescue tratam success:false', () => {
   });
 
   it('a descrição da tool não promete mais a atomicidade que o #1594 removeu', () => {
-    const desc = blocoEntre(MCP, 'mcp.tool("selection_rescue_stuck_interview"', 'async (params:');
+    const desc = blocoEntre(MCP, 'mcp.registerTool("selection_rescue_stuck_interview"', 'async (params:');
     assert.doesNotMatch(
       desc,
       /One transaction — a re-dispatch failure rolls the cancel back/,

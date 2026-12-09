@@ -81,16 +81,16 @@ test('1087: statement is member-scoped via auth.uid() (no p_member_id → no IDO
 });
 
 test('1087: MCP exposes the transparency tools (web/agent parity)', () => {
-  assert.match(MCP, /mcp\.tool\("get_gamification_rules_catalog"/, 'catalog tool registered');
-  assert.match(MCP, /mcp\.tool\("get_my_points_statement"/, 'statement tool registered');
-  assert.match(MCP, /mcp\.tool\("get_member_xp_pillars"/, 'xp pillars tool registered');
-  const stmtTool = MCP.slice(MCP.indexOf('mcp.tool("get_my_points_statement"'), MCP.indexOf('mcp.tool("get_member_xp_pillars"'));
+  assert.match(MCP, /mcp\.registerTool\("get_gamification_rules_catalog"/, 'catalog tool registered');
+  assert.match(MCP, /mcp\.registerTool\("get_my_points_statement"/, 'statement tool registered');
+  assert.match(MCP, /mcp\.registerTool\("get_member_xp_pillars"/, 'xp pillars tool registered');
+  const stmtTool = MCP.slice(MCP.indexOf('mcp.registerTool("get_my_points_statement"'), MCP.indexOf('mcp.registerTool("get_member_xp_pillars"'));
   assert.doesNotMatch(stmtTool, /member_id: z\./, 'statement tool declares NO member_id param (self-only by construction)');
   assert.doesNotMatch(stmtTool, /p_member_id/, 'statement tool dispatch passes NO member id to the RPC');
 });
 
 test('1087: recalculate_cycle_rankings MCP description no longer misleads (selection, not gamification)', () => {
-  const toolIdx = MCP.indexOf('mcp.tool("recalculate_cycle_rankings"');
+  const toolIdx = MCP.indexOf('mcp.registerTool("recalculate_cycle_rankings"');
   const desc = MCP.slice(toolIdx, toolIdx + 700);
   assert.match(desc, /selection_ranking_snapshots/, 'names the real target table');
   assert.match(desc, /NOT the gamification leaderboard/, 'explicitly disclaims the gamification leaderboard');

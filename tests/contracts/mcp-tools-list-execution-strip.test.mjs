@@ -60,8 +60,18 @@ const EF = readFileSync(resolve(process.cwd(), 'supabase/functions/nucleo-mcp/in
  * literal count /mcp 339, /semantic 55, /actions 88 on both versions; 0 after the
  * strip; tool counts preserved. The live upstream→proxy delta on the deployed EF is
  * the post-deploy step of the same change.
+ *
+ * #2860, 2026-12-09 — `@modelcontextprotocol/sdk@1.32.2` → `@modelcontextprotocol/server@2.5.0`
+ * (SDK v2, same stateless WebStandardStreamableHTTPServerTransport, spec 2025), measured BEFORE
+ * deploy: the EF from main and from the branch, each run locally on Deno, tools/list on the three
+ * surfaces. Upstream literal count v1 /mcp 338, /semantic 55, /actions 88; v2 0 on all three (v2's
+ * registerTool passes `execution` as undefined, so the field is no longer serialized). Tool counts,
+ * names, descriptions, annotations and inputSchema bodies identical; only the inputSchema `$schema`
+ * dialect moved from draft-07 to 2020-12. The strip is therefore a no-op on 2.5.0 and stays as
+ * defense in case a later SDK reintroduces the field. The live upstream→proxy delta (expected 0)
+ * is the post-deploy step of the same change.
  */
-const STRIP_VERIFIED_AGAINST = '1.32.2';
+const STRIP_VERIFIED_AGAINST = 'server@2.5.0';
 
 test('mcp proxy: detects tools/list method via request body regex', () => {
   assert.match(SRC, /const\s+isToolsList\s*=\s*[\s\S]*?"method"\s*[\\]*?[\s\S]*?"tools\\?\/list"/,
@@ -126,9 +136,12 @@ test('mcp proxy: strip applies universally (not gated on User-Agent)', () => {
 test('#1620 tripwire: EF SDK pin still matches the version the strip was MEASURED against', () => {
   // Iterate every import (a single assert.match would pass on any ONE matching
   // pin and miss a second import left behind on the old version).
-  const pins = [...EF.matchAll(/npm:@modelcontextprotocol\/sdk@([0-9]+\.[0-9]+\.[0-9]+)\//g)]
-    .map((m) => m[1]);
-  assert.ok(pins.length >= 2,
+  // #2860: v1 imported `npm:@modelcontextprotocol/sdk@X/<path>` twice; v2 imports the package root
+  // `npm:@modelcontextprotocol/server@X` once. Both forms are read, so a v1 import left behind next
+  // to the v2 one shows up as a second distinct pin instead of passing unseen.
+  const pins = [...EF.matchAll(/npm:@modelcontextprotocol\/(sdk|server)@([0-9]+\.[0-9]+\.[0-9]+)(?=[\/"'])/g)]
+    .map((m) => `${m[1]}@${m[2]}`);
+  assert.ok(pins.length >= 1,
     `expected the EF to import the SDK on a pinned version, found ${pins.length} import(s)`);
 
   const distinct = [...new Set(pins)];

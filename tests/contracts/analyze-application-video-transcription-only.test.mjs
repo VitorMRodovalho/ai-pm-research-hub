@@ -33,11 +33,11 @@ function processBlock(src) {
   return src.slice(at, end);
 }
 
-/** O registro da ferramenta analyze_application_video no MCP, ate o proximo mcp.tool. */
+/** O registro da ferramenta analyze_application_video no MCP, ate o proximo mcp.registerTool. */
 function toolBlock(src) {
-  const at = src.indexOf('mcp.tool("analyze_application_video"');
+  const at = src.indexOf('mcp.registerTool("analyze_application_video"');
   assert.ok(at !== -1, 'a ferramenta analyze_application_video esta registrada');
-  const next = src.indexOf('mcp.tool(', at + 10);
+  const next = src.indexOf('mcp.registerTool(', at + 10);
   return src.slice(at, next === -1 ? undefined : next);
 }
 

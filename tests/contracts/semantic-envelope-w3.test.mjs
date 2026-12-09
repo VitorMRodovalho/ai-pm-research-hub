@@ -56,10 +56,10 @@ function semanticBody(src) {
   return src.slice(start, end);
 }
 
-/** Split the body into per-tool blocks keyed by tool name (first string arg of mcp.tool(). */
+/** Split the body into per-tool blocks keyed by tool name (first string arg of mcp.registerTool(). */
 function toolBlocks(body) {
   const idxs = [];
-  const re = /mcp\.tool\(\s*\n?\s*"([a-zA-Z0-9_]+)"/g;
+  const re = /mcp\.registerTool\(\s*\n?\s*"([a-zA-Z0-9_]+)"/g;
   let m;
   while ((m = re.exec(body)) !== null) idxs.push({ name: m[1], at: m.index });
   const blocks = {};
@@ -190,7 +190,7 @@ test('W3[meeting_minutes]: write/close carry the scoped gate; prepare replaces t
 test('W3: get_agenda_smart is fully gone — no RPC dispatch anywhere in the EF (dropped, migration 457)', () => {
   assert.ok(!/sb\.rpc\(\s*"get_agenda_smart"/.test(SRC),
     'get_agenda_smart was dropped from the database — a dispatch here would call a non-existent function');
-  assert.ok(!/mcp\.tool\(\s*\n?\s*"get_agenda_smart"/.test(SRC),
+  assert.ok(!/mcp\.registerTool\(\s*\n?\s*"get_agenda_smart"/.test(SRC),
     'get_agenda_smart must not be re-registered as an MCP tool — the RPC no longer exists');
 });
 
