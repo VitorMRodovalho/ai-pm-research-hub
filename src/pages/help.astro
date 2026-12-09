@@ -70,21 +70,9 @@ const langCode = lang === 'en-US' ? 'en' : lang === 'es-LATAM' ? 'es' : 'pt';
   <div id="onb-modal-backdrop" class="hidden fixed inset-0 z-[9999] bg-black/50 flex items-center justify-center p-4">
     <div class="bg-[var(--surface-card)] rounded-2xl shadow-2xl max-w-md w-full p-6 relative">
       <h2 id="onb-modal-title" class="text-xl font-extrabold text-navy mb-2"></h2>
-      <p id="onb-modal-role" class="text-sm text-[var(--text-secondary)] mb-4"></p>
-      <p class="text-sm font-semibold text-[var(--text-primary)] mb-3">{t('onb.modalSteps', lang)}</p>
-      <div class="space-y-2 mb-6">
-        <div class="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-          <span>☐</span><span>{t('onb.modalStep1', lang)}</span>
-        </div>
-        <div class="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-          <span>☐</span><span>{t('onb.modalStep2', lang)}</span>
-        </div>
-        <div class="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-          <span>☐</span><span>{t('onb.modalStep3', lang)}</span>
-        </div>
-      </div>
+      <p id="onb-modal-journey" class="text-sm text-[var(--text-secondary)] mb-6">{t('onb.modalJourney', lang)}</p>
       <div class="flex gap-3">
-        <a href={`${langPrefix}/profile`} id="onb-modal-cta"
+        <a href={`${langPrefix}/workspace`} id="onb-modal-cta"
           class="flex-1 text-center px-4 py-2.5 bg-teal text-white rounded-xl text-sm font-bold no-underline hover:opacity-90 transition-all">
           {t('onb.modalCta', lang)}
         </a>
@@ -326,21 +314,13 @@ const langCode = lang === 'en-US' ? 'en' : lang === 'es-LATAM' ? 'es' : 'pt';
       if (shouldShowPopup) {
         const $modal = document.getElementById('onb-modal-backdrop');
         const $title = document.getElementById('onb-modal-title');
-        const $role = document.getElementById('onb-modal-role');
 
-        if ($modal && $title && $role) {
+        if ($modal && $title) {
           const welcomeText = langCode === 'en' ? `Welcome to the Hub, ${member.name}!`
             : langCode === 'es' ? `¡Bienvenido al Núcleo, ${member.name}!`
             : `Bem-vindo ao Núcleo, ${member.name}!`;
 
-          const roleLabel = member.operational_role || 'researcher';
-          const tribeId = member.tribe_id || '?';
-          const roleText = langCode === 'en' ? `You are a ${roleLabel} in Tribe ${tribeId}`
-            : langCode === 'es' ? `Eres ${roleLabel} en la Tribu ${tribeId}`
-            : `Você é ${roleLabel} na Tribo ${tribeId}`;
-
           $title.textContent = welcomeText;
-          $role.textContent = roleText;
           $modal.classList.remove('hidden');
 
           async function dismissOnboarding() {

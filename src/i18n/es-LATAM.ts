@@ -4425,12 +4425,8 @@ const esLATAM: Record<string, string> = {
 
   // ── W130: Onboarding Modal ──
   'onb.modalWelcome': '¡Bienvenido al Núcleo, {name}!',
-  'onb.modalRole': 'Eres {role} en la Tribu {tribe}',
-  'onb.modalSteps': 'Tus primeros pasos:',
-  'onb.modalStep1': 'Completar perfil (foto, bio, LinkedIn, Credly)',
-  'onb.modalStep2': 'Iniciar la Ruta PMI AI (6 mini-certs con badge Credly)',
-  'onb.modalStep3': 'Conocer tu tribu y colegas',
-  'onb.modalCta': 'Comenzar por el Perfil',
+  'onb.modalJourney': 'Tu recorrido de entrada está en el Workspace: allí ves las etapas de tu rol y lo que falta.',
+  'onb.modalCta': 'Ver mi recorrido',
   'onb.modalDismiss': 'Ver después',
 
   // ── Campaigns ──
