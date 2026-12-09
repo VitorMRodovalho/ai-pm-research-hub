@@ -219,9 +219,11 @@ test('#1997 static: a asserção do pct reprova o corpo com o filtro de phase re
   const { body } = capturaVigente('get_application_onboarding_pct');
   assert.deepEqual(violacoesPct(body), [], 'pré-condição: o corpo real está saudável');
 
+  // Jornadas fatia E (09/12): a barra passou a ler a régua do membro da candidatura; o filtro morto é reinjetado
+  // na leitura da candidatura, que é onde ele estaria.
   const adulterado = body.replace(
-    'WHERE application_id = p_application_id;',
-    "WHERE application_id = p_application_id\n  AND metadata->>'phase' = 'pre_onboarding';"
+    'WHERE op.application_id = p_application_id LIMIT 1',
+    "WHERE op.application_id = p_application_id\n                   AND op.metadata->>'phase' = 'pre_onboarding' LIMIT 1"
   );
   assert.notEqual(adulterado, body, 'a injeção precisa mesmo alterar o corpo');
 

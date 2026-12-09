@@ -33436,6 +33436,13 @@ export type Database = {
         Args: { p_member_id: string }
         Returns: string
       }
+      _onboarding_member_steps: {
+        Args: { p_member_id: string }
+        Returns: {
+          status: string
+          step_key: string
+        }[]
+      }
       _operational_role_reconcile_cron: {
         Args: Record<PropertyKey, never>
         Returns: Json

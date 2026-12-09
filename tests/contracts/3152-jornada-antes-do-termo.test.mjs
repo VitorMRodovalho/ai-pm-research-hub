@@ -109,11 +109,13 @@ test('G7. as cinco funções da #3156 tiram o papel do helper e recortam por ele
     'o membro inexistente continua recusado, e o papel vem do helper');
   assert.match(c, /WHERE s\.id = p_step_key AND public\.onboarding_step_applies\(s\.applies_to_role, v_role\)\) THEN\s+RAISE EXCEPTION 'Step % does not apply to this member'/);
 
+  // Jornadas fatia E (09/12): o painel deixou de recortar por conta própria e mede cada membro pela régua única,
+  // _onboarding_member_steps, que lê o papel da jornada. O recorte do painel é afirmado no guard da fatia E (E2b);
+  // aqui fica a garantia de que ele passa pela régua e que a régua tira o papel do helper.
   const d = cap('get_onboarding_dashboard');
-  const laterals = d.match(/FROM members m\s+CROSS JOIN LATERAL \(SELECT public\._onboarding_journey_role\(m\.id\) AS journey_role\) jr/g) || [];
-  assert.equal(laterals.length, 2, 'o papel da jornada é lido uma vez por membro, no resumo e na lista');
-  const uses = d.match(/public\.onboarding_step_applies\(s\.applies_to_role, jr\.journey_role\)/g) || [];
-  assert.equal(uses.length, 3, 'pendentes do resumo, completed_count e total_steps');
+  assert.equal((d.match(/public\._onboarding_member_steps\(m\.id\)/g) || []).length, 2, 'total_steps e completed_count pela régua');
+  assert.doesNotMatch(d, /onboarding_step_applies/, 'o painel voltou a recortar por conta própria');
+  assert.match(cap('_onboarding_member_steps'), /SELECT public\._onboarding_journey_role\(m\.id\) AS journey_role,/);
 
   const e = cap('_trg_complete_meet_tribe_on_presence');
   assert.match(e, /AND i\.legacy_tribe_id = m\.tribe_id\s+AND public\.onboarding_step_applies\(s\.applies_to_role, public\._onboarding_journey_role\(m\.id\)\)\);/);
@@ -154,6 +156,11 @@ test('G8. nenhuma função da jornada recorta etapa pelo cache de autoridade, sa
     if (EXCECOES[name]) { checked.push(`${name} (exceção)`); continue; }
     for (const arg of calls) {
       if (ROLE_OK.test(arg)) continue;
+      // Jornadas fatia E: a régua única lê o papel numa CTE r, derivada do helper.
+      if (arg === 'r.journey_role') {
+        assert.match(body, /SELECT public\._onboarding_journey_role\(m\.id\) AS journey_role,/, `${name}: r.journey_role não vem do papel da jornada`);
+        continue;
+      }
       assert.match(arg, /^v_\w+$/, `${name}: papel do recorte em forma não aceita: ${arg}`);
       const assign = new RegExp(`${arg} := public\\._onboarding_journey_role\\(|SELECT public\\._onboarding_journey_role\\([\\w.]+\\) INTO ${arg}\\b`);
       assert.match(body, assign, `${name}: ${arg} não vem do papel da jornada`);
@@ -163,7 +170,8 @@ test('G8. nenhuma função da jornada recorta etapa pelo cache de autoridade, sa
   }
   for (const n of Object.keys(EXCECOES)) assert.ok(checked.includes(`${n} (exceção)`), `exceção ${n} não chama mais o recorte: retire-a da lista`);
   for (const n of ['complete_onboarding_step', 'get_candidate_onboarding_progress', 'admin_complete_onboarding_step',
-    'get_onboarding_dashboard', '_trg_complete_meet_tribe_on_presence', 'get_my_onboarding']) {
+    '_onboarding_member_steps', '_trg_complete_meet_tribe_on_presence', 'get_my_onboarding']) {
+    // get_onboarding_dashboard saiu daqui na fatia E: ele não recorta mais, passa pela régua (G7 e o guard da E).
     assert.ok(checked.includes(n), `${n} saiu da varredura`);
   }
 });
