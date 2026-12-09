@@ -266,7 +266,6 @@ test('Nav.astro escapes HTML in user name', () => {
 // pure RPC orchestrator (get_weekly_member_digest) that delegates delivery to
 // send-notification-email — no direct Resend fetch, so no fetchWithRetry.
 const EDGE_FUNCTIONS_WITH_RETRY = [
-  'send-global-onboarding',
   'verify-credly',
   'sync-comms-metrics',
 ];

@@ -39690,15 +39690,6 @@ export type Database = {
         Args: { p_prefs: Json }
         Returns: Json
       }
-      update_onboarding_step: {
-        Args: {
-          p_application_id: string
-          p_evidence_url?: string
-          p_status?: string
-          p_step_key: string
-        }
-        Returns: Json
-      }
       update_organization: {
         Args: {
           p_country?: string

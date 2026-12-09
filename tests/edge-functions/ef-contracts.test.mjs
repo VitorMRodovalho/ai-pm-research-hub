@@ -50,12 +50,6 @@ const EF_CONTRACTS = [
     externalServices: ['api.resend.com'],
   },
   {
-    name: 'send-global-onboarding',
-    tables: ['members'],
-    imports: [],
-    externalServices: ['api.resend.com'],
-  },
-  {
     name: 'send-allocation-notify',
     tables: ['members'],
     imports: [],

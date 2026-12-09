@@ -142,20 +142,13 @@ test('E4. nenhuma captura vigente volta ao "tudo feito" por linhas da candidatur
   // Controle: a forma antiga existe na história (é a que a fatia tirou), então o detector sabe dizer sim.
   assert.ok(['get_onboarding_status', 'update_pmi_onboarding_step'].every((n) => nomes.has(n)),
     `o detector não acha a forma antiga onde ela estava: ${[...nomes].join(', ')}`);
-  // Exceção nomeada: update_onboarding_step não tem chamador (0 no pg_proc e 0 no repositório em 09/12) e é o alvo do
-  // DROP da fatia A, que ainda não entrou. Quando o DROP entrar, ela sai sozinha pelo ramo de cima, e a exceção
-  // passa a falhar abaixo, pedindo para ser retirada daqui.
-  // get_onboarding_status saiu daqui na E2: o DROP a tira pelo ramo de cima.
-  const PENDENTE_FATIA_A = new Set(['update_onboarding_step']);
+  // As duas exceções nomeadas saíram: get_onboarding_status no DROP da E2, update_onboarding_step no da fatia A.
   const vivos = [];
-  const excecoesUsadas = [];
   for (const n of [...nomes].sort()) {
     if ((ultimoDrop.get(n) ?? -1) > ultimoCreate.get(n)) continue; // removida depois da última captura
     if (!ANTIGA.test(cap(n))) continue;
-    if (PENDENTE_FATIA_A.has(n)) { excecoesUsadas.push(n); continue; }
     vivos.push(n);
   }
-  assert.deepEqual(excecoesUsadas, [...PENDENTE_FATIA_A], 'uma exceção nomeada não vale mais: retire-a da lista');
   assert.deepEqual(vivos, [], 'função vigente voltou a medir "tudo feito" por conta própria');
 });
 
