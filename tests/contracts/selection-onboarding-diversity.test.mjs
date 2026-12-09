@@ -176,7 +176,9 @@ test('get_onboarding_dashboard lists members with completion progress', () => {
 test('get_onboarding_dashboard joins onboarding_progress + onboarding_steps', () => {
   const body = findFunctionBody('get_onboarding_dashboard');
   assert.ok(/onboarding_progress/i.test(body), 'Must query onboarding_progress');
-  assert.ok(/onboarding_steps/i.test(body), 'Must query onboarding_steps');
+  // Jornadas fatia E (09/12): the catalog is read through the single "done" ruler, _onboarding_member_steps,
+  // which joins onboarding_steps itself (asserted in the slice E guard, E1).
+  assert.ok(/onboarding_steps|_onboarding_member_steps\(/i.test(body), 'Must query onboarding_steps or the ruler built on it');
 });
 
 test('get_onboarding_dashboard filters active current-cycle members', () => {
