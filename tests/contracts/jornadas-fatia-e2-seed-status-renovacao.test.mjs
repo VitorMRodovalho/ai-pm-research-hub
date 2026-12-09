@@ -72,8 +72,11 @@ test('F1. a aprovação perdeu só o seed por JSONB; o resto, portão de filiaç
 });
 
 test('F2. a barra acha o membro da candidatura aprovada sem linha própria', () => {
+  // Desde a F1 a regra mora em _application_journey_member, que a barra e o portal chamam.
   const b = cap('get_application_onboarding_pct');
-  assert.match(b, /FROM \(SELECT COALESCE\(\s+\(SELECT op\.member_id FROM public\.onboarding_progress op\s+WHERE op\.application_id = p_application_id LIMIT 1\),\s+\(SELECT public\._portal_member_for_application\(sa\.id\) FROM public\.selection_applications sa\s+WHERE sa\.id = p_application_id AND sa\.status = 'approved'\)\s+\) AS member_id\) v/,
+  assert.match(b, /FROM \(SELECT public\._application_journey_member\(p_application_id\) AS member_id\) v/);
+  const h = cap('_application_journey_member');
+  assert.match(h, /SELECT COALESCE\(\s+\(SELECT op\.member_id FROM public\.onboarding_progress op\s+WHERE op\.application_id = p_application_id LIMIT 1\),\s+\(SELECT public\._portal_member_for_application\(sa\.id\) FROM public\.selection_applications sa\s+WHERE sa\.id = p_application_id AND sa\.status = 'approved'\)\s+\);/,
     'linhas da candidatura primeiro; sem elas, o resolvedor do portal, só para candidatura aprovada');
   assert.match(b, /LEFT JOIN LATERAL public\._onboarding_member_steps\(v\.member_id\) h ON true/, 'a régua da E1 continua');
   assert.match(b, /WHEN v\.member_id IS NULL THEN -1/, 'sem membro, continua -1');
