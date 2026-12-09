@@ -3591,22 +3591,8 @@ function registerTools(mcp: McpServer, sb: Sb) {
 
   // ===== #86 Wave 1 — ONBOARDING + SELECTION COVERAGE EXPANSION =====
 
-  // TOOL: get_onboarding_status — application-scoped onboarding view (candidate or committee)
-  mcp.tool("get_onboarding_status", "Returns onboarding status for a specific selection application: per-step state with completion + evidence + SLA. Used by candidate (their own application) or committee (any in their cycle). Defines what step is the next blocker.", {
-    application_id: z.string().describe("Selection application UUID")
-  }, async (params: { application_id: string }) => {
-    const start = Date.now();
-    const member = await getMember(sb);
-    if (!member) { await logUsage(sb, null, "get_onboarding_status", false, "Not authenticated", start); return err("Not authenticated"); }
-    if (!isUUID(params.application_id)) { await logUsage(sb, member.id, "get_onboarding_status", false, "Invalid UUID", start); return err("application_id must be a UUID"); }
-    const { data, error } = await sb.rpc("get_onboarding_status", { p_application_id: params.application_id });
-    if (error) { await logUsage(sb, member.id, "get_onboarding_status", false, error.message, start); return err(error.message); }
-    await logUsage(sb, member.id, "get_onboarding_status", true, undefined, start);
-    return ok(data);
-  });
-
   // TOOL: get_application_onboarding_pct — quick % completion summary
-  mcp.tool("get_application_onboarding_pct", "Returns onboarding completion percentage (0-100) for a specific application. Lightweight summary — use get_onboarding_status for the per-step breakdown.", {
+  mcp.tool("get_application_onboarding_pct", "Returns onboarding completion percentage (0-100) for a specific application. Lightweight summary of the same per-member ruler the member sees in /workspace.", {
     application_id: z.string().describe("Selection application UUID")
   }, async (params: { application_id: string }) => {
     const start = Date.now();
