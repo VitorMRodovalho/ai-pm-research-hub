@@ -111,3 +111,17 @@ test('#3261 L6: os três RETURNs somam o piloto aos três contadores', () => {
   assert.ok(c.includes("'pending', COALESCE(v_pending, '[]'::jsonb) || COALESCE(v_piloto, '[]'::jsonb), 'pending_count', COALESCE(jsonb_array_length(v_pending), 0) + COALESCE(jsonb_array_length(v_piloto), 0), 'completed_count', v_completed_count + v_piloto_concluidas, 'total_count', v_total_count + v_piloto_total, 'progress_pct', CASE WHEN v_total_count + v_piloto_total > 0 THEN round(((v_completed_count + v_piloto_concluidas)::numeric / (v_total_count + v_piloto_total)) * 100, 1) ELSE 0 END );"),
     'no comitê, concluídas, total e percentual não somam o piloto');
 });
+
+// ─── #3250 item 5: o aviso de candidatura nova na vaga piloto leva a Minhas avaliações ─────────────
+
+test('#3250 item 5: o ramo line_pilot leva a /minhas-avaliacoes; o outro ramo, a /minhas-vagas da vaga', () => {
+  const c = cap('_selection_opening_new_applications_cron');
+  assert.match(c,
+    /IF v_grupo\.evaluation_track = 'line_pilot' THEN v_corpo := 'Vaga ' \|\| v_grupo\.opportunity_id \|\| ': ' \|\| COALESCE\(v_grupo\.title, ''\) \|\| '\. A avaliação está em Minhas avaliações\.'; v_link := '\/minhas-avaliacoes'; ELSE v_corpo := 'Vaga ' \|\| v_grupo\.opportunity_id \|\| ': ' \|\| COALESCE\(v_grupo\.title, ''\) \|\| '\. A lista está em Minhas vagas\.'; v_link := '\/minhas-vagas\?vaga=' \|\| v_grupo\.opportunity_id; END IF;/,
+    'o link e o texto do aviso deixaram de seguir a trilha da vaga');
+  assert.match(c, /SELECT vo\.id AS vaga_id, vo\.opportunity_id, vo\.title, vo\.initiative_id, vo\.cycle_id, vo\.evaluation_track, count\(\*\)::int AS n FROM/,
+    'a trilha da vaga não chega ao laço do aviso');
+  assert.match(c, /PERFORM public\.create_notification\( v_dest\.id, 'selection_opening_new_applications', v_titulo, v_corpo, v_link, 'vep_opportunity', v_grupo\.vaga_id \);/,
+    'o aviso não usa o link decidido pela trilha');
+  assert.equal((c.match(/v_link :=/g) || []).length, 2, 'o link é atribuído fora dos dois ramos');
+});

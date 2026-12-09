@@ -10,6 +10,8 @@
 --   As atribuições que já existem NÃO são tocadas aqui (decisão à parte do GP).
 -- Lacuna 6: get_my_pending_evaluations contava o piloto na fila e não nos contadores. Agora um conjunto só alimenta
 --   fila, concluídas e total, e pending_count = total_count - completed_count também no piloto.
+-- #3250 item 5: _selection_opening_new_applications_cron (captura 20261102223830, hash = vivo 20b6396c): na vaga
+--   line_pilot o aviso de candidatura nova leva a /minhas-avaliacoes e diz que a avaliação está lá; nas demais, igual.
 
 -- ── Helpers ─────────────────────────────────────────────────────────────────────────────────────────
 CREATE OR REPLACE FUNCTION public._fit_abre_pela_objetiva(p_application_id uuid)
@@ -894,5 +896,86 @@ BEGIN
                          THEN round(((v_completed_count + v_piloto_concluidas)::numeric / (v_total_count + v_piloto_total)) * 100, 1)
                          ELSE 0 END
   );
+END;
+$function$;
+
+-- ── #3250 item 5: o aviso de candidatura nova na vaga piloto leva a Minhas avaliações ───────────────
+CREATE OR REPLACE FUNCTION public._selection_opening_new_applications_cron()
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_ids uuid[];
+  v_grupo record;
+  v_dest record;
+  v_titulo text;
+  v_corpo text;
+  v_link text;  -- #3250 item 5
+  v_vagas int := 0;
+  v_destinatarios int := 0;
+  v_tratadas int := 0;
+BEGIN
+  -- O retrato desta rodada: só estas linhas são carimbadas no fim.
+  SELECT array_agg(sa.id) INTO v_ids
+  FROM public.selection_applications sa
+  WHERE sa.opening_alert_processed_at IS NULL;
+
+  IF v_ids IS NULL THEN
+    RETURN jsonb_build_object('success', true, 'vagas', 0, 'destinatarios', 0, 'tratadas', 0);
+  END IF;
+
+  FOR v_grupo IN
+    SELECT vo.id AS vaga_id, vo.opportunity_id, vo.title, vo.initiative_id, vo.cycle_id, vo.evaluation_track, count(*)::int AS n
+    FROM public.selection_applications sa
+    JOIN public.vep_opportunities vo ON vo.opportunity_id = sa.vep_opportunity_id
+    WHERE sa.id = ANY (v_ids)
+      AND vo.initiative_id IS NOT NULL
+      AND sa.anonymized_at IS NULL
+      AND sa.status IN ('submitted', 'screening')
+    GROUP BY vo.id, vo.opportunity_id, vo.title, vo.initiative_id, vo.cycle_id, vo.evaluation_track
+  LOOP
+    v_vagas := v_vagas + 1;
+    v_titulo := CASE WHEN v_grupo.n = 1 THEN '1 candidatura nova na sua vaga'
+                     ELSE v_grupo.n || ' candidaturas novas na sua vaga' END;
+    -- #3250 item 5: na vaga piloto da linha a nota se dá em Minhas avaliações; nas demais, a lista é em Minhas vagas.
+    IF v_grupo.evaluation_track = 'line_pilot' THEN
+      v_corpo := 'Vaga ' || v_grupo.opportunity_id || ': ' || COALESCE(v_grupo.title, '') || '. A avaliação está em Minhas avaliações.';
+      v_link := '/minhas-avaliacoes';
+    ELSE
+      v_corpo := 'Vaga ' || v_grupo.opportunity_id || ': ' || COALESCE(v_grupo.title, '') || '. A lista está em Minhas vagas.';
+      v_link := '/minhas-vagas?vaga=' || v_grupo.opportunity_id;
+    END IF;
+
+    FOR v_dest IN
+      SELECT m.id
+      FROM public.members m
+      WHERE m.is_active = true
+        AND public.can_by_member(m.id, 'view_opening_applications', 'initiative', v_grupo.initiative_id)
+        AND NOT public.selection_coi_recused(m.id, v_grupo.cycle_id)
+    LOOP
+      PERFORM public.create_notification(
+        v_dest.id, 'selection_opening_new_applications', v_titulo, v_corpo,
+        v_link, 'vep_opportunity', v_grupo.vaga_id
+      );
+      v_destinatarios := v_destinatarios + 1;
+    END LOOP;
+  END LOOP;
+
+  UPDATE public.selection_applications
+  SET opening_alert_processed_at = now()
+  WHERE id = ANY (v_ids)
+    AND opening_alert_processed_at IS NULL;
+  GET DIAGNOSTICS v_tratadas = ROW_COUNT;
+
+  INSERT INTO public.admin_audit_log (actor_id, action, target_type, target_id, changes, metadata)
+  VALUES (
+    NULL, 'selection.opening_new_applications_cron_run', 'system', NULL,
+    jsonb_build_object('vagas', v_vagas, 'destinatarios', v_destinatarios, 'tratadas', v_tratadas),
+    jsonb_build_object('run_at', now(), 'source', '_selection_opening_new_applications_cron')
+  );
+
+  RETURN jsonb_build_object('success', true, 'vagas', v_vagas, 'destinatarios', v_destinatarios, 'tratadas', v_tratadas);
 END;
 $function$;
