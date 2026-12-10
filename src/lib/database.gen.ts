@@ -33101,6 +33101,7 @@ export type Database = {
         }
         Returns: Json
       }
+      _consent_nudge_cron: { Args: Record<PropertyKey, never>; Returns: Json }
       _credly_health_rows: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -33175,6 +33176,16 @@ export type Database = {
       _derive_operational_role: {
         Args: { p_person_id: string }
         Returns: string
+      }
+      _dispatch_consent_nudge_core: {
+        Args: {
+          p_actor_id: string
+          p_dry_run: boolean
+          p_max_count: number
+          p_source: string
+          p_ttl_days: number
+        }
+        Returns: Json
       }
       _dispatch_interview_booking_link: {
         Args: {
