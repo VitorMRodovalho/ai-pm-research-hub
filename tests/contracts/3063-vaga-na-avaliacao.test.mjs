@@ -71,7 +71,8 @@ test('#3063 S: a fila põe a vaga dentro do objeto de cada candidatura, na geral
   assert.match(corpo,
     /'evaluation_track', 'line_pilot', 'vaga', public\._vaga_da_candidatura\(sa\.id, false\), 'part', a\.part,/,
     'a fila do piloto não leva a vaga');
-  assert.match(corpo, /\) ORDER BY a\.due_at NULLS LAST, sa\.created_at\) INTO v_piloto/,
+  // #3261: o mesmo SELECT alimenta a fila (recorte não enviado) e os contadores do piloto.
+  assert.match(corpo, /\) ORDER BY a\.due_at NULLS LAST, sa\.created_at\) FILTER \(WHERE NOT env\.enviada\), count\(\*\) FILTER \(WHERE env\.enviada\), count\(\*\) INTO v_piloto, v_piloto_concluidas, v_piloto_total/,
     'o objeto do piloto não é mais o que vira v_piloto');
 });
 
