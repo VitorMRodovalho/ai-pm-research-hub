@@ -42,7 +42,10 @@ test('R0. uma migration; os DROPs vêm depois das recapturas; nada de DELETE nem
 
 test('R1. nenhum leitor vigente cita sla_deadline de onboarding_progress', () => {
   for (const n of LEITORES) {
-    assert.equal(latestFunctionCapture(ROOT, n).file?.split('/').pop(), migFiles[0], `${n}: a captura vigente é a da F3`);
+    // A captura vigente é a da F3 ou uma posterior (a fatia 3 do vídeo recapturou consume_onboarding_token); o que
+    // vale é a ausência de sla_deadline nela, afirmada logo abaixo.
+    const vigente = latestFunctionCapture(ROOT, n).file?.split('/').pop() ?? '';
+    assert.ok(vigente >= migFiles[0], `${n}: a captura vigente (${vigente}) é anterior à F3`);
     assert.doesNotMatch(cap(n), /sla_deadline/, `${n} voltou a citar sla_deadline`);
   }
   assert.match(cap('consume_onboarding_token'), /'notes', op\.notes\s+\) ORDER BY op\.created_at\)/);

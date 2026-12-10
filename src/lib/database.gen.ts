@@ -25236,6 +25236,7 @@ export type Database = {
           imported_at: string | null
           industry: string | null
           interview_auto_rescue_count: number
+          interview_format_override: string | null
           interview_manual_rescue_count: number
           interview_reschedule_escalated_at: string | null
           interview_reschedule_last_nudged_at: string | null
@@ -25339,6 +25340,7 @@ export type Database = {
           vep_reconciled_by: string | null
           vep_reconciled_note: string | null
           vep_status_raw: string | null
+          video_due_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -25398,6 +25400,7 @@ export type Database = {
           imported_at?: string | null
           industry?: string | null
           interview_auto_rescue_count?: number
+          interview_format_override?: string | null
           interview_manual_rescue_count?: number
           interview_reschedule_escalated_at?: string | null
           interview_reschedule_last_nudged_at?: string | null
@@ -25501,6 +25504,7 @@ export type Database = {
           vep_reconciled_by?: string | null
           vep_reconciled_note?: string | null
           vep_status_raw?: string | null
+          video_due_at?: string | null
         }
         Update: {
           academic_background?: string | null
@@ -25559,6 +25563,7 @@ export type Database = {
           imported_at?: string | null
           industry?: string | null
           interview_auto_rescue_count?: number
+          interview_format_override?: string | null
           interview_manual_rescue_count?: number
           interview_reschedule_escalated_at?: string | null
           interview_reschedule_last_nudged_at?: string | null
@@ -25662,6 +25667,7 @@ export type Database = {
           vep_reconciled_by?: string | null
           vep_reconciled_note?: string | null
           vep_status_raw?: string | null
+          video_due_at?: string | null
         }
         Relationships: [
           {
@@ -27651,6 +27657,7 @@ export type Database = {
           conducted_at: string | null
           created_at: string | null
           duration_minutes: number | null
+          format: string
           id: string
           interviewer_ids: string[]
           notes: string | null
@@ -27667,6 +27674,7 @@ export type Database = {
           conducted_at?: string | null
           created_at?: string | null
           duration_minutes?: number | null
+          format?: string
           id?: string
           interviewer_ids: string[]
           notes?: string | null
@@ -27682,6 +27690,7 @@ export type Database = {
           conducted_at?: string | null
           created_at?: string | null
           duration_minutes?: number | null
+          format?: string
           id?: string
           interviewer_ids?: string[]
           notes?: string | null
@@ -29459,6 +29468,7 @@ export type Database = {
           home_listing: string
           id: string
           initiative_id: string | null
+          interview_format: string
           interview_owner_member_id: string | null
           is_active: boolean | null
           opportunity_id: string
@@ -29487,6 +29497,7 @@ export type Database = {
           home_listing?: string
           id?: string
           initiative_id?: string | null
+          interview_format?: string
           interview_owner_member_id?: string | null
           is_active?: boolean | null
           opportunity_id: string
@@ -29514,6 +29525,7 @@ export type Database = {
           home_listing?: string
           id?: string
           initiative_id?: string | null
+          interview_format?: string
           interview_owner_member_id?: string | null
           is_active?: boolean | null
           opportunity_id?: string
@@ -33102,6 +33114,10 @@ export type Database = {
         Returns: Json
       }
       _consent_nudge_cron: { Args: Record<PropertyKey, never>; Returns: Json }
+      _convidar_para_video: {
+        Args: { p_actor_id: string; p_application_id: string; p_source: string }
+        Returns: Json
+      }
       _credly_health_rows: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -33266,6 +33282,10 @@ export type Database = {
       _fit_abre_pela_objetiva: {
         Args: { p_application_id: string }
         Returns: boolean
+      }
+      _formato_da_entrevista: {
+        Args: { p_application_id: string }
+        Returns: string
       }
       _gate_threshold_met: {
         Args: { p_chain_id: string; p_gate: Json }
@@ -33591,6 +33611,10 @@ export type Database = {
         Returns: undefined
       }
       _roster_seal_marker: { Args: Record<PropertyKey, never>; Returns: string }
+      _rotulo_da_vaga: {
+        Args: { p_role_applied: string; p_title: string }
+        Returns: string
+      }
       _rubrica_travada: {
         Args: { p_opportunity_id: string; p_part: string }
         Returns: boolean
@@ -34776,6 +34800,10 @@ export type Database = {
           severity: string
           violation_count: number
         }[]
+      }
+      choose_live_interview_via_token: {
+        Args: { p_token: string }
+        Returns: Json
       }
       classify_entry_chapter: {
         Args: {
@@ -39209,6 +39237,10 @@ export type Database = {
         Args: { p_enabled: boolean; p_reason: string }
         Returns: Json
       }
+      set_application_interview_format: {
+        Args: { p_application_id: string; p_format: string; p_reason: string }
+        Returns: Json
+      }
       set_board_item_artifact_type: {
         Args: { p_item_id: string; p_subtype?: string; p_type: string }
         Returns: Json
@@ -39379,6 +39411,10 @@ export type Database = {
           p_scores: Json
           p_theme?: string
         }
+        Returns: Json
+      }
+      submit_video_answers_via_token: {
+        Args: { p_token: string }
         Returns: Json
       }
       suggest_tags: {

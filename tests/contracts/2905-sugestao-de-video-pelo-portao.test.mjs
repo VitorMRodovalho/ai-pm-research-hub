@@ -42,7 +42,7 @@ function captura(nome) {
 function condicoes(corpo, nome) {
   const membro = corpo.match(/SELECT m\.id INTO v_caller_id FROM public\.members m WHERE (m\.auth_id = auth\.uid\(\) AND m\.is_active = true); IF v_caller_id IS NULL THEN RETURN /);
   const candidatura = corpo.match(/SELECT sa\.cycle_id INTO v_cycle_id FROM public\.selection_applications sa WHERE (sa\.id = p_application_id[^;]*); IF v_cycle_id IS NULL THEN RETURN /);
-  const portao = corpo.match(/IF NOT \( (public\.can_by_member\(v_caller_id, 'manage_platform'\) OR EXISTS \( SELECT 1 FROM public\.selection_committee sc WHERE [^)]*\) \)) \) THEN RETURN /);
+  const portao = corpo.match(/IF NOT \( (public\.can_by_member\(v_caller_id, 'manage_platform'\) OR .*?) \) THEN RETURN /);
   assert.ok(membro && candidatura && portao, `${nome}: o portão do vídeo não está na forma esperada`);
   return { membro: membro[1], candidatura: candidatura[1], portao: portao[1] };
 }
@@ -50,8 +50,8 @@ function condicoes(corpo, nome) {
 test('#2905 S: o portão do vídeo mora no helper, na ordem certa e fechado', () => {
   const { corpo } = captura(HELPER);
   assert.match(corpo,
-    /SELECT m\.id INTO v_caller_id FROM public\.members m WHERE m\.auth_id = auth\.uid\(\) AND m\.is_active = true; IF v_caller_id IS NULL THEN RETURN false; END IF; SELECT sa\.cycle_id INTO v_cycle_id FROM public\.selection_applications sa WHERE sa\.id = p_application_id AND sa\.organization_id = public\.auth_org\(\) AND sa\.anonymized_at IS NULL; IF v_cycle_id IS NULL THEN RETURN false; END IF; IF NOT \( public\.can_by_member\(v_caller_id, 'manage_platform'\) OR EXISTS \( SELECT 1 FROM public\.selection_committee sc WHERE sc\.cycle_id = v_cycle_id AND sc\.member_id = v_caller_id AND sc\.role IN \('lead', 'evaluator'\) \) \) THEN RETURN false; END IF; RETURN NOT public\.selection_coi_recused\(v_caller_id, v_cycle_id\); END;/,
-    'a sequência membro ativo → candidatura → manage_platform ou lead/evaluator do ciclo → conflito de interesse foi quebrada');
+    /SELECT m\.id INTO v_caller_id FROM public\.members m WHERE m\.auth_id = auth\.uid\(\) AND m\.is_active = true; IF v_caller_id IS NULL THEN RETURN false; END IF; SELECT sa\.cycle_id INTO v_cycle_id FROM public\.selection_applications sa WHERE sa\.id = p_application_id AND sa\.organization_id = public\.auth_org\(\) AND sa\.anonymized_at IS NULL; IF v_cycle_id IS NULL THEN RETURN false; END IF; IF NOT \( public\.can_by_member\(v_caller_id, 'manage_platform'\) OR \( public\._na_avaliacao_geral\(p_application_id\) AND EXISTS \( SELECT 1 FROM public\.selection_committee sc WHERE sc\.cycle_id = v_cycle_id AND sc\.member_id = v_caller_id AND sc\.role IN \('lead', 'evaluator'\) \) \) OR \( NOT public\._na_avaliacao_geral\(p_application_id\) AND EXISTS \( SELECT 1 FROM public\.selection_evaluation_assignments a WHERE a\.application_id = p_application_id AND a\.evaluator_member_id = v_caller_id AND a\.withdrawn_at IS NULL AND public\._avaliador_do_piloto\(v_caller_id, p_application_id, a\.part\) \) \) \) THEN RETURN false; END IF; RETURN NOT public\.selection_coi_recused\(v_caller_id, v_cycle_id\); END;/,
+    'a sequência membro ativo → candidatura → manage_platform, lead/evaluator na trilha geral ou atribuição no piloto → conflito de interesse foi quebrada');
   assert.equal((corpo.match(/RETURN true/g) || []).length, 0, 'o helper tem um RETURN true que pula o portão');
 });
 
