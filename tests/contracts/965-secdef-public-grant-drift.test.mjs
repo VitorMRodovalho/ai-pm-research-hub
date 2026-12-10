@@ -71,6 +71,12 @@ const ALLOWLIST = new Set([
   'update_pmi_onboarding_step',
   'validate_interview_booking_token',
   'revert_interview_optout',
+  // #3286 — vídeo no lugar da entrevista, mesma classe das vizinhas: o token de onboarding É o portão.
+  // submit_video_answers_via_token exige escopo 'video_screening' e choose_live_interview_via_token exige
+  // 'profile_completion'; as duas leem o token com `expires_at > now()` e recusam (insufficient_privilege)
+  // token vencido ou desconhecido, e só agem sobre a candidatura dona do token.
+  'submit_video_answers_via_token',
+  'choose_live_interview_via_token',
   // #2529 / ADR-0133 — inscrição pública em competição. As três pelo link são da classe acima: o
   // token de 32 bytes, guardado só em hash e com validade, É a credencial, e sem ele a resposta é
   // `not_found`. O portão de IP e limite fica em competition.gate (fora de public, por isso a

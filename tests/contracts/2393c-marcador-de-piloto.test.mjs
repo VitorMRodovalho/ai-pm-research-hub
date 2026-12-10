@@ -212,6 +212,11 @@ const CHAMADORES = [
   'get_evaluation_results',
   // #2393, emenda de 06/11/2026 à ADR-0134 §4: o detector de divergência avisa a gestão só na candidatura piloto (guard 2393p).
   '_trg_evaluation_divergence',
+  // Vídeo no lugar da entrevista, fatia 1: o portão do vídeo usa o assento do comitê só na trilha geral e a
+  // atribuição no piloto (guard video-fatia-1-portao-por-atribuicao-e-rotulo).
+  '_passa_no_portao_do_video', 'get_application_video_screenings',
+  // Fatia 2: a exceção de formato pela gestão recusa candidatura do piloto (guard video-fatia-2-formato-e-convite).
+  'set_application_interview_format',
 ].sort();
 
 test('#2393c S: as funções que chamam o helper são exatamente as auditadas', () => {
