@@ -4,25 +4,29 @@
  * Workflow:
  *   1. Receive { application_id }
  *   2. Validate consent (consent_ai_analysis_at NOT NULL AND consent_ai_analysis_revoked_at IS NULL)
- *   3. Build Gemini prompt from selection_applications text fields + candidate links
- *   4. Call gemini-2.5-flash:generateContent with responseSchema (structured JSON)
+ *   3. Build prompt from selection_applications text fields + candidate links
+ *   4. Call Anthropic (modelo de TAREFAS_LLM.analise_qualitativa em _shared/anthropic.ts) com saída estruturada
  *   5. Persist ai_analysis (jsonb) + ai_pm_focus_tags (text[])
  *
  * Auth: service-role only. Triggered by give_consent_via_token via net.http_post (fire-and-forget).
  *
- * Env: GEMINI_API_KEY required.
+ * Env: ANTHROPIC_API_KEY required (o mesmo segredo da triagem).
  *
- * Cost note: ~3-5k tokens per candidate. Gemini 2.5 Flash pricing trivial pra MVP scale.
+ * Até 10/12/2026 esta EF chamava gemini-2.5-flash, desligado pelo Google em 01/12/2026 e roteado em silêncio para
+ * outro modelo. Decisão do GP: a análise passa para a Anthropic, único fornecedor a receber dado de candidato.
+ * O registro (ai_analysis.model e ai_analysis_runs.model_version) grava o modelo que a API DIZ ter respondido.
  *
  * NOTE: Não faz CV PDF extraction nem LinkedIn post scraping (Phase C deferred V2).
  *       Análise é baseada em texto livre que VEP entrega + candidate-provided links.
  */
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { isServiceRoleToken } from "../_shared/service-auth.ts";
+import { chamarAnthropicJson, ErroLlm, TAREFAS_LLM, tokensDeEntrada, type ResultadoLlm } from "../_shared/anthropic.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY") ?? "";
+const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
+const TAREFA = TAREFAS_LLM.analise_qualitativa;
 
 const json = (d: unknown, s = 200) =>
   new Response(JSON.stringify(d), { status: s, headers: { "Content-Type": "application/json" } });
@@ -122,47 +126,14 @@ function buildUserPrompt(app: AppRow): string {
   return parts.join("\n");
 }
 
-async function callGeminiAnalyzeOnce(userPrompt: string): Promise<Response> {
-  return await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-        contents: [{ parts: [{ text: userPrompt }] }],
-        generationConfig: {
-          temperature: 0.2,
-          maxOutputTokens: 4096,
-          responseMimeType: "application/json",
-          responseSchema: ANALYSIS_SCHEMA,
-        },
-      }),
-    },
-  );
-}
-
-// Retry with exponential backoff for transient 429/503 errors (CBGPL burst protection).
-async function callGeminiAnalyze(app: AppRow): Promise<Record<string, unknown>> {
-  const userPrompt = buildUserPrompt(app);
-  const delays = [1000, 4000, 9000];
-  let lastErr = "";
-  for (let attempt = 0; attempt < 4; attempt++) {
-    if (attempt > 0) await new Promise(r => setTimeout(r, delays[attempt - 1]));
-    const res = await callGeminiAnalyzeOnce(userPrompt);
-    if (res.ok) {
-      const result = await res.json();
-      const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!text) throw new Error(`Gemini no text: ${JSON.stringify(result).slice(0, 500)}`);
-      return JSON.parse(text);
-    }
-    const status = res.status;
-    const body = await res.text();
-    lastErr = `${status} ${body.slice(0, 300)}`;
-    // Retry on 429 (rate limit) or 503 (overloaded). Bail on 4xx (auth/format) other than 429.
-    if (status !== 429 && status !== 503) break;
-  }
-  throw new Error(`Gemini analyze (after retries): ${lastErr}`);
+async function callAnalyze(app: AppRow): Promise<ResultadoLlm> {
+  return await chamarAnthropicJson({
+    apiKey: ANTHROPIC_API_KEY,
+    tarefa: TAREFA,
+    system: SYSTEM_PROMPT,
+    user: buildUserPrompt(app),
+    schema: ANALYSIS_SCHEMA,
+  });
 }
 
 Deno.serve(async (req) => {
@@ -175,7 +146,7 @@ Deno.serve(async (req) => {
   // sends, rejects forgeries). See _shared/service-auth.ts.
   const isServiceRole = await isServiceRoleToken(SUPABASE_URL, tk);
   if (!isServiceRole) return json({ error: "service_role only" }, 401);
-  if (!GEMINI_API_KEY) return json({ error: "GEMINI_API_KEY not configured" }, 503);
+  if (!ANTHROPIC_API_KEY) return json({ error: "ANTHROPIC_API_KEY not configured" }, 503);
 
   const body = await req.json().catch(() => ({}));
   const { application_id } = body ?? {};
@@ -227,7 +198,8 @@ Deno.serve(async (req) => {
         run_index: nextRunIndex,
         triggered_by: triggeredBy,
         status: "running",
-        model_version: "gemini-2.5-flash",
+        // Modelo PEDIDO enquanto roda; ao terminar, vira o modelo que a API respondeu.
+        model_version: TAREFA.model,
       })
       .select("id")
       .single();
@@ -237,15 +209,18 @@ Deno.serve(async (req) => {
       runId = insertedRun?.id ?? null;
     }
 
-    const analysis = await callGeminiAnalyze(app);
+    const llm = await callAnalyze(app);
+    const analysis = llm.json;
     const t1 = Date.now();
+    const inputTokens = tokensDeEntrada(llm.uso);
+    const outputTokens = llm.uso.output_tokens;
 
     const aiAnalysisPayload = {
       ...analysis,
-      model: "gemini-2.5-flash",
+      model: llm.modeloServido,
       analyzed_at: new Date().toISOString(),
-      input_token_estimate: null,
-      output_token_estimate: null,
+      input_token_estimate: inputTokens,
+      output_token_estimate: outputTokens,
     };
 
     const focusTags = Array.isArray(analysis.ai_pm_focus_areas)
@@ -266,6 +241,9 @@ Deno.serve(async (req) => {
         await sb.from("ai_analysis_runs").update({
           status: "failed",
           error_message: `db_update_failed: ${updErr.message}`,
+          model_version: llm.modeloServido,
+          input_token_estimate: inputTokens,
+          output_token_estimate: outputTokens,
           duration_ms: Date.now() - t0,
           completed_at: new Date().toISOString(),
         }).eq("id", runId);
@@ -280,6 +258,9 @@ Deno.serve(async (req) => {
         .update({
           status: "completed",
           ai_analysis_snapshot: aiAnalysisPayload,
+          model_version: llm.modeloServido,
+          input_token_estimate: inputTokens,
+          output_token_estimate: outputTokens,
           duration_ms: Date.now() - t0,
           completed_at: new Date().toISOString(),
         })
@@ -293,19 +274,29 @@ Deno.serve(async (req) => {
       run_id: runId,
       run_index: nextRunIndex,
       triggered_by: triggeredBy,
-      gemini_ms: t1 - t0,
+      model: llm.modeloServido,
+      llm_ms: t1 - t0,
+      gemini_ms: t1 - t0, // nome antigo, mantido para quem lê a resposta
       total_ms: Date.now() - t0,
       tags_count: focusTags.length,
     });
   } catch (e) {
-    // Update run row → failed (best-effort)
+    // Update run row → failed (best-effort). Saída cortada ou recusada também é falha, com o modelo que respondeu.
     if (runId) {
-      await sb.from("ai_analysis_runs").update({
+      const falha: Record<string, unknown> = {
         status: "failed",
         error_message: String(e).substring(0, 1000),
         duration_ms: Date.now() - t0,
         completed_at: new Date().toISOString(),
-      }).eq("id", runId);
+      };
+      if (e instanceof ErroLlm && e.modeloServido) {
+        falha.model_version = e.modeloServido;
+        if (e.uso) {
+          falha.input_token_estimate = tokensDeEntrada(e.uso);
+          falha.output_token_estimate = e.uso.output_tokens;
+        }
+      }
+      await sb.from("ai_analysis_runs").update(falha).eq("id", runId);
     }
     return json({ error: "analyze_failed", detail: String(e) }, 500);
   }

@@ -4357,7 +4357,8 @@ const SEL_I18N = {
           // Snapshot AI signal at validation time (from current app data)
           const aiScore = purpose === 'sonnet_triage' ? (app.ai_triage_score ?? null) : null;
           const aiVerdict = purpose === 'gemini_qualitative' ? (app.ai_analysis?.raises_the_bar?.verdict ?? null) : null;
-          const aiModel = purpose === 'sonnet_triage' ? (app.ai_triage_model ?? 'claude-sonnet-4-6') : 'gemini-2.5-flash';
+          // A análise qualitativa grava em ai_analysis.model o modelo que respondeu; o literal é só para análise antiga sem o campo.
+          const aiModel = purpose === 'sonnet_triage' ? (app.ai_triage_model ?? 'claude-sonnet-4-6') : (app.ai_analysis?.model ?? 'gemini-2.5-flash');
 
           btn.disabled = true;
           try {
