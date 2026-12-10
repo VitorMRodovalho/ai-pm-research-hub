@@ -36,7 +36,7 @@ const KEYS = [
 
 function valor(lang, key) {
   const body = readFileSync(resolve(ROOT, `src/i18n/${lang}.ts`), 'utf8');
-  const esc = key.replace(/\./g, '\\.');
+  const esc = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const m = body.match(new RegExp(`^  '${esc}'\\s*:\\s*'((?:\\\\.|[^'\\\\])*)',$`, 'm'));
   assert.ok(m, `${lang} declara ${key}`);
   return m[1];
