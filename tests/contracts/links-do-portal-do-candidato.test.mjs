@@ -31,7 +31,7 @@ const HELPER = '_portal_origin';
 // (0 = o valor vai direto, sem variável).
 const MONTADORES = {
   dispatch_pending_welcomes: { token: 'v_token', atribuicoes: 1 },
-  dispatch_consent_nudge: { token: 'v_token', atribuicoes: 2 },
+  _dispatch_consent_nudge_core: { token: 'v_token', atribuicoes: 2 },
   reissue_onboarding_link: { token: 'v_token', atribuicoes: 1 },
   _lembrete_do_portal_do_piloto_cron: { token: 'r.token', atribuicoes: 0 },
 };
