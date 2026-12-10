@@ -33252,6 +33252,10 @@ export type Database = {
         Returns: Record<string, unknown>
       }
       _fit_aberto: { Args: { p_application_id: string }; Returns: boolean }
+      _fit_abre_pela_objetiva: {
+        Args: { p_application_id: string }
+        Returns: boolean
+      }
       _gate_threshold_met: {
         Args: { p_chain_id: string; p_gate: Json }
         Returns: boolean
@@ -33501,6 +33505,7 @@ export type Database = {
         Returns: string
       }
       _portal_origin: { Args: Record<PropertyKey, never>; Returns: string }
+      _prazo_do_fit: { Args: { p_application_id: string }; Returns: string }
       _prazo_do_resultado_do_piloto: {
         Args: Record<PropertyKey, never>
         Returns: string
