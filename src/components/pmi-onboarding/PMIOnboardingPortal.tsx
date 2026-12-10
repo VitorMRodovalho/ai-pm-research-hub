@@ -612,7 +612,13 @@ export default function PMIOnboardingPortal({
       const url = (data as any)?.success === true ? (data as any)?.booking_url : null;
       if (!url) {
         tab?.close();
-        setBookingError(T('pmi.onboarding.interviewScheduleUnavailable'));
+        // Fatia 3b: o servidor devolve só um código estável; o texto é daqui, nos 3 idiomas.
+        const code = (data as any)?.failure_code;
+        setBookingError(T(
+          code === 'GATE_REFUSED' ? 'pmi.onboarding.liveChooseGateRefused'
+            : code === 'ALREADY_SUBMITTED' ? 'pmi.onboarding.liveChooseAlreadySubmitted'
+            : 'pmi.onboarding.interviewScheduleUnavailable'
+        ));
         setOptInterviewConfirm(false);
         return;
       }
