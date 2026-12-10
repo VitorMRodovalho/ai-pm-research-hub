@@ -260,7 +260,9 @@ test('p238 #331: 7 voiceConsent UI keys present in all 3 i18n dictionaries', () 
   }
 });
 
-test('p238 #331: voiceConsentBody mentions LGPD Art. 11 in all 3 langs (legal grounding)', () => {
+// Fatia 3c do vídeo (ADR-0134, emenda de 03/10/2026): o parecer jurídico retirou a classificação de imagem e
+// voz como dado sensível do art. 11; o consentimento destacado fica como cautela. O texto NÃO cita mais o art. 11.
+test('p238 #331 + 3c: voiceConsentBody keeps Art. 18 and no longer cites Art. 11, in all 3 langs', () => {
   for (const [label, path] of [
     ['pt-BR', PT_FILE],
     ['en-US', EN_FILE],
@@ -270,7 +272,7 @@ test('p238 #331: voiceConsentBody mentions LGPD Art. 11 in all 3 langs (legal gr
     // Handle escaped single-quotes in the captured value (e.g., en-US "organization's").
     const m = body.match(/'pmi\.onboarding\.voiceConsentBody'\s*:\s*'((?:\\.|[^'\\])*)'/);
     assert.ok(m, `${label} must declare voiceConsentBody`);
-    assert.ok(/Art\.\s*11/i.test(m[1]), `${label} voiceConsentBody must cite LGPD Art. 11 §I (sensitive data)`);
+    assert.ok(!/Art\.\s*11/i.test(m[1]), `${label} voiceConsentBody must NOT cite LGPD Art. 11 (ADR-0134, emenda 03/10)`);
     assert.ok(/Art\.\s*18/i.test(m[1]), `${label} voiceConsentBody must cite LGPD Art. 18 §IV (deletion right / 30-day window)`);
     assert.ok(m[1].length > 200, `${label} voiceConsentBody must be substantive (>200 chars), got ${m[1].length}`);
   }
