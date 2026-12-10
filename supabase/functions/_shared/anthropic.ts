@@ -45,7 +45,6 @@ export const TAREFAS_LLM = {
     model: "claude-opus-5-5",
     effort: "medium",
     maxTokens: 16000,
-    fallbacks: "default",
   },
 } as const satisfies Record<string, TarefaLlm>;
 
