@@ -33361,6 +33361,7 @@ export type Database = {
           p_bypass_granted?: boolean
           p_bypass_requested?: boolean
           p_caller_id?: string
+          p_gate_only?: boolean
         }
         Returns: Json
       }

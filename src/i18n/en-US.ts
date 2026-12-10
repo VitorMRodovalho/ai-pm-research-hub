@@ -7768,6 +7768,8 @@ const enUS: Record<string, string> = {
   'pmi.onboarding.videoSubmitDuePassed': 'The deadline to send your answers has passed. Please contact the selection team at nucleoia@pmigo.org.br.',
   'pmi.onboarding.videoSubmitFailed': 'Could not send right now. Check that all 5 videos show as uploaded and try again.',
   'pmi.onboarding.videoChooseLiveConfirmBody': 'You swap the video answers for a live interview, no reason needed. The scheduling link opens here and also arrives by email.',
+  'pmi.onboarding.liveChooseGateRefused': 'The live interview cannot be scheduled yet: the review of your application is not finished. Please try again in a few days or write to nucleoia@pmigo.org.br.',
+  'pmi.onboarding.liveChooseAlreadySubmitted': 'Your video answers have already been sent, so switching to the live interview is no longer available.',
   'pmi.onboarding.liveChosenTitle': 'You chose the live interview',
   'pmi.onboarding.liveChosenBody': 'The scheduling link was sent by email.',
   'pmi.onboarding.videoUploadHint': 'Accepted formats: MP4, MOV, WebM. Max size: 500MB. Videos are saved to a private Google Drive of the Núcleo team. Automatic virus scan.',

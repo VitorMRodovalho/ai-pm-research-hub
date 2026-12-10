@@ -7776,6 +7776,8 @@ const ptBR: Record<string, string> = {
   'pmi.onboarding.videoSubmitDuePassed': 'O prazo para enviar as respostas terminou. Fale com a equipe de seleção pelo e-mail nucleoia@pmigo.org.br.',
   'pmi.onboarding.videoSubmitFailed': 'Não foi possível enviar agora. Confira se os 5 vídeos aparecem como enviados e tente de novo.',
   'pmi.onboarding.videoChooseLiveConfirmBody': 'Você troca as respostas em vídeo pela entrevista ao vivo, sem precisar justificar. O link para marcar o horário abre aqui e também chega por e-mail.',
+  'pmi.onboarding.liveChooseGateRefused': 'A entrevista ao vivo ainda não pode ser marcada: a avaliação da sua candidatura não terminou. Tente de novo em alguns dias ou escreva para nucleoia@pmigo.org.br.',
+  'pmi.onboarding.liveChooseAlreadySubmitted': 'Suas respostas em vídeo já foram enviadas, então a troca para a entrevista ao vivo não está mais disponível.',
   'pmi.onboarding.liveChosenTitle': 'Você escolheu a entrevista ao vivo',
   'pmi.onboarding.liveChosenBody': 'O link para marcar o horário foi enviado por e-mail.',
   'pmi.onboarding.videoUploadHint': 'Formatos aceitos: MP4, MOV, WebM. Tamanho máximo: 500MB. Os vídeos são salvos em Google Drive privado da equipe Núcleo. Verificação anti-vírus automática.',
