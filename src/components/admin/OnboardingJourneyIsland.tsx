@@ -19,7 +19,6 @@ interface StepRow {
   step_key: string;
   status: string;
   completed_at: string | null;
-  sla_deadline: string | null;
   source: Source;
   evidence: Evidence | null;
   gp: GpMark | null;

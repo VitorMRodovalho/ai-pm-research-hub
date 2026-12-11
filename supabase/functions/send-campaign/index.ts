@@ -14,6 +14,16 @@ const cors = {
 const json = (d: Record<string, unknown>, s = 200) =>
   new Response(JSON.stringify(d), { status: s, headers: { ...cors, 'Content-Type': 'application/json' } })
 
+// #3260/#2755: a conta da Resend tem 10 chamadas por segundo, divididas entre os projetos; o hub fica em 4. As
+// chamadas saem uma de cada vez, com este intervalo, e um envio por vez (campaign_send_claim).
+const RESEND_GAP_MS = 250
+// Orçamento por chamada do EF. A trava do banco (campaign_send_lease, 10 min) é maior, com folga, que isto e que o
+// teto de execução da Edge Function; o que não coube fica 'throttled' e o cron retoma.
+const RUN_BUDGET_MS = 120_000
+// #3259: um marcador {{nome}} que sobrou no e-mail final é variável que não chegou; o e-mail não sai assim.
+const UNRESOLVED_PLACEHOLDER = /\{\{\s*[A-Za-z_][A-Za-z0-9_]*\s*\}\}/
+type SendResult = { body: Record<string, unknown>; status: number }
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
 
@@ -57,8 +67,16 @@ Deno.serve(async (req) => {
 
     // Parse payload
     const body = await req.json()
-    const sendId: string = body.send_id
-    if (!sendId) return json({ error: 'Missing send_id' }, 400)
+    // #2755 decisão (a): o cron manda a fila numa chamada só (send_ids, em ordem); quem chama com um envio manda
+    // send_id. O cron manda os dois, para o EF anterior seguir funcionando com o primeiro da lista.
+    const listMode = Array.isArray(body.send_ids) && body.send_ids.length > 0
+    const ids: string[] = listMode ? body.send_ids.map(String) : (body.send_id ? [String(body.send_id)] : [])
+    if (ids.length === 0) return json({ error: 'Missing send_id' }, 400)
+    const deadline = Date.now() + RUN_BUDGET_MS
+
+    // Um envio. O `json` daqui devolve o resultado em vez da Response, para o laço da lista decidir se segue.
+    const processSend = async (sendId: string): Promise<SendResult> => {
+    const json = (d: Record<string, unknown>, s = 200): SendResult => ({ body: d, status: s })
 
     // Load send record
     const { data: send, error: sendErr } = await sb.from('campaign_sends')
@@ -128,8 +146,14 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Mark as sending
-    await sb.from('campaign_sends').update({ status: 'sending' }).eq('id', sendId)
+    // #3260: trava única de envio. Só um envio fica em 'sending' por vez no hub; com outro em curso, este fica como
+    // está (pending_delivery ou throttled) e o cron o retoma. Fecha também a corrida entre o cron e uma chamada manual.
+    const { data: claim, error: claimErr } = await sb.rpc('campaign_send_claim', { p_send_id: sendId })
+    if (claimErr) return json({ error: 'claim_unreadable', detail: claimErr.message, send_id: sendId }, 503)
+    if (claim === 'busy') return json({ deferred: 'busy', send_id: sendId, message: 'outro envio em curso; o cron retoma' }, 202)
+    if (claim === 'in_progress') return json({ error: 'in_progress', send_id: sendId }, 409)
+    if (claim === 'already_sent') return json({ error: 'Already sent' }, 400)
+    if (claim !== 'claimed') return json({ error: `claim_${String(claim)}`, send_id: sendId }, 404)
 
     // Load recipients
     const { data: recipients, error: recipErr } = await sb.from('campaign_recipients')
@@ -216,10 +240,14 @@ Deno.serve(async (req) => {
     const platformUrl = `${COMMS_ORIGIN}`
     let delivered = 0
     const errors: string[] = []
+    // #3260: o lote para no primeiro 429 da Resend ou quando o orçamento da chamada acaba; o envio fica 'throttled'
+    // com os destinatários que faltam, e o cron retoma.
+    let stoppedEarly: 'rate_limited' | 'out_of_time' | null = null
 
     for (const r of recipients) {
       if (r.unsubscribed || r.delivered) continue
       if (suppressedIds.has(r.id)) continue
+      if (Date.now() >= deadline) { stoppedEarly = 'out_of_time'; break }
 
       if (r.member_id) {
         if (r.deferred_until) {
@@ -368,6 +396,12 @@ Deno.serve(async (req) => {
         text = text.split(needle).join(replacement)
       }
 
+      // #3259 rede: marcador que sobrou não é entregue como se fosse o texto; o destinatário fica com erro.
+      if (UNRESOLVED_PLACEHOLDER.test(subject) || UNRESOLVED_PLACEHOLDER.test(html)) {
+        errors.push(`${toEmail}: unresolved_placeholder`)
+        continue
+      }
+
       // Send via Resend
       try {
         const payload = {
@@ -413,6 +447,10 @@ Deno.serve(async (req) => {
               .is('guest_notified_at', null)
             if (notifErr) console.error('[campaign] guest_notified_at:', notifErr.message)
           }
+        } else if (res.status === 429) {
+          errors.push(`${toEmail}: ${rt}`)
+          stoppedEarly = 'rate_limited'
+          break
         } else {
           errors.push(`${toEmail}: ${rt}`)
         }
@@ -421,8 +459,8 @@ Deno.serve(async (req) => {
         errors.push(`${toEmail}: ${msg}`)
       }
 
-      // Small delay between sends to avoid rate limits
-      await new Promise(resolve => setTimeout(resolve, 100))
+      // #3260: no máximo 4 chamadas por segundo à Resend
+      await new Promise(resolve => setTimeout(resolve, RESEND_GAP_MS))
     }
 
     let deferred = 0
@@ -436,9 +474,10 @@ Deno.serve(async (req) => {
     // Update send status. Com destinatario adiado ou esperando, o envio fica 'throttled' e o cron o retoma.
     const pendingLater = waiting + toDefer.length
     const alreadyDelivered = recipients.some((r) => r.delivered)
-    const finalStatus = pendingLater > 0 ? 'throttled' : (delivered > 0 || alreadyDelivered) ? 'sent' : 'failed'
+    const finalStatus = (pendingLater > 0 || stoppedEarly) ? 'throttled' : (delivered > 0 || alreadyDelivered) ? 'sent' : 'failed'
     const notes = [
       ...errors,
+      ...(stoppedEarly ? [`lote interrompido (${stoppedEarly}); o cron retoma os que faltam`] : []),
       ...(pendingLater > 0 ? [`${pendingLater} adiado(s) pelo limite de 1 e-mail por pessoa por dia`] : []),
       ...(suppressedIds.size > 0 ? [`${suppressedIds.size} suprimido(s): reclamacao, bounce permanente ou descadastro`] : []),
     ]
@@ -448,8 +487,24 @@ Deno.serve(async (req) => {
       error_log: notes.length > 0 ? notes.join('\n') : (sandbox ? 'sandbox: sent to account owner only' : null),
     }).eq('id', sendId)
 
-    console.log('[campaign] done:', { delivered, deferred, waiting, errors: errors.length, total: recipients.length, status: finalStatus, sandbox })
-    return json({ delivered, deferred, waiting, suppressed: suppressedIds.size, release_at: releaseAt, errors: errors.length, total: recipients.length, status: finalStatus, sandbox })
+    console.log('[campaign] done:', { delivered, deferred, waiting, errors: errors.length, total: recipients.length, status: finalStatus, stopped: stoppedEarly, sandbox })
+    return json({ delivered, deferred, waiting, suppressed: suppressedIds.size, release_at: releaseAt, errors: errors.length, total: recipients.length, status: finalStatus, stopped: stoppedEarly, sandbox })
+    }
+
+    if (!listMode) {
+      const one = await processSend(ids[0])
+      return json(one.body, one.status)
+    }
+    // Lista: um envio de cada vez. Para no 'busy' (outro envio em curso), no 429 e no fim do orçamento; o resto fica
+    // na fila para a próxima execução do cron.
+    const results: Record<string, unknown>[] = []
+    for (const id of ids) {
+      if (Date.now() >= deadline) break
+      const one = await processSend(id)
+      results.push({ send_id: id, http: one.status, ...one.body })
+      if (one.status === 202 || one.body.stopped) break
+    }
+    return json({ requested: ids.length, processed: results.length, results })
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e)
     console.error('[campaign] FATAL:', msg)

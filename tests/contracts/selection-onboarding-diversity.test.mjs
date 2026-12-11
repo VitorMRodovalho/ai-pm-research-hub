@@ -2,8 +2,8 @@
  * W124 Phase 4 Contract Test: Onboarding + Diversity
  * Static analysis of migration SQL to verify:
  * - RPCs exist with correct signatures and SECURITY DEFINER
- * - get_onboarding_status returns checklist with SLA + completion %
- * - update_onboarding_step marks steps + notifies on completion
+ * - get_onboarding_status was retired in jornadas slice E2 (09/12): the test below asserts it stays dropped
+ * - update_onboarding_step: retired (jornadas fatia A), guarded in jornadas-fatia-a-retirados.test.mjs
  * - get_onboarding_dashboard aggregates per-step + per-chapter
  * - get_diversity_dashboard returns 5 dimensions
  * - detect_onboarding_overdue SLA enforcement
@@ -41,11 +41,8 @@ function findFunctionBody(funcName) {
 // ─── RPC existence + SECURITY DEFINER ───
 
 const PHASE4_RPCS = [
-  'get_onboarding_status',
-  'update_onboarding_step',
   'get_onboarding_dashboard',
   'get_diversity_dashboard',
-  'detect_onboarding_overdue',
   'get_selection_pipeline_metrics',
 ];
 
@@ -66,75 +63,19 @@ for (const rpcName of PHASE4_RPCS) {
   });
 }
 
-// ─── get_onboarding_status ───
+// ─── get_onboarding_status (retired) ───
 
-test('get_onboarding_status checks auth via auth.uid()', () => {
-  const body = findFunctionBody('get_onboarding_status');
-  assert.ok(/auth\.uid\(\)/i.test(body), 'Must use auth.uid()');
-});
-
-test('get_onboarding_status returns step details with SLA', () => {
-  const body = findFunctionBody('get_onboarding_status');
-  assert.ok(/step_key/i.test(body), 'Must return step_key');
-  assert.ok(/sla_deadline/i.test(body), 'Must return sla_deadline');
-  assert.ok(/is_overdue/i.test(body), 'Must compute is_overdue');
-  assert.ok(/evidence_url/i.test(body), 'Must return evidence_url');
-});
-
-test('get_onboarding_status computes progress percentage', () => {
-  const body = findFunctionBody('get_onboarding_status');
-  assert.ok(/progress_pct/i.test(body), 'Must return progress_pct');
-  assert.ok(/completed_steps/i.test(body), 'Must return completed_steps');
-  assert.ok(/total_steps/i.test(body), 'Must return total_steps');
-});
-
-test('get_onboarding_status checks committee lead or superadmin', () => {
-  const body = findFunctionBody('get_onboarding_status');
-  assert.ok(/selection_committee/i.test(body), 'Must check selection_committee');
-  assert.ok(/is_superadmin/i.test(body), 'Must check is_superadmin');
-});
-
-test('get_onboarding_status allows own member to view', () => {
-  const body = findFunctionBody('get_onboarding_status');
-  assert.ok(/member_id\s*=\s*v_caller\.id/i.test(body), 'Must check if caller is the member');
-});
-
-// ─── update_onboarding_step ───
-
-test('update_onboarding_step validates status values', () => {
-  const body = findFunctionBody('update_onboarding_step');
-  assert.ok(/'completed'/i.test(body), 'Must accept completed');
-  assert.ok(/'skipped'/i.test(body), 'Must accept skipped');
-  assert.ok(/'in_progress'/i.test(body), 'Must accept in_progress');
-});
-
-test('update_onboarding_step stores evidence_url', () => {
-  const body = findFunctionBody('update_onboarding_step');
-  assert.ok(/evidence_url/i.test(body), 'Must handle evidence_url');
-  assert.ok(/p_evidence_url/i.test(body), 'Must accept p_evidence_url parameter');
-});
-
-test('update_onboarding_step activates member when all steps done', () => {
-  const body = findFunctionBody('update_onboarding_step');
-  assert.ok(/UPDATE\s+(?:public\.)?members[\s\S]*?is_active\s*=\s*true/i.test(body),
-    'Must set is_active = true when all steps done');
-  assert.ok(/current_cycle_active\s*=\s*true/i.test(body),
-    'Must set current_cycle_active = true');
-});
-
-test('update_onboarding_step notifies tribe leader on completion', () => {
-  const body = findFunctionBody('update_onboarding_step');
-  assert.ok(/create_notification[\s\S]*?selection_onboarding_complete/i.test(body),
-    'Must send selection_onboarding_complete notification');
-  assert.ok(/tribe_leader/i.test(body), 'Must find tribe leader for notification');
-});
-
-test('update_onboarding_step checks authorization (V4)', () => {
-  const body = findFunctionBody('update_onboarding_step');
-  assert.ok(/v_caller\.id\s*!=\s*v_member_id/i.test(body),
-    'Must verify caller is the member or has lead role');
-  assert.ok(/can_by_member\([^,]+,\s*'manage_platform'/i.test(body),
-    'Must use V4 can_by_member(manage_platform) authority gate (subsumes V3 is_superadmin)');
+// Jornadas slice E2 (09/12): retired by the GP's decision. Its gate was V3 (ADR-0011 rejects re-capturing it), it had
+// 1 MCP call since 02/09, and the same data lives in get_application_onboarding_pct and the dashboard, both on the
+// single "done" ruler. findFunctionBody() reads the whole history, so a presence test would stay green after the DROP;
+// this asserts the LAST event for the function is the DROP.
+test('get_onboarding_status stays retired (the last event is DROP)', () => {
+  let last = null;
+  for (const m of migrations) {
+    const re = /(CREATE\s+OR\s+REPLACE\s+FUNCTION|DROP\s+FUNCTION(?:\s+IF\s+EXISTS)?)\s+(?:public\.)?get_onboarding_status\s*\(/gi;
+    for (const x of m.content.matchAll(re)) last = /^DROP/i.test(x[1]) ? 'drop' : 'create';
+  }
+  assert.equal(last, 'drop', 'get_onboarding_status was re-created after its retirement');
 });
 
 // ─── get_onboarding_dashboard ───
@@ -176,7 +117,9 @@ test('get_onboarding_dashboard lists members with completion progress', () => {
 test('get_onboarding_dashboard joins onboarding_progress + onboarding_steps', () => {
   const body = findFunctionBody('get_onboarding_dashboard');
   assert.ok(/onboarding_progress/i.test(body), 'Must query onboarding_progress');
-  assert.ok(/onboarding_steps/i.test(body), 'Must query onboarding_steps');
+  // Jornadas fatia E (09/12): the catalog is read through the single "done" ruler, _onboarding_member_steps,
+  // which joins onboarding_steps itself (asserted in the slice E guard, E1).
+  assert.ok(/onboarding_steps|_onboarding_member_steps\(/i.test(body), 'Must query onboarding_steps or the ruler built on it');
 });
 
 test('get_onboarding_dashboard filters active current-cycle members', () => {
@@ -231,37 +174,24 @@ test('get_diversity_dashboard includes historical snapshots', () => {
   assert.ok(/snapshot_type/i.test(body), 'Must include snapshot_type');
 });
 
-// ─── detect_onboarding_overdue ───
+// ─── detect_onboarding_overdue (retired) ───
 
-test('detect_onboarding_overdue marks pending steps as overdue', () => {
-  const body = findFunctionBody('detect_onboarding_overdue');
-  assert.ok(/UPDATE\s+(?:public\.)?onboarding_progress[\s\S]*?'overdue'/i.test(body),
-    'Must UPDATE status to overdue');
-  assert.ok(/sla_deadline\s*<\s*now\(\)/i.test(body),
-    'Must check sla_deadline < now()');
-});
-
-test('detect_onboarding_overdue sends notification to member', () => {
-  const body = findFunctionBody('detect_onboarding_overdue');
-  assert.ok(/create_notification[\s\S]*?selection_onboarding_overdue/i.test(body),
-    'Must send selection_onboarding_overdue notification');
-});
-
-test('detect_onboarding_overdue is admin-only', () => {
-  const body = findFunctionBody('detect_onboarding_overdue');
-  // V3 legacy was 'is_superadmin'/'manager'; updated p63 ext Pacote N to V4
-  // can_by_member('manage_platform'). Accept either pattern.
-  assert.ok(
-    (/is_superadmin/i.test(body) && /manager/i.test(body))
-      || /can_by_member\s*\([^)]*manage_platform/i.test(body),
-    'Must check admin role (V3 is_superadmin+manager OR V4 can_by_member manage_platform)'
-  );
-});
-
-test('detect_onboarding_overdue returns counts', () => {
-  const body = findFunctionBody('detect_onboarding_overdue');
-  assert.ok(/steps_marked_overdue/i.test(body), 'Must return steps_marked_overdue');
-  assert.ok(/notifications_sent/i.test(body), 'Must return notifications_sent');
+// Jornadas slice F3 (09/12): the per-step overdue detector left with the per-step deadline. The deadline is now per
+// STAGE of the person (sla_policies, GP decision D5) and the journey queue reads it. Same reason as above: the history
+// keeps the old CREATE, so this asserts the LAST event is the DROP, and that the cron that called it is unscheduled.
+test('detect_onboarding_overdue stays retired (the last event is DROP) and its cron is unscheduled', () => {
+  let last = null;
+  for (const m of migrations) {
+    const re = /(CREATE\s+OR\s+REPLACE\s+FUNCTION|DROP\s+FUNCTION(?:\s+IF\s+EXISTS)?)\s+(?:public\.)?detect_onboarding_overdue\s*\(/gi;
+    for (const x of m.content.matchAll(re)) last = /^DROP/i.test(x[1]) ? 'drop' : 'create';
+  }
+  assert.equal(last, 'drop', 'detect_onboarding_overdue was re-created after its retirement');
+  let cron = null;
+  for (const m of migrations) {
+    const re = /cron\.(schedule|unschedule)\(\s*'detect-onboarding-overdue-daily'/g;
+    for (const x of m.content.matchAll(re)) cron = x[1];
+  }
+  assert.equal(cron, 'unschedule', 'detect-onboarding-overdue-daily was scheduled again after its retirement');
 });
 
 // ─── get_selection_pipeline_metrics ───
@@ -322,11 +252,16 @@ for (const notifType of PHASE4_NOTIFICATION_TYPES) {
 
 // ─── Onboarding schema contract ───
 
-test('onboarding_progress table has sla_deadline column', () => {
-  assert.ok(
-    /sla_deadline\s+timestamptz/i.test(allSQL),
-    'onboarding_progress must have sla_deadline timestamptz column'
-  );
+// Jornadas slice F3 (09/12): the per-step deadline column was dropped (the deadline is per stage, in sla_policies).
+test('onboarding_progress.sla_deadline stays dropped (the last event is DROP COLUMN)', () => {
+  let last = null;
+  for (const m of migrations) {
+    const re = /(ADD\s+COLUMN(?:\s+IF\s+NOT\s+EXISTS)?\s+sla_deadline\b|DROP\s+COLUMN(?:\s+IF\s+EXISTS)?\s+sla_deadline\b|\bsla_deadline\s+timestamptz)/gi;
+    const onOp = /onboarding_progress/i.test(m.content);
+    if (!onOp) continue;
+    for (const x of m.content.matchAll(re)) last = /^DROP/i.test(x[1]) ? 'drop' : 'add';
+  }
+  assert.equal(last, 'drop', 'onboarding_progress.sla_deadline came back after its retirement');
 });
 
 test('onboarding_progress table has evidence_url column', () => {

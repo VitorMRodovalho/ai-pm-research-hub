@@ -39,6 +39,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
+import { latestFunctionCapture } from '../helpers/guard-pin-staleness.mjs';
 
 const ler = f => readFileSync(resolve(process.cwd(), 'supabase/migrations', f), 'utf8');
 const MIG_A = ler('20260816143638_1809_literais_de_estado_alinhados_ao_dominio.sql');
@@ -55,6 +56,15 @@ const soSql = m => m
 
 const SQL_A = soSql(MIG_A);
 const SQL_B = soSql(MIG_B);
+
+const ROOT = process.cwd();
+/**
+ * Captura CORRENTE do auditor (a mais recente). Disparo, 09/12/2026: a jornadas fatia F1 tirou do corpo de
+ * get_application_onboarding_pct a citacao a onboarding_progress, e o h.status do LATERAL _onboarding_member_steps(...)
+ * passou a ser lido como selection_applications.status. Funcao que devolve conjunto e FONTE da coluna, como uma tabela:
+ * entra em refs, e o corpo que cita as duas sai para ambiguo (conservador, como o resto do ratchet).
+ */
+const AUD = soSql(latestFunctionCapture(ROOT, '_audit_shared_state_literal_domain').block);
 
 const conta = (sql, s) => (sql.split(s).length - 1);
 
@@ -135,25 +145,40 @@ test('#1809 mig: a RPC de retencao morta foi aposentada', () => {
   assert.match(SQL_B, /DROP FUNCTION IF EXISTS public\.admin_run_retention_cleanup\(\);/);
 });
 
-test('#1809 mig: o ratchet resolve alias por CONSULTA e fecha as duas armadilhas', () => {
+test('#1809 auditor corrente: o ratchet resolve alias por CONSULTA e fecha as duas armadilhas', () => {
+  // a entrega historica (#1809) definiu o auditor; as armadilhas valem para a captura VIGENTE
   assert.match(SQL_B, /CREATE OR REPLACE FUNCTION public\._audit_shared_state_literal_domain\(\)/);
   // a metade oposta a do #1805: nome com MAIS de um dono
-  assert.match(SQL_B, /GROUP BY a\.attname\s*\n\s*HAVING count\(\*\) > 1/);
+  assert.match(AUD, /GROUP BY a\.attname\s*\n\s*HAVING count\(\*\) > 1/);
   // (a) a tabela do gatilho entra por pg_trigger — NEW./OLD. nao a citam no texto
-  assert.match(SQL_B, /JOIN pg_trigger t ON t\.tgfoid = f\.oid/);
+  assert.match(AUD, /JOIN pg_trigger t ON t\.tgfoid = f\.oid/);
   // (b) schema nao-public entra, para virar AMBIGUIDADE em vez de resolucao errada
-  assert.match(SQL_B, /WHERE n\.nspname NOT IN \('pg_catalog', 'information_schema'\)/);
+  assert.match(AUD, /WHERE n\.nspname NOT IN \('pg_catalog', 'information_schema'\)/);
   // resolucao = exatamente um dono referenciado
-  assert.match(SQL_B, /HAVING count\(DISTINCT reloid\) = 1/);
+  assert.match(AUD, /HAVING count\(DISTINCT reloid\) = 1/);
   // \y (fronteira de palavra), nunca \b, que no ARE do Postgres e BACKSPACE (licao do #1801)
-  assert.doesNotMatch(SQL_B, /regexp_matches\([^)]*\\b/, 'no ARE do Postgres \\b e BACKSPACE');
+  assert.doesNotMatch(AUD, /regexp_matches\([^)]*\\b/, 'no ARE do Postgres \\b e BACKSPACE');
   // quantificador limitado: o Postgres recusa contagem acima de 255
-  assert.match(SQL_B, /\{0,250\}/);
+  assert.match(AUD, /\{0,250\}/);
 });
 
 test('#1809 mig: a auditoria nasce fechada (CREATE FUNCTION concede a PUBLIC)', () => {
   assert.match(SQL_B, /REVOKE ALL ON FUNCTION public\._audit_shared_state_literal_domain\(\) FROM PUBLIC, anon, authenticated/i);
   assert.match(SQL_B, /GRANT EXECUTE ON FUNCTION public\._audit_shared_state_literal_domain\(\) TO service_role/i);
+});
+
+test('#1809 auditor corrente: funcao que devolve conjunto e chamada no corpo conta como fonte da coluna', () => {
+  // as colunas de saida: RETURNS TABLE / OUT (proargmodes t,o) e SETOF de tipo composto (typrelid)
+  assert.match(AUD, /srf AS MATERIALIZED \(\s*SELECT p\.oid, p\.proname::text AS nm, a\.n::text AS col[\s\S]{0,200}unnest\(p\.proargnames, p\.proargmodes\) AS a\(n, m\)\s*WHERE n\.nspname = 'public' AND p\.proretset AND a\.m IN \('t', 'o'\)/);
+  assert.match(AUD, /JOIN pg_type t ON t\.oid = p\.prorettype AND t\.typrelid <> 0[\s\S]{0,200}WHERE n\.nspname = 'public' AND p\.proretset\s*\),/);
+  // e o elo que importa: dentro de refs, a funcao CHAMADA (nome seguido de parentese) soma uma fonte
+  const refs = AUD.match(/refs AS MATERIALIZED \(([\s\S]*?)\n  \),/);
+  assert.ok(refs, 'bloco refs');
+  assert.match(refs[1], /UNION\s+SELECT c\.oid, c\.col, s\.oid FROM cand c JOIN srf s ON s\.col = c\.col AND c\.src ~ \('\\y' \|\| s\.nm \|\| '\\s\*\\\('\)/);
+  // o ratchet continua o mesmo: so resolve quando ha UMA fonte, e o gatilho entra por pg_trigger
+  assert.match(AUD, /FROM refs GROUP BY oid, col HAVING count\(DISTINCT reloid\) = 1/);
+  assert.match(AUD, /JOIN pg_trigger t ON t\.tgfoid = f\.oid/);
+  assert.match(AUD, /AND EXISTS \(SELECT 1 FROM dom d WHERE d\.reloid = pr\.reloid AND d\.col = pr\.col\)/);
 });
 
 // ─── portao de DB ────────────────────────────────────────────────────────────────────────────────

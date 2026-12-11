@@ -34,10 +34,17 @@ function captura(nome) {
   assert.ok(cap, `${nome}: nenhuma migration cria esta função`);
   return { file: cap.file, corpo: maskLineComments(cap.block).replace(/\s+/g, ' ') };
 }
+// #3250 item 5 (#3261): o cron foi recriado numa migration posterior; a coluna, os grants e a agenda continuam na de
+// origem (CREATE OR REPLACE mantém o ACL), e é nela que estas asserções de arquivo olham.
+const ORIGEM = (() => {
+  const f = readdirSync(MIGRATIONS).filter((n) => /^\d{14}_aviso_ao_lider_da_vaga\.sql$/.test(n));
+  assert.equal(f.length, 1, 'a migration de origem do aviso existe uma vez');
+  return f[0];
+})();
 const sqlDe = (file) => maskLineComments(readFileSync(join(MIGRATIONS, file), 'utf8')).replace(/\s+/g, ' ');
 
 test('#2393d S: a coluna nasce carimbando o estoque e perde o default na mesma migration', () => {
-  const { file } = captura(CRON);
+  const file = ORIGEM;
   const sql = sqlDe(file);
   const add = sql.search(/ALTER TABLE public\.selection_applications ADD COLUMN IF NOT EXISTS opening_alert_processed_at timestamptz DEFAULT now\(\);/);
   const drop = sql.search(/ALTER TABLE public\.selection_applications ALTER COLUMN opening_alert_processed_at DROP DEFAULT;/);
@@ -67,8 +74,9 @@ test('#2393d S: os destinatários saem do portão da leitura por vaga, menos o c
   assert.match(corpo,
     /SELECT m\.id FROM public\.members m WHERE m\.is_active = true AND public\.can_by_member\(m\.id, 'view_opening_applications', 'initiative', v_grupo\.initiative_id\) AND NOT public\.selection_coi_recused\(m\.id, v_grupo\.cycle_id\) LOOP PERFORM public\.create_notification\(/,
     'os destinatários não são os do portão da leitura por vaga');
-  assert.match(corpo, /PERFORM public\.create_notification\( v_dest\.id, 'selection_opening_new_applications', v_titulo, v_corpo, '\/minhas-vagas\?vaga=' \|\| v_grupo\.opportunity_id, 'vep_opportunity', v_grupo\.vaga_id \);/,
-    'o aviso não é o do tipo novo com o link para Minhas vagas');
+  // #3250 item 5: o link vem de v_link (piloto → Minhas avaliações; demais → Minhas vagas), afirmado no guard da #3261.
+  assert.match(corpo, /PERFORM public\.create_notification\( v_dest\.id, 'selection_opening_new_applications', v_titulo, v_corpo, v_link, 'vep_opportunity', v_grupo\.vaga_id \);/,
+    'o aviso não é o do tipo novo com o link decidido pela trilha da vaga');
   assert.equal((corpo.match(/create_notification\(/g) || []).length, 1, 'há outro aviso no cron');
 });
 
@@ -101,7 +109,8 @@ function semGrantDepois(file, funcao, papeis) {
 }
 
 test('#2393d S: o cron é só do service_role, SECURITY DEFINER com search_path vazio, e está agendado', () => {
-  const { file, corpo } = captura(CRON);
+  const { corpo } = captura(CRON);
+  const file = ORIGEM;
   assert.match(corpo, /RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS/, 'o cron perdeu SECURITY DEFINER ou o search_path vazio');
   const sql = sqlDe(file);
   assert.match(sql, /REVOKE ALL ON FUNCTION public\._selection_opening_new_applications_cron\(\) FROM PUBLIC, anon, authenticated;/, 'o cron não é revogado de PUBLIC, anon e authenticated');

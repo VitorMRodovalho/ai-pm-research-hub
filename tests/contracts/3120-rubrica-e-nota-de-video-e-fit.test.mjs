@@ -96,7 +96,8 @@ test('D. save_selection_rubric', () => {
   assert.match(SQL, /REVOKE ALL ON FUNCTION public\.save_selection_rubric\(text, text, jsonb\) FROM PUBLIC, anon;/);
 });
 
-const TRAVA = /IF p_evaluation_type IN \('video', 'fit'\) THEN (?:v_rubrica := public\._rubrica_vigente_id\(p_application_id, p_evaluation_type\); IF v_rubrica IS NULL|IF public\._rubrica_vigente_id\(p_application_id, p_evaluation_type\) IS NULL) THEN RAISE EXCEPTION 'A vaga desta candidatura ainda não tem rubrica de %'[^;]*; END IF; IF p_evaluation_type = 'fit' AND NOT public\._fit_aberto\(p_application_id\) THEN RAISE EXCEPTION/;
+const TRAVA = /IF p_evaluation_type IN \('video', 'fit'\) THEN (?:v_rubrica := public\._rubrica_vigente_id\(p_application_id, p_evaluation_type\); IF v_rubrica IS NULL|IF public\._rubrica_vigente_id\(p_application_id, p_evaluation_type\) IS NULL) THEN RAISE EXCEPTION 'A vaga desta candidatura ainda não tem rubrica de %'[^;]*; END IF; IF p_evaluation_type = 'fit' AND NOT public\._fit_aberto\(p_application_id\) THEN (?:IF public\._fit_abre_pela_objetiva\(p_application_id\) THEN RAISE EXCEPTION '[^']*' USING ERRCODE = 'check_violation'; END IF; )?RAISE EXCEPTION/;
+// #3261: a mensagem do fit fechado ganhou o ramo da vaga sem vídeo; o guard da mensagem é o 3261-piloto-mensagem-prazo-e-contadores.
 
 test('E. formulário: trava antes do registro de acesso; vídeo e fit leem a rubrica', () => {
   const c = cap('get_evaluation_form');

@@ -1696,7 +1696,7 @@ const SEL_I18N = {
   /* #2393 A1 — candidatura de vaga piloto da linha (ADR-0134). Ela não passa pelo fluxo geral: a ficha mostra
      o estado do piloto no lugar da decisão, da avaliação e da entrevista, e as RPCs recusam do mesmo jeito
      (admin_update_application, schedule_interview e o token de agendamento). A trilha vem do painel. */
-  const PILOT_STATUS_OPTIONS = ['withdrawn', 'cancelled'];
+  const PILOT_STATUS_OPTIONS = ['withdrawn', 'cancelled', 'rejected'];  // #3293: recusa com motivo
   function isPilotRow(r: any): boolean {
     return r?.evaluation_track === 'line_pilot';
   }
@@ -4357,7 +4357,8 @@ const SEL_I18N = {
           // Snapshot AI signal at validation time (from current app data)
           const aiScore = purpose === 'sonnet_triage' ? (app.ai_triage_score ?? null) : null;
           const aiVerdict = purpose === 'gemini_qualitative' ? (app.ai_analysis?.raises_the_bar?.verdict ?? null) : null;
-          const aiModel = purpose === 'sonnet_triage' ? (app.ai_triage_model ?? 'claude-sonnet-4-6') : 'gemini-2.5-flash';
+          // A análise qualitativa grava em ai_analysis.model o modelo que respondeu; o literal é só para análise antiga sem o campo.
+          const aiModel = purpose === 'sonnet_triage' ? (app.ai_triage_model ?? 'claude-sonnet-4-6') : (app.ai_analysis?.model ?? 'gemini-2.5-flash');
 
           btn.disabled = true;
           try {
@@ -5389,15 +5390,19 @@ const SEL_I18N = {
         const nowMs = Date.now();
         // p152 W4: full history timeline (was: interviews[0] only — causou PM marcar future
         // row pensando ser de hoje). Sort by scheduled_at DESC: futuras + recentes em cima.
+        // Vídeo no lugar da entrevista (fatia 3): a linha de vídeo não tem hora marcada; ordena pela entrega.
         const byDate = [...rows].sort((a: any, b: any) => {
-          const da = a.scheduled_at ? new Date(a.scheduled_at).getTime() : 0;
-          const db = b.scheduled_at ? new Date(b.scheduled_at).getTime() : 0;
+          const da = (a.scheduled_at || a.created_at) ? new Date(a.scheduled_at || a.created_at).getTime() : 0;
+          const db = (b.scheduled_at || b.created_at) ? new Date(b.scheduled_at || b.created_at).getTime() : 0;
           return db - da;
         });
         let h = '<details open class="bg-[var(--surface-base)] rounded-xl mb-3 border border-[var(--border-subtle)]"><summary class="px-3 py-2 text-[12px] font-bold text-navy cursor-pointer select-none"><span aria-hidden="true">📋</span> Histórico de entrevistas</summary><div class="px-3 pb-3 space-y-2">';
         for (const intv of byDate) {
           const label = STATUS_LABELS[`interview_${intv.status}`] || intv.status;
-          const dt = intv.scheduled_at
+          const isVideo = intv.format === 'video';
+          const dt = isVideo
+            ? 'Vídeo entregue em ' + (intv.created_at ? new Date(intv.created_at).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' }) + ' SP' : '—')
+            : intv.scheduled_at
             ? new Date(intv.scheduled_at).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' }) + ' SP'
             : '—';
           const isActive = activeInterviewId !== null && intv.id === activeInterviewId;
@@ -5409,7 +5414,8 @@ const SEL_I18N = {
             const today = new Date();
             return d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth() && d.getDate() === today.getDate();
           })();
-          const tag = isTodayLocal ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-100 text-purple-700">HOJE</span>'
+          const tag = isVideo ? '<span data-testid="interview-video-tag" class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700">VÍDEO · aba Vídeos</span>'
+            : isTodayLocal ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-purple-100 text-purple-700">HOJE</span>'
             : isFuture ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">FUTURO</span>'
             : '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">PASSADO</span>';
           const actions = intv.status === 'scheduled'
@@ -5523,6 +5529,20 @@ const SEL_I18N = {
         } else if (cutoffEligibleStatus) {
           html += `<div class="bg-blue-50 border border-blue-200 rounded-xl p-4 mt-4">
             <button id="cutoff-invite-btn" data-app-id="${esc(row.id)}" data-app-name="${esc(row.applicant_name || '')}" class="px-4 py-2 bg-blue-700 text-white rounded-xl text-sm font-bold cursor-pointer border-0 hover:opacity-90">${T.modal.cutoffInviteBtn}</button>
+          </div>`;
+          // Vídeo no lugar da entrevista (fatia 2/3, D1): exceção ao formato da vaga, só antes do convite. O convite
+          // acima já segue o formato que estiver valendo.
+          html += `<div class="bg-[var(--surface-base)] border border-[var(--border-subtle)] rounded-xl p-3 mt-2" data-sel-requires="manage_member" data-testid="interview-format-control">
+            <p class="text-[12px] font-semibold text-navy mb-2">Formato da entrevista desta candidatura</p>
+            <div class="flex items-center gap-2 flex-wrap">
+              <select id="interview-format-select" class="px-2 py-1 rounded-lg border border-[var(--border-subtle)] text-[12px]">
+                <option value="">Seguir a vaga</option>
+                <option value="video">Vídeo</option>
+                <option value="live">Ao vivo</option>
+              </select>
+              <input id="interview-format-reason" type="text" placeholder="Motivo (obrigatório)" class="flex-1 min-w-[160px] px-2 py-1 rounded-lg border border-[var(--border-subtle)] text-[12px]" />
+              <button id="interview-format-btn" class="px-3 py-1.5 bg-navy text-white rounded-lg text-[12px] font-bold cursor-pointer border-0 hover:opacity-90">Aplicar</button>
+            </div>
           </div>`;
         }
         if (canStartLive) {
@@ -5643,6 +5663,27 @@ const SEL_I18N = {
         // Optimistic local stamp so the re-render shows the badge immediately; dashboard reload syncs the
         // table column on next return-to-list. Idempotency: RPC short-circuits with already_sent envelope
         // if a second click races; we still optimistically stamp with previously_sent_at.
+        scoringDiv.querySelector('#interview-format-btn')?.addEventListener('click', async (ev) => {
+          const btn = ev.currentTarget as HTMLButtonElement;
+          const fmt = (scoringDiv.querySelector('#interview-format-select') as HTMLSelectElement | null)?.value || null;
+          const reason = ((scoringDiv.querySelector('#interview-format-reason') as HTMLInputElement | null)?.value || '').trim();
+          if (!reason) { toast('Informe o motivo da exceção', 'error'); return; }
+          btn.disabled = true;
+          try {
+            const { data, error } = await sb.rpc('set_application_interview_format', { p_application_id: row.id, p_format: fmt, p_reason: reason });
+            if (error) throw error;
+            if (data?.success === false) {
+              throw new Error(data.reason === 'already_invited' ? 'O convite já saiu: o formato não muda mais por aqui'
+                : data.reason === 'pilot_track' ? 'Candidatura do piloto: o formato não se aplica' : 'Exceção recusada');
+            }
+            toast(`Formato valendo agora: ${data?.format === 'video' ? 'vídeo' : 'ao vivo'}`);
+          } catch (e: any) {
+            toast(e.message || 'Erro ao gravar o formato', 'error');
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
         scoringDiv.querySelector('#cutoff-invite-btn')?.addEventListener('click', async (ev) => {
           const btn = ev.currentTarget as HTMLButtonElement;
           const name = (btn.dataset.appName || row.applicant_name || '').trim();
@@ -5670,8 +5711,8 @@ const SEL_I18N = {
       // #602: history rendering moved to buildInterviewHistoryHtml (shared with the
       // no-actionable branch above); this sort is kept for the active-interview pick fallback.
       const interviewsByDate = [...interviews].sort((a: any, b: any) => {
-        const da = a.scheduled_at ? new Date(a.scheduled_at).getTime() : 0;
-        const db = b.scheduled_at ? new Date(b.scheduled_at).getTime() : 0;
+        const da = (a.scheduled_at || a.created_at) ? new Date(a.scheduled_at || a.created_at).getTime() : 0;
+        const db = (b.scheduled_at || b.created_at) ? new Date(b.scheduled_at || b.created_at).getTime() : 0;
         return db - da;
       });
       const noshowCount = interviews.filter((i: any) => i.status === 'noshow').length;
@@ -5685,6 +5726,8 @@ const SEL_I18N = {
         .sort((a: any, b: any) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime());
       const interview = futureScheduled[0]
         || interviews.find((i: any) => i.status === 'scheduled')
+        // Vídeo no lugar da entrevista (fatia 3): a entrega em vídeo aguardando nota é a entrevista a pontuar.
+        || interviews.find((i: any) => i.format === 'video' && i.status === 'pending')
         || interviews.find((i: any) => i.status === 'completed')
         || interviewsByDate[0];
 

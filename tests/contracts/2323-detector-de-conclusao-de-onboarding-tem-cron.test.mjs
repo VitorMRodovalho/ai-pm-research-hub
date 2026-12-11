@@ -25,9 +25,10 @@
  *
  * As camadas:
  *   A (estático) o agendamento existe, por NOME, e o comando chama a função certa.
- *   B (estático) o horário é ANTERIOR ao do detector de atraso. Não é preferência: se a
- *                conclusão rodasse depois, o overdue marcaria como atrasado quem acabou de
- *                concluir, e o alarme nasceria falso.
+ *   B (estático) até 09/12 o horário tinha de ser ANTERIOR ao do detector de atraso (rodando
+ *                depois, o overdue marcaria como atrasado quem acabou de concluir). A jornadas
+ *                fatia F3 aposentou aquele detector e o cron dele; B passa a afirmar que ele
+ *                segue fora, porque voltar com ele reabre a corrida de horário.
  *   C (vivo)     a função é chamável pelo service_role: a porta do cron existe de fato.
  *   D (vivo)     anon NÃO alcança — e barrado por PERMISSÃO, não por a função ter sumido
  *                (controle negativo, mesmo desenho da camada F da #2285).
@@ -47,8 +48,8 @@ import { createClient } from '@supabase/supabase-js';
 const ROOT = process.cwd();
 const MIGRATIONS = join(ROOT, 'supabase/migrations');
 const JOB = 'onboarding-auto-complete-daily';
-/** O detector de ATRASO, que é o vizinho de horário que importa. Conferido vivo em 16/09. */
-const HORA_DO_OVERDUE = 13;
+/** O job do detector de ATRASO, aposentado na jornadas fatia F3 (09/12). */
+const JOB_OVERDUE = 'detect-onboarding-overdue-daily';
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.PUBLIC_SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -86,15 +87,20 @@ test('A · o cron está agendado por nome e chama a função de CONCLUSÃO', () 
   );
 });
 
-test('B · roda ANTES do detector de atraso, e o guard mede a hora em vez de confiar na prosa', () => {
+test('B · o detector de atraso segue aposentado, e o minuto continua deslocado', () => {
+  // O último evento do job de atraso nas migrations é o unschedule. Se ele voltar, volta a corrida de horário que
+  // este bloco media (conclusão tem de rodar antes do atraso), e a régua daqui precisa voltar junto.
+  let ultimo = null;
+  for (const f of readdirSync(MIGRATIONS).filter(f => f.endsWith('.sql')).sort()) {
+    const src = readFileSync(join(MIGRATIONS, f), 'utf8');
+    for (const x of src.matchAll(new RegExp(`cron\\.(schedule|unschedule)\\(\\s*\\n?\\s*'${JOB_OVERDUE}'`, 'g'))) ultimo = x[1];
+  }
+  assert.equal(ultimo, 'unschedule', `${JOB_OVERDUE} voltou a ser agendado: reveja a ordem de horário com ${JOB}`);
+
   const src = migrationDoAgendamento();
   const m = src.match(new RegExp(`cron\\.schedule\\(\\s*\\n?\\s*'${JOB}',\\s*\\n?\\s*'([^']+)'`));
   assert.ok(m, `não achei a expressão de agendamento de ${JOB}`);
-  const [minuto, hora] = m[1].split(' ');
-  assert.ok(Number(hora) < HORA_DO_OVERDUE,
-    `o job foi movido para ${m[1]}, que não é antes das ${HORA_DO_OVERDUE}h UTC de ` +
-    '`detect-onboarding-overdue-daily`. Rodando depois, o detector de atraso marca como overdue ' +
-    'quem acabou de concluir, e o alarme nasce falso.');
+  const [minuto] = m[1].split(' ');
   assert.notEqual(minuto, '0',
     'minuto deslocado de propósito (#1844): hora cheia concentra jobs e o pool é compartilhado ' +
     'com tráfego real');

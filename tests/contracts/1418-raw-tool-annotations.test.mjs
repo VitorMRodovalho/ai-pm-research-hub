@@ -124,7 +124,7 @@ test('#1418: classifyRawTool ordering matches this guard (destructive-name check
   assert.ok(iDestrName < iDestrPref && iDestrPref < iReadPref, 'classifier rule order regressed');
 });
 
-test('#1418: raw catalog still has 338 registered tools (drift tripwire)', () => {
+test('#1418: raw catalog still has 336 registered tools (drift tripwire)', () => {
   // 342 -> 338 em 17/09 (#2351): as 4 tools de ata que `meeting_minutes` ja declarava absorver
   // (create_meeting_notes, meeting_close, get_meeting_notes, get_meeting_preparation) sairam do
   // registro. A absorcao existia so na prosa da descricao, e 8 tools com `meeting` no nome nao
@@ -134,7 +134,11 @@ test('#1418: raw catalog still has 338 registered tools (drift tripwire)', () =>
   // 339 -> 338 em 22/11 (jornadas, fatia D): `get_pre_onboarding_leaderboard` saiu com a pre-jornada. A RPC
   // filtrava linhas que a FK do catalogo impede de existir, devolvia sempre lista vazia e nao tinha chamada
   // registrada no mcp_usage_log desde 03/08.
-  assert.equal(REGISTERED.length, 338, `expected 338 raw tools, got ${REGISTERED.length}`);
+  // 338 -> 337 em 09/12 (jornadas, fatia E2): `get_onboarding_status` saiu por decisao do GP. O portao era V3,
+  // teve 1 chamada no mcp_usage_log desde 02/09, e o mesmo dado esta na barra e no painel, ja pela regua unica.
+  // 337 -> 336 em 09/12 (jornadas, fatia F3): `detect_onboarding_overdue` saiu com o detector de atraso por passo
+  // (o prazo passou a ser por etapa, em sla_policies). 0 chamadas no mcp_usage_log desde 02/09.
+  assert.equal(REGISTERED.length, 336, `expected 336 raw tools, got ${REGISTERED.length}`);
 });
 
 test('#1418: every registered raw tool classifies to exactly one class', () => {

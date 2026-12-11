@@ -3577,36 +3577,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  // TOOL: detect_onboarding_overdue
-  mcp.registerTool("detect_onboarding_overdue", { description: "Detects members whose onboarding steps passed SLA. Admin only. Returns list for follow-up action.", inputSchema: z.object({}) }, async () => {
-    const start = Date.now();
-    const member = await getMember(sb);
-    if (!member) { await logUsage(sb, null, "detect_onboarding_overdue", false, "Not authenticated", start); return err("Not authenticated"); }
-    if (!(await canV4(sb, member.id, 'manage_member'))) { await logUsage(sb, member.id, "detect_onboarding_overdue", false, "Unauthorized", start); return err("Unauthorized: admin only."); }
-    const { data, error } = await sb.rpc("detect_onboarding_overdue");
-    if (error) { await logUsage(sb, member.id, "detect_onboarding_overdue", false, error.message, start); return err(error.message); }
-    await logUsage(sb, member.id, "detect_onboarding_overdue", true, undefined, start);
-    return ok(data);
-  });
-
   // ===== #86 Wave 1 — ONBOARDING + SELECTION COVERAGE EXPANSION =====
 
-  // TOOL: get_onboarding_status — application-scoped onboarding view (candidate or committee)
-  mcp.registerTool("get_onboarding_status", { description: "Returns onboarding status for a specific selection application: per-step state with completion + evidence + SLA. Used by candidate (their own application) or committee (any in their cycle). Defines what step is the next blocker.", inputSchema: z.object({
-    application_id: z.string().describe("Selection application UUID")
-  }) }, async (params: { application_id: string }) => {
-    const start = Date.now();
-    const member = await getMember(sb);
-    if (!member) { await logUsage(sb, null, "get_onboarding_status", false, "Not authenticated", start); return err("Not authenticated"); }
-    if (!isUUID(params.application_id)) { await logUsage(sb, member.id, "get_onboarding_status", false, "Invalid UUID", start); return err("application_id must be a UUID"); }
-    const { data, error } = await sb.rpc("get_onboarding_status", { p_application_id: params.application_id });
-    if (error) { await logUsage(sb, member.id, "get_onboarding_status", false, error.message, start); return err(error.message); }
-    await logUsage(sb, member.id, "get_onboarding_status", true, undefined, start);
-    return ok(data);
-  });
-
   // TOOL: get_application_onboarding_pct — quick % completion summary
-  mcp.registerTool("get_application_onboarding_pct", { description: "Returns onboarding completion percentage (0-100) for a specific application. Lightweight summary — use get_onboarding_status for the per-step breakdown.", inputSchema: z.object({
+  mcp.registerTool("get_application_onboarding_pct", { description: "Returns onboarding completion percentage (0-100) for a specific application. Lightweight summary of the same per-member ruler the member sees in /workspace.", inputSchema: z.object({
     application_id: z.string().describe("Selection application UUID")
   }) }, async (params: { application_id: string }) => {
     const start = Date.now();
@@ -4745,7 +4719,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_selection_health — admin observability for selection funnel (ARM Onda 2.4 — p107)
-  mcp.registerTool("get_selection_health", { description: "Returns selection funnel health: active cycle, application counts per stage (kanban-like), stale_tokens_48h (welcome tokens not consumed >48h), welcome_backlog (approved without dispatched welcome), status of 4 critical crons (send-notification-emails, retry-pending-ai-analyses, nudge-reschedule-pending-daily, detect-onboarding-overdue-daily) with last_run_at + last_5_status, and a green/yellow/red health_signal. Authority: view_internal_analytics (admin/comitê). Use when triaging 'is the selection funnel healthy?' before/during a cycle.", inputSchema: z.object({}) }, async () => {
+  mcp.registerTool("get_selection_health", { description: "Returns selection funnel health: active cycle, application counts per stage (kanban-like), stale_tokens_48h (welcome tokens not consumed >48h), welcome_backlog (approved without dispatched welcome), status of 3 critical crons (send-notification-emails, retry-pending-ai-analyses, nudge-reschedule-pending-daily) with last_run_at + last_5_status, and a green/yellow/red health_signal. Authority: view_internal_analytics (admin/comitê). Use when triaging 'is the selection funnel healthy?' before/during a cycle.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_selection_health", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -11395,7 +11369,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
     inputSchema: z.object({
       action: z.enum(["approve", "notify_cutoff", "compute_cutoff", "recalc_rankings", "committee", "update_contact", "reissue_onboarding"]).describe("Decision operation."),
       application_id: z.string().optional().describe("Application UUID — approve / notify_cutoff / update_contact."),
-      decision: z.record(z.string(), z.any()).optional().describe("approve — decision payload (e.g. {outcome, notes})."),
+      decision: z.record(z.string(), z.any()).optional().describe("approve — decision payload (e.g. {notes}). approve ONLY approves: an outcome/status other than 'approved' is refused (#3292); reject via admin_update_application status='rejected'."),
       cycle_id: z.string().optional().describe("Cycle UUID — compute_cutoff / recalc_rankings / committee."),
       role: z.string().optional().describe("compute_cutoff — role (researcher|leader)."),
       filter_active_only: z.boolean().optional().describe("compute_cutoff — default true."),
@@ -11431,6 +11405,22 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
         && params.committee_action === "update"
         && typeof params.member_id === "string" && params.member_id === member.id;
       if (need && !autosservicoDeRoteamento && !(await canV4(sb, member.id, need))) { await logUsage(sb, member.id, "selection_decide", false, "Unauthorized", start); return denied(`Requires ${need}.`, need === "manage_platform" ? "GP-only decision." : "Ask a GP / committee lead."); }
+
+      // #3292 — `approve_selection_application` nunca lê `p_decision`: qualquer payload APROVA.
+      // Um `decision.outcome` (ou `status`/`decision`) diferente de aprovado é recusado aqui, antes
+      // da prévia e antes da RPC, para que "recusar" nunca vire uma aprovação com membro criado.
+      if (params.action === "approve") {
+        const pedido = params.decision ?? {};
+        const desfechos = ["outcome", "status", "decision"]
+          .map((k) => pedido[k])
+          .filter((v) => v !== undefined && v !== null)
+          .map((v) => String(v).trim().toLowerCase());
+        const naoAprova = desfechos.find((v) => v !== "approved" && v !== "approve");
+        if (naoAprova !== undefined) {
+          await logUsage(sb, member.id, "selection_decide", false, "approve_outcome_not_approved", start);
+          return invalid(`action='approve' só aprova; recebeu '${naoAprova}'. Para recusar, use o status 'rejected' com motivo na tela de seleção (admin_update_application). Nada foi gravado.`);
+        }
+      }
 
       // ADR-0018 confirm-gate for the irreversible decisions.
       if ((params.action === "approve" || params.action === "recalc_rankings") && params.confirm !== true) {

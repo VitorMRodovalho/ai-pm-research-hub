@@ -101,6 +101,16 @@ test('F3. cada linha de requisito só aparece quando a vaga a que se refere est�
   assert.match(JOIN, /\{hasLeader && <li>\{t\('homeV2\.join\.openings\.levelLeader', lang\)\}<\/li>\}/);
 });
 
+test('F4. com mais de uma vaga de linha aberta, elas viram um cartão só, com o link de cada vaga (#3298)', () => {
+  assert.match(JOIN, /const lineOpen = open\.filter\(\(o\) => o\.line !== null\)/);
+  assert.match(JOIN, /const grouped = lineOpen\.length > 1;/);
+  assert.match(JOIN, /const cards = grouped \? open\.filter\(\(o\) => o\.line === null\) : open;/);
+  assert.match(JOIN, /\{grouped && \(\s*<article[^>]*data-opening-group="lines"/);
+  assert.match(JOIN, /\{lineOpen\.map\(\(o\) => \(\s*<li data-opening=\{o\.id\}>\s*\{o\.url && \(\s*<a href=\{o\.url\} target="_blank" rel="noopener noreferrer"/);
+  assert.match(JOIN, /\{cards\.map\(\(o\) => \(/);
+  assert.doesNotMatch(JOIN, /\{open\.map\(\(o\) => \(/, 'os cartões soltos voltaram a ler todas as vagas abertas, e as linhas sairiam em dobro');
+});
+
 // ── R. rótulo de exibição (V2) ───────────────────────────────────────────────────────────────────────
 
 const LABEL_MIGS = readdirSync(join(ROOT, 'supabase/migrations')).filter((f) => f.endsWith('.sql')).sort()

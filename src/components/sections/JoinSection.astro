@@ -23,6 +23,15 @@ const locale = lang === 'pt-BR' ? 'pt-BR' : lang === 'en-US' ? 'en-US' : 'es';
 const openings = await loadHomeOpenings();
 const open = openings.filter((o) => o.listing === 'open');
 const soon = openings.filter((o) => o.listing === 'soon');
+// Cartão único das linhas (GP 10/12/2026, #3298): com mais de uma vaga de linha aberta, elas viram um cartão só, com a
+// lista das linhas e o link da vaga de cada uma. Com uma só, ela segue no cartão próprio. Prazo e carga só aparecem no
+// cartão quando são iguais em todas.
+const lineOpen = open.filter((o) => o.line !== null).sort((a, b) => a.line!.localeCompare(b.line!, locale));
+const grouped = lineOpen.length > 1;
+const cards = grouped ? open.filter((o) => o.line === null) : open;
+const sameIn = (vals: (string | null)[]) => (new Set(vals).size === 1 ? vals[0] ?? null : null);
+const linesDeadline = sameIn(lineOpen.map((o) => o.deadline));
+const linesHours = sameIn(lineOpen.map((o) => o.hours));
 const fmtDate = (iso: string) => formatDateOnly(iso, { day: 'numeric', month: 'long', year: 'numeric' }, locale);
 const fmtHours = (h: string | null) => {
   const m = h?.match(/^(\d+)\s*-\s*(\d+) hours per month$/i);
@@ -75,7 +84,28 @@ const primary = 'inline-flex items-center justify-center min-h-[44px] px-5 round
 
         {open.length > 0 && (
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {open.map((o) => (
+            {grouped && (
+              <article class="md:col-span-2 lg:col-span-3 bg-[var(--surface-base)] border border-[var(--border-default)] rounded-2xl p-5 grid gap-2 content-start min-w-0" data-opening-group="lines">
+                <span class="justify-self-start text-[.7rem] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[var(--color-orange-deep)] text-white">{t('homeV2.join.openings.pilot', lang)}</span>
+                <h4 class="text-lg font-bold text-[var(--text-primary)] break-words">{t('homeV2.join.openings.linesTitle', lang)}</h4>
+                <ul class="m-0 pl-5 grid gap-1 text-[15px] text-[var(--text-secondary)]">
+                  {linesDeadline && <li>{t('homeV2.join.openings.deadline', lang).replace('{date}', fmtDate(linesDeadline))}</li>}
+                  {linesHours && <li>{fmtHours(linesHours)}</li>}
+                </ul>
+                <p class="m-0 text-sm text-[var(--text-secondary)]">{t('homeV2.join.openings.linesPick', lang)}</p>
+                <ul class="m-0 pl-0 list-none grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4">
+                  {lineOpen.map((o) => (
+                    <li data-opening={o.id}>
+                      {o.url && (
+                        <a href={o.url} target="_blank" rel="noopener noreferrer" title={o.title}
+                          class="inline-flex items-center min-h-[44px] text-sm font-bold text-teal no-underline hover:underline break-words">{o.line} ↗</a>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            )}
+            {cards.map((o) => (
               <article class="bg-[var(--surface-base)] border border-[var(--border-default)] rounded-2xl p-5 grid gap-2 content-start min-w-0" data-opening={o.id}>
                 {o.line && (
                   <span class="justify-self-start text-[.7rem] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[var(--color-orange-deep)] text-white">{t('homeV2.join.openings.pilot', lang)}</span>
