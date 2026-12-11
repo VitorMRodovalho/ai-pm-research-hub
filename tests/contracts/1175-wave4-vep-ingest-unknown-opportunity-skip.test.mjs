@@ -32,7 +32,10 @@ const mapperSrc = readFileSync(resolve(WORKER_DIR, 'src/script-mapper.ts'), 'utf
 const scriptSrc = readFileSync(resolve(WORKER_DIR, 'scripts/extract_pmi_volunteer.js'), 'utf8');
 
 const NUCLEO_ALLOWLIST = ['64966', '64967', '66470', '72562', '76080', '76624', '76625', '76626', '76627', '76628',
-  '76629', '76630', '76631', '76632', '76661', '76662', '76663', '76664', '77467'];
+  '76629', '76630', '76631', '76632', '76661', '76662', '76663', '76664', '77467',
+  // #3295: pesquisador das 10 linhas 2027 (piloto).
+  '77724', '77725', '77726', '77727', '77728', '77729', '77730', '77731', '77732', '77733'];
+const PILOTO_NOVAS = ['77724', '77725', '77726', '77727', '77728', '77729', '77730', '77731', '77732', '77733'];
 
 // ── Layer A: worker source guards ──────────────────────────────────────────────
 
@@ -81,7 +84,7 @@ test('#1175 W4: dry-run preview reports the same two skips as Apply', () => {
 test('#2827: /ingest drops applications outside their opportunity buckets before resume sync, preview and apply', () => {
   const src = maskJsComments(indexSrc);
   // #2393 (D5): 76080, the line pilot, imports only the submitted and rejected buckets.
-  assert.match(src, /const OPPORTUNITY_IMPORT_BUCKETS:\s*Record<string,\s*readonly string\[\]>\s*=\s*\{\s*'72562':\s*\['qualified'\],\s*'76080':\s*\['submitted', 'rejected'\]\s*\};/,
+  assert.match(src, new RegExp(String.raw`const OPPORTUNITY_IMPORT_BUCKETS:\s*Record<string,\s*readonly string\[\]>\s*=\s*\{\s*'72562':\s*\['qualified'\],\s*'76080':\s*\['submitted', 'rejected'\],\s*` + PILOTO_NOVAS.map((i) => `'${i}':\\s*\\['submitted', 'rejected'\\]`).join(String.raw`,\s*`) + String.raw`\s*\};`),
     'the worker map must restrict 72562 to qualified and 76080 to submitted and rejected, and nothing else');
 
   const handleAt = src.indexOf('async function handleIngest(');
@@ -121,7 +124,7 @@ test('#2827: script downloads only the qualified bucket of 72562', () => {
   // maskJsComments' block pass would blank everything from there to the next '*/',
   // the CONFIG block included.
   const src = scriptSrc.replace(/^[ \t]*\/\/[^\n]*/gm, '');
-  assert.match(src, /NUCLEO_OPPORTUNITY_BUCKETS:\s*\{\s*72562:\s*\['qualified'\],\s*76080:\s*\['submitted', 'rejected'\]\s*\}/,
+  assert.match(src, new RegExp(String.raw`NUCLEO_OPPORTUNITY_BUCKETS:\s*\{\s*72562:\s*\['qualified'\],\s*76080:\s*\['submitted', 'rejected'\],\s*` + PILOTO_NOVAS.map((i) => `${i}:\\s*\\['submitted', 'rejected'\\]`).join(String.raw`,\s*`) + String.raw`\s*\}`),
     'the script map must restrict 72562 to qualified and 76080 to submitted and rejected, and nothing else');
   const loopAt = src.indexOf('for (const b of buckets(oppId)) {');
   assert.ok(loopAt > 0, 'the bucket sweep loop must be findable');
