@@ -1,13 +1,15 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
-  useReactTable,
-  getCoreRowModel,
-  getSortedRowModel,
-  getFilteredRowModel,
+  useTable,
+  tableFeatures,
+  columnSizingFeature,
+  columnVisibilityFeature,
+  rowSortingFeature,
+  createSortedRowModel,
+  sortFns,
   flexRender,
   type ColumnDef,
   type SortingState,
-  type ColumnGroup,
 } from '@tanstack/react-table';
 import { usePageI18n } from '../../i18n/usePageI18n';
 import { canForAnyTribe } from '../../lib/permissions';
@@ -27,6 +29,20 @@ import {
   Loader2,
   AlertCircle,
 } from 'lucide-react';
+
+/* TanStack Table 9: features and row models are declared up front. The grid only sorts;
+   filtering happens before the table (filteredRows), so no filtering feature is registered.
+   columnSizingFeature backs the column `size` options and header.getSize() (sticky offsets);
+   columnVisibilityFeature backs row.getVisibleCells(), which the body rows render (without it
+   the grid throws on first render: measured with a server-side render before this commit).
+   sortFns registers the built-ins so the default 'auto' sort keeps resolving as in v8. */
+const gridFeatures = tableFeatures({
+  columnSizingFeature,
+  columnVisibilityFeature,
+  rowSortingFeature,
+  sortedRowModel: createSortedRowModel(),
+  sortFns,
+});
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -881,8 +897,8 @@ export default function AttendanceGridTab() {
   }, [filteredEvents]);
 
   /* Columns with week grouping */
-  const columns = useMemo<ColumnDef<FlatRow, any>[]>(() => {
-    const cols: ColumnDef<FlatRow, any>[] = [
+  const columns = useMemo<ColumnDef<typeof gridFeatures, FlatRow, any>[]>(() => {
+    const cols: ColumnDef<typeof gridFeatures, FlatRow, any>[] = [
       {
         id: 'status_icon',
         header: '',
@@ -992,14 +1008,12 @@ export default function AttendanceGridTab() {
   }, [weekGroups, t, memberReady]);
 
   /* Table instance */
-  const table = useReactTable({
+  const table = useTable({
+    features: gridFeatures,
     data: filteredRows,
     columns,
     state: { sorting },
     onSortingChange: setSorting,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
   });
 
   /* FIX 5: Group rows by tribe for collapsible rendering */
