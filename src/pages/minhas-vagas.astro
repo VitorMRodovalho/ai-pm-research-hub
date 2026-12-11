@@ -20,6 +20,13 @@ const STATUS_KEYS = ['submitted', 'screening', 'objective_eval', 'interview_pend
   'interview_done', 'final_eval', 'approved', 'converted', 'rejected', 'objective_cutoff', 'cancelled',
   'withdrawn', 'waitlist'];
 
+// #3261: textos do cartão da agenda e do editor da rubrica de fit.
+const SETUP_KEYS = ['agendaTitle', 'agendaHint', 'guide', 'noLink', 'currentLink', 'urlLabel', 'save', 'clear', 'saved',
+  'cleared', 'invalidUrl', 'saveFailed', 'probePending', 'probeOpen', 'probeClosed', 'probeFailed', 'rubricTitle',
+  'rubricHint', 'noRubric', 'version', 'locked', 'common', 'line', 'question', 'noQuestion', 'minLevel', 'noMinimum',
+  'edit', 'label', 'weak', 'medium', 'strong', 'addItem', 'removeItem', 'saveRubric', 'cancel', 'rubricSaved',
+  'lockWarning'];
+
 const MV_I18N = {
   heading: t('myOpenings.heading', lang),
   loading: t('myOpenings.loading', lang),
@@ -69,6 +76,7 @@ const MV_I18N = {
   roleLeader: t('myEvals.role.leader', lang),
   status: Object.fromEntries(STATUS_KEYS.map((k) => [k, t(`meStatus.statusBadge.${k}`, lang)])),
   locale: lang === 'es-LATAM' ? 'es' : lang,
+  setup: Object.fromEntries(SETUP_KEYS.map((k) => [k, t(`myOpenings.setup.${k}`, lang)])),
 };
 ---
 <BaseLayout title={t('myOpenings.title', lang)} activePage="my-openings" lang={lang}>
@@ -82,6 +90,13 @@ const MV_I18N = {
     <!-- #2393 A4 (L5): o que o líder faz agora no alfa. Texto fixo da fase; quando houver etapa por vaga, vem do banco.
          #3166 A7: nasce escondido e só aparece com a lista de candidaturas; antes ia para qualquer pessoa. -->
     <div id="mv-next-step" class="hidden mb-6 rounded-2xl border border-teal-200 bg-teal-50 p-4 text-sm text-teal-900">{MV_I18N.nextStep}</div>
+
+    <!-- #3261: o que o dono da vaga configura sozinho (agenda e rubrica do fit). Nasce escondido e só aparece
+         para quem a RPC devolve ao menos uma vaga; não depende de haver candidatura. -->
+    <section id="mv-setup" class="hidden mb-8 space-y-5">
+      <div id="mv-agenda" class="bg-white border border-[var(--border)] rounded-2xl p-5"></div>
+      <div id="mv-rubrics"></div>
+    </section>
 
     <div id="mv-loading" class="text-center py-16">
       <p class="text-[var(--text-muted)] text-sm">{MV_I18N.loading}</p>
@@ -317,6 +332,200 @@ const MV_I18N = {
     showOnly('detail');
   }
 
+  /* ── configuração da vaga: agenda e rubrica do fit (#3261) ── */
+  // Os critérios comuns são iguais em todas as vagas e ficam com a gestão (decisão do GP, 11/12/2026): a tela
+  // do líder os mostra e os devolve intactos ao salvar; só os da linha são editáveis aqui.
+  const COMUNS = new Set(['disponibilidade', 'agenda_e_fuso', 'idioma']);
+  const GUIA_AGENDA = 'https://claude.ai/artifact/KdcWnU7wYarEwyHCTYEApF';
+  const S: Record<string, string> = I.setup || {};
+  let setup: any = null;
+  const editando = new Set<string>();
+
+  function aviso(host: HTMLElement | null, texto: string, ok: boolean) {
+    if (!host) return;
+    host.textContent = texto;
+    host.className = `text-sm mt-2 ${ok ? 'text-teal-700' : 'text-red-700'}`;
+  }
+
+  function linhaDaSonda(p: any): string {
+    if (!setup?.booking_url) return '';
+    if (!p) return S.probePending;
+    const quando = dataCurta(p.probed_at);
+    if (!p.ok) return `${S.probeFailed} (${quando})`;
+    if (Number(p.days_open) > 0) return `${S.probeOpen} ${Number(p.days_open)} (${quando})`;
+    return `${S.probeClosed} (${quando})`;
+  }
+
+  function renderAgenda() {
+    const host = $('mv-agenda');
+    if (!host) return;
+    const url = urlSegura(setup?.booking_url);
+    host.innerHTML = `
+      <h2 class="text-lg font-bold text-navy">${esc(S.agendaTitle)}</h2>
+      <p class="text-sm text-[var(--text-secondary)] mt-1">${esc(S.agendaHint)}</p>
+      <p class="text-sm mt-2"><a href="${esc(GUIA_AGENDA)}" target="_blank" rel="noopener noreferrer" class="font-semibold text-navy hover:underline">${esc(S.guide)}</a></p>
+      <p class="text-sm mt-3">${url ? `${esc(S.currentLink)} <a href="${esc(url)}" target="_blank" rel="noopener noreferrer" class="text-navy hover:underline break-all" data-testid="mv-agenda-link">${esc(url)}</a>` : `<span class="text-[var(--text-muted)]">${esc(S.noLink)}</span>`}</p>
+      <p class="text-xs text-[var(--text-muted)] mt-1" data-testid="mv-agenda-probe">${esc(linhaDaSonda(setup?.probe))}</p>
+      <form id="mv-agenda-form" class="mt-3 flex flex-wrap gap-2 items-end">
+        <label class="flex flex-col gap-1 text-xs text-[var(--text-secondary)] grow min-w-[240px]">${esc(S.urlLabel)}
+          <input id="mv-agenda-input" type="url" inputmode="url" class="border border-[var(--border)] rounded-xl px-3 py-2 text-base" placeholder="https://calendar.app.google/..." value="${esc(url)}">
+        </label>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-navy text-white text-sm font-semibold hover:opacity-90">${esc(S.save)}</button>
+        ${url ? `<button type="button" id="mv-agenda-clear" class="px-4 py-2 rounded-xl border border-[var(--border)] text-sm font-semibold text-navy">${esc(S.clear)}</button>` : ''}
+      </form>
+      <p id="mv-agenda-msg" class="text-sm mt-2"></p>`;
+    const salvar = async (valor: string | null) => {
+      const msg = $('mv-agenda-msg');
+      const { data, error } = await sb.rpc('set_my_interview_booking_url', { p_url: valor });
+      if (data?.error === 'invalid_booking_url') { aviso(msg, S.invalidUrl, false); return; }
+      if (error || data?.error) { aviso(msg, S.saveFailed, false); return; }
+      await loadSetup();
+      aviso($('mv-agenda-msg'), valor ? S.saved : S.cleared, true);
+    };
+    $('mv-agenda-form')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const v = (($('mv-agenda-input') as HTMLInputElement | null)?.value || '').trim();
+      salvar(v || null);
+    });
+    $('mv-agenda-clear')?.addEventListener('click', () => salvar(null));
+  }
+
+  const NIVEIS = ['weak', 'medium', 'strong'] as const;
+
+  function itemLido(it: any): string {
+    const comum = COMUNS.has(String(it.key));
+    return `
+      <li class="py-3 border-t border-[var(--border)]">
+        <p class="text-sm font-semibold text-navy">${esc(it.label)}
+          <span class="ml-2 text-[10px] font-bold px-1.5 py-0.5 rounded-full ${comum ? 'bg-gray-100 text-gray-600' : 'bg-teal-50 text-teal-800'}">${esc(comum ? S.common : S.line)}</span>
+          ${it.min_level != null ? `<span class="ml-1 text-[10px] text-[var(--text-muted)]">${esc(S.minLevel)} ${esc(it.min_level)}</span>` : ''}</p>
+        <p class="text-sm text-[var(--text-secondary)] mt-1">${it.question ? `${esc(S.question)}: ${esc(it.question)}` : `<span class="text-[var(--text-muted)]">${esc(S.noQuestion)}</span>`}</p>
+        <ul class="grid sm:grid-cols-3 gap-2 mt-2 text-xs text-[var(--text-secondary)]">${NIVEIS.map((n) => `<li><span class="font-semibold">${esc(S[n])}</span><br>${esc(it.anchors?.[n] || '')}</li>`).join('')}</ul>
+      </li>`;
+  }
+
+  const campo = (rotulo: string, nome: string, valor: string, linhas = 1) => `
+    <label class="flex flex-col gap-1 text-xs text-[var(--text-secondary)]">${esc(rotulo)}
+      ${linhas > 1
+        ? `<textarea data-f="${nome}" rows="${linhas}" class="border border-[var(--border)] rounded-xl px-3 py-2 text-base">${esc(valor)}</textarea>`
+        : `<input data-f="${nome}" type="text" class="border border-[var(--border)] rounded-xl px-3 py-2 text-base" value="${esc(valor)}">`}
+    </label>`;
+
+  function itemEditavel(it: any): string {
+    return `
+      <fieldset class="border border-[var(--border)] rounded-xl p-3 space-y-2" data-item data-key="${esc(it.key || '')}">
+        ${campo(S.label, 'label', it.label || '')}
+        ${campo(S.question, 'question', it.question || '', 2)}
+        <div class="grid sm:grid-cols-3 gap-2">${NIVEIS.map((n) => campo(S[n], n, it.anchors?.[n] || '', 3)).join('')}</div>
+        <div class="flex gap-2 items-end flex-wrap">
+          <label class="flex flex-col gap-1 text-xs text-[var(--text-secondary)]">${esc(S.minLevel)}
+            <select data-f="min_level" class="border border-[var(--border)] rounded-xl px-3 py-2 text-base">
+              <option value="">${esc(S.noMinimum)}</option>
+              ${[1, 2, 3].map((v) => `<option value="${v}"${Number(it.min_level) === v ? ' selected' : ''}>${v}</option>`).join('')}
+            </select>
+          </label>
+          <button type="button" data-remove class="px-3 py-2 rounded-xl border border-[var(--border)] text-sm text-navy">${esc(S.removeItem)}</button>
+        </div>
+      </fieldset>`;
+  }
+
+  // Chave estável para critério novo: a RPC exige ^[a-z][a-z0-9_]{0,39}$ e sem repetição.
+  function chaveNova(rotulo: string, usadas: Set<string>): string {
+    const base = ('l_' + rotulo.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')).slice(0, 36) || 'l_criterio';
+    let k = base; let n = 2;
+    while (usadas.has(k)) k = `${base}_${n++}`.slice(0, 40);
+    return k;
+  }
+
+  function renderRubricas() {
+    const host = $('mv-rubrics');
+    if (!host) return;
+    const vagas: any[] = setup?.openings || [];
+    host.innerHTML = vagas.map((v) => {
+      const fit = v.fit;
+      const itens: any[] = Array.isArray(fit?.items) ? fit.items : [];
+      const id = String(v.opportunity_id);
+      const emEdicao = editando.has(id) && fit && !fit.locked;
+      return `
+      <div class="bg-white border border-[var(--border)] rounded-2xl p-5 mb-5" data-rubric="${esc(id)}">
+        <p class="text-xs text-[var(--text-muted)]"><span class="font-mono">${esc(id)}</span> · ${esc(v.title)}</p>
+        <h2 class="text-lg font-bold text-navy mt-1">${esc(S.rubricTitle)}</h2>
+        <p class="text-sm text-[var(--text-secondary)] mt-1">${esc(S.rubricHint)}</p>
+        ${!fit ? `<p class="text-sm text-[var(--text-muted)] mt-3">${esc(S.noRubric)}</p>` : `
+          <p class="text-xs text-[var(--text-muted)] mt-2">${esc(S.version)} ${esc(fit.version)} · ${esc(dataCurta(fit.created_at))}</p>
+          ${fit.locked ? `<p class="text-sm text-amber-800 bg-amber-50 rounded-xl px-3 py-2 mt-2">${esc(S.locked)}</p>` : `<p class="text-xs text-[var(--text-muted)] mt-1">${esc(S.lockWarning)}</p>`}
+          ${emEdicao ? `
+            <form data-rubric-form="${esc(id)}" class="mt-3 space-y-3">
+              <ul>${itens.filter((it) => COMUNS.has(String(it.key))).map(itemLido).join('')}</ul>
+              <div data-editaveis class="space-y-3">${itens.filter((it) => !COMUNS.has(String(it.key))).map(itemEditavel).join('')}</div>
+              <div class="flex gap-2 flex-wrap">
+                <button type="button" data-add class="px-4 py-2 rounded-xl border border-[var(--border)] text-sm font-semibold text-navy">${esc(S.addItem)}</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-navy text-white text-sm font-semibold hover:opacity-90">${esc(S.saveRubric)}</button>
+                <button type="button" data-cancel class="px-4 py-2 rounded-xl border border-[var(--border)] text-sm text-navy">${esc(S.cancel)}</button>
+              </div>
+              <p data-msg class="text-sm"></p>
+            </form>` : `
+            <ul class="mt-2">${itens.map(itemLido).join('')}</ul>
+            ${fit.locked ? '' : `<button type="button" data-edit="${esc(id)}" class="mt-3 px-4 py-2 rounded-xl bg-navy text-white text-sm font-semibold hover:opacity-90">${esc(S.edit)}</button>`}
+            <p data-msg-after="${esc(id)}" class="text-sm mt-2"></p>`}`}
+      </div>`;
+    }).join('');
+
+    host.querySelectorAll<HTMLButtonElement>('button[data-edit]').forEach((b) => b.addEventListener('click', () => {
+      editando.add(b.dataset.edit as string); renderRubricas();
+    }));
+    host.querySelectorAll<HTMLFormElement>('form[data-rubric-form]').forEach((form) => {
+      const id = form.dataset.rubricForm as string;
+      const box = form.querySelector('[data-editaveis]') as HTMLElement;
+      const ligarRemover = () => box.querySelectorAll<HTMLButtonElement>('button[data-remove]').forEach((b) => {
+        b.onclick = () => b.closest('fieldset')?.remove();
+      });
+      ligarRemover();
+      form.querySelector('[data-add]')?.addEventListener('click', () => {
+        box.insertAdjacentHTML('beforeend', itemEditavel({ anchors: {} }));
+        ligarRemover();
+      });
+      form.querySelector('[data-cancel]')?.addEventListener('click', () => { editando.delete(id); renderRubricas(); });
+      form.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const vaga = (setup?.openings || []).find((v: any) => String(v.opportunity_id) === id);
+        const comuns = (vaga?.fit?.items || []).filter((it: any) => COMUNS.has(String(it.key)));
+        const usadas = new Set<string>(comuns.map((it: any) => String(it.key)));
+        const daLinha = [...box.querySelectorAll<HTMLFieldSetElement>('fieldset[data-item]')].map((fs) => {
+          const f = (n: string) => ((fs.querySelector(`[data-f="${n}"]`) as HTMLInputElement | null)?.value || '').trim();
+          const label = f('label');
+          const key = fs.dataset.key || chaveNova(label, usadas);
+          usadas.add(key);
+          const min = f('min_level');
+          return { key, label, question: f('question') || null,
+            anchors: { weak: f('weak'), medium: f('medium'), strong: f('strong') },
+            min_level: min ? Number(min) : null };
+        });
+        // A ordem da versão vigente é preservada: comuns primeiro, depois os da linha.
+        const itens = [...comuns, ...daLinha];
+        const msg = form.querySelector('[data-msg]') as HTMLElement | null;
+        const { data, error } = await sb.rpc('save_selection_rubric', { p_opportunity_id: id, p_part: 'fit', p_items: itens });
+        if (error || data?.error) { aviso(msg, String(data?.error || S.saveFailed), false); return; }
+        editando.delete(id);
+        await loadSetup();
+        aviso(document.querySelector(`[data-msg-after="${CSS.escape(id)}"]`) as HTMLElement | null, S.rubricSaved, true);
+      });
+    });
+  }
+
+  async function loadSetup() {
+    const { data, error } = await sb.rpc('get_my_opening_setup');
+    if (error || data?.error || !Array.isArray(data?.openings) || data.openings.length === 0) {
+      $('mv-setup')?.classList.add('hidden');
+      return;
+    }
+    setup = data;
+    renderAgenda();
+    renderRubricas();
+    $('mv-setup')?.classList.remove('hidden');
+  }
+
   /* ── boot ────────────────────────────────────────── */
   // #3106: decide pelo estado do Nav, sem prazo. Antes, 4 s sem membro viravam "login necessário",
   // inclusive para quem já tinha entrado ou para o membro cujo Nav demorou.
@@ -327,6 +536,7 @@ const MV_I18N = {
     if (r.kind === 'member-failed') { showOnly('failed'); return; }
     sb = (window as any).navGetSb?.();
     // Voltar só reexibe a lista já carregada: pedir de novo gravaria outro registro por candidatura.
+    loadSetup();
     $('mv-back')?.addEventListener('click', () => { showOnly('list'); });
     loadList();
   }

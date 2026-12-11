@@ -28,7 +28,10 @@ const DICS = ['pt-BR', 'en-US', 'es-LATAM'].map((l) => [l, ler(`src/i18n/${l}.ts
 
 test('#2393e: a tela chama só as duas RPCs da leitura por vaga', () => {
   const rpcs = [...new Set([...SCRIPT.matchAll(/\.rpc\(\s*'([a-z_]+)'/g)].map((m) => m[1]))].sort();
-  assert.deepEqual(rpcs, ['get_opening_application', 'list_opening_applications'], 'a tela chama outra RPC');
+  // #3261 (GP 11/12/2026): o dono da vaga configura ali a própria agenda e a rubrica do fit. As três RPCs leem e
+  // gravam a configuração da vaga, nunca nota de avaliador nem saída de IA, e a lista de proibidas segue abaixo.
+  assert.deepEqual(rpcs, ['get_my_opening_setup', 'get_opening_application', 'list_opening_applications',
+    'save_selection_rubric', 'set_my_interview_booking_url'], 'a tela chama outra RPC');
   for (const proibido of ['get_selection_dashboard', 'get_evaluation_form', 'submit_evaluation', 'ai_suggestion', 'ai_analysis', 'ai_triage']) {
     assert.ok(!SCRIPT.includes(proibido), `a tela cita ${proibido}`);
   }
