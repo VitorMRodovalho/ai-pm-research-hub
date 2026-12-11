@@ -27,7 +27,7 @@ const ROOT = process.cwd();
 const MIGRATIONS = resolve(ROOT, 'supabase/migrations');
 const TRG_FN = '_trg_piloto_trava_status';
 const TRG = 'trg_zy_piloto_trava_status';
-const PERMITIDOS_RPC = ['withdrawn', 'cancelled'];
+const PERMITIDOS_RPC = ['withdrawn', 'cancelled', 'rejected'];  // #3293: recusa com motivo
 
 function captura(nome) {
   const cap = latestFunctionCapture(ROOT, nome);
