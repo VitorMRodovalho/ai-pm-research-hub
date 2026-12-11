@@ -103,10 +103,10 @@ const SEMANTIC_ONLY = new Set([
   'lgpd_admin',
 ]);
 
-/** All single-line `mcp.tool("name", ...)` names = the /mcp surface (registerKnowledge + registerTools). */
+/** All single-line `mcp.registerTool("name", ...)` names = the /mcp surface (registerKnowledge + registerTools). */
 function extractMcpToolNames(src) {
   const names = new Set();
-  for (const m of src.matchAll(/mcp\.tool\(\s*"([a-zA-Z0-9_]+)"/g)) {
+  for (const m of src.matchAll(/mcp\.registerTool\(\s*"([a-zA-Z0-9_]+)"/g)) {
     if (!SEMANTIC_ONLY.has(m[1])) names.add(m[1]);
   }
   return [...names];
@@ -138,7 +138,7 @@ test('#1377: every tool /mcp drops past the 256 cap is covered by ACTIONS_ALLOWL
 test('#1377: every ACTIONS_ALLOWLIST entry is a real registered tool (no typos / stale names)', () => {
   const known = new Set(ALL_MCP_TOOLS);
   const orphans = [...ALLOWLIST].filter((n) => !known.has(n));
-  assert.deepEqual(orphans, [], `ACTIONS_ALLOWLIST names with no matching mcp.tool(): ${orphans.join(', ')}`);
+  assert.deepEqual(orphans, [], `ACTIONS_ALLOWLIST names with no matching mcp.registerTool(): ${orphans.join(', ')}`);
 });
 
 test('#1377: /actions surface itself fits under the connector cap', () => {

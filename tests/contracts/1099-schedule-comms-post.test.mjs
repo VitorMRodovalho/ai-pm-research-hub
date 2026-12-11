@@ -106,7 +106,7 @@ test('1094: the drain still routes linkedin rows through publish-linkedin (chann
 
 test('1099: 3 MCP tools registered wrapping the RPC trio', () => {
   for (const t of RPCS) {
-    assert.match(MCP_INDEX, new RegExp(`mcp\\.tool\\("${t}"`), `tool ${t} not registered`);
+    assert.match(MCP_INDEX, new RegExp(`mcp\\.registerTool\\("${t}"`), `tool ${t} not registered`);
     assert.match(MCP_INDEX, new RegExp(`sb\\.rpc\\("${t}"`), `tool ${t} must wrap the canonical RPC`);
   }
   // JS-layer defense-in-depth on the write on-ramp (convention: canV4 before rpc)

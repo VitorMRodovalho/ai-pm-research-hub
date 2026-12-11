@@ -187,12 +187,12 @@
 //   manage_initiative_engagement (action='remove' only), offboard_member, delete_card, archive_card.
 //   Default returns preview; confirm=true executes. Breaking behavior change.
 // V4 Cutover: canWrite/canWriteBoard → canV4 (ADR-0007, engagement-derived authority)
-// Transport: SDK 1.32.2 WebStandardStreamableHTTPServerTransport (native Streamable HTTP)
+// Transport: @modelcontextprotocol/server 2.5.0 WebStandardStreamableHTTPServerTransport (native Streamable HTTP, stateless, spec 2025; #2860)
 // GC-132/133: Phase 1+2 | GC-161: P1 | GC-164: P2
 
 import { Hono } from "jsr:@hono/hono@4.13.23";
-import { McpServer } from "npm:@modelcontextprotocol/sdk@1.32.2/server/mcp.js";
-import { WebStandardStreamableHTTPServerTransport } from "npm:@modelcontextprotocol/sdk@1.32.2/server/webStandardStreamableHttp.js";
+// #2860 caminho B: SDK v2 (pacote @modelcontextprotocol/server), versão exata. Nunca < 2.3.0 (GHSA-jm63).
+import { McpServer, WebStandardStreamableHTTPServerTransport } from "npm:@modelcontextprotocol/server@2.5.0";
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { z } from "npm:zod@4.6.7";
 import {
@@ -1081,7 +1081,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // ===== READ TOOLS (1-10, 16-19, 20-23) =====
 
   // TOOL 1: get_my_profile
-  mcp.tool("get_my_profile", "Returns your member profile: name, role, tribe, XP, badges, certifications.", {}, async () => {
+  mcp.registerTool("get_my_profile", { description: "Returns your member profile: name, role, tribe, XP, badges, certifications.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_my_profile", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1092,7 +1092,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 2: get_my_board_status
-  mcp.tool("get_my_board_status", "Returns board cards grouped by status.", { board_id: z.string().optional().describe("Board UUID. If omitted, returns your tribe's default board."), tribe_id: z.number().optional().describe("Tribe ID (1-8). If omitted, uses your assigned tribe.") }, async (params: { board_id?: string; tribe_id?: number }) => {
+  mcp.registerTool("get_my_board_status", { description: "Returns board cards grouped by status.", inputSchema: z.object({ board_id: z.string().optional().describe("Board UUID. If omitted, returns your tribe's default board."), tribe_id: z.number().optional().describe("Tribe ID (1-8). If omitted, uses your assigned tribe.") }) }, async (params: { board_id?: string; tribe_id?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_my_board_status", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1116,7 +1116,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 3: get_my_tribe_attendance
-  mcp.tool("get_my_tribe_attendance", "Returns attendance grid for your tribe members.", { tribe_id: z.number().optional().describe("Tribe ID (1-8). If omitted, uses your assigned tribe.") }, async (params: { tribe_id?: number }) => {
+  mcp.registerTool("get_my_tribe_attendance", { description: "Returns attendance grid for your tribe members.", inputSchema: z.object({ tribe_id: z.number().optional().describe("Tribe ID (1-8). If omitted, uses your assigned tribe.") }) }, async (params: { tribe_id?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_my_tribe_attendance", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1131,7 +1131,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 4: get_my_tribe_members
-  mcp.tool("get_my_tribe_members", "Returns the list of active members in your tribe with their roles.", { tribe_id: z.number().optional().describe("Tribe ID (1-8). If omitted, uses your assigned tribe.") }, async (params: { tribe_id?: number }) => {
+  mcp.registerTool("get_my_tribe_members", { description: "Returns the list of active members in your tribe with their roles.", inputSchema: z.object({ tribe_id: z.number().optional().describe("Tribe ID (1-8). If omitted, uses your assigned tribe.") }) }, async (params: { tribe_id?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_my_tribe_members", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1144,7 +1144,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 5: get_upcoming_events
-  mcp.tool("get_upcoming_events", "Returns events scheduled in the next 7 days.", {}, async () => {
+  mcp.registerTool("get_upcoming_events", { description: "Returns events scheduled in the next 7 days.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     const today = new Date().toISOString().split("T")[0];
@@ -1157,7 +1157,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 6: get_my_xp_and_ranking
-  mcp.tool("get_my_xp_and_ranking", "Returns your XP breakdown by category and your position in the leaderboard.", {}, async () => {
+  mcp.registerTool("get_my_xp_and_ranking", { description: "Returns your XP breakdown by category and your position in the leaderboard.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_my_xp_and_ranking", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1168,7 +1168,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 6a: get_my_gamification_stats (ADR-0062 #101 P2 final — streak + cycle pts)
-  mcp.tool("get_my_gamification_stats", "Returns your streak + cycle progress: current_streak_count (consecutive cycles with >=1 point — alive if you scored in current cycle OR previous cycle), points_this_cycle (sum of points earned in the current cycle), active_cycles_count (total distinct cycles you scored in), longest_streak_count (your record). Use to populate /profile streak badge or to ask 'how am I doing this cycle?'.", {}, async () => {
+  mcp.registerTool("get_my_gamification_stats", { description: "Returns your streak + cycle progress: current_streak_count (consecutive cycles with >=1 point — alive if you scored in current cycle OR previous cycle), points_this_cycle (sum of points earned in the current cycle), active_cycles_count (total distinct cycles you scored in), longest_streak_count (your record). Use to populate /profile streak badge or to ask 'how am I doing this cycle?'.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_my_gamification_stats", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1180,9 +1180,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 6b: set_my_gamification_visibility (ADR-0050 #101 — LGPD opt-out)
-  mcp.tool("set_my_gamification_visibility", "Toggle your visibility on the gamification leaderboard. Set opt_out=true to hide your name + points from the public ranking (your data is preserved, only display is suppressed). LGPD-compliant member self-management. Idempotent — no-op if value unchanged. ADR-0050 (#101).", {
+  mcp.registerTool("set_my_gamification_visibility", { description: "Toggle your visibility on the gamification leaderboard. Set opt_out=true to hide your name + points from the public ranking (your data is preserved, only display is suppressed). LGPD-compliant member self-management. Idempotent — no-op if value unchanged. ADR-0050 (#101).", inputSchema: z.object({
     opt_out: z.boolean().describe("true = hide me from leaderboard | false = show me on leaderboard")
-  }, async (params: { opt_out: boolean }) => {
+  }) }, async (params: { opt_out: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "set_my_gamification_visibility", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1193,14 +1193,14 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // ─── Champion tools (p161 Fase 4b — SEMANTIC_TAXONOMY.md Q5) ──────────────────
-  mcp.tool("award_champion", "Award a Champion to a member for standout contribution. Surfaces: 'general' (plenary meeting), 'tribe' (tribe meeting), 'deliverable' (artifact/deliverable completion). V4-gated by award_champion action (org-scope for general; initiative-scope for tribe/deliverable). Caps: 3/2/1 per-event, 3 per-grantor-per-event, soft-warn at 5+8+3 per-cycle. Auto-computes points via gamification_rules (base 30/20/40 + 5/criterion, capped 50/40/60). Recipient must be present at event (general/tribe) or be assigned_member/created_by (deliverable). criteria_met: 1-4 strings; justification: ≥50 chars.", {
+  mcp.registerTool("award_champion", { description: "Award a Champion to a member for standout contribution. Surfaces: 'general' (plenary meeting), 'tribe' (tribe meeting), 'deliverable' (artifact/deliverable completion). V4-gated by award_champion action (org-scope for general; initiative-scope for tribe/deliverable). Caps: 3/2/1 per-event, 3 per-grantor-per-event, soft-warn at 5+8+3 per-cycle. Auto-computes points via gamification_rules (base 30/20/40 + 5/criterion, capped 50/40/60). Recipient must be present at event (general/tribe) or be assigned_member/created_by (deliverable). criteria_met: 1-4 strings; justification: ≥50 chars.", inputSchema: z.object({
     recipient_id: z.string().describe("Member UUID receiving the Champion"),
     surface: z.string().describe("'general' | 'tribe' | 'deliverable'"),
     context_kind: z.string().describe("'event' (for general/tribe) | 'deliverable' (tribe_deliverables) | 'artifact' (meeting_artifacts)"),
     context_id: z.string().describe("UUID of the event/deliverable/artifact"),
     criteria_met: z.array(z.string()).describe("Array of 1-4 objective criteria slugs marked by grantor"),
     justification: z.string().describe("Textual justification, ≥50 chars (audit-load-bearing)")
-  }, async (params: { recipient_id: string; surface: string; context_kind: string; context_id: string; criteria_met: string[]; justification: string }) => {
+  }) }, async (params: { recipient_id: string; surface: string; context_kind: string; context_id: string; criteria_met: string[]; justification: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "award_champion", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1218,10 +1218,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  mcp.tool("revoke_champion", "Revoke a Champion previously awarded. Soft-revokes row (status=revoked + audit fields) AND deletes corresponding gamification_points (no XP compounding from revoked Champions). Authority: original awarder within 7-day window, OR manage_platform anytime. Reason ≥10 chars required (audit). ADR p161 Q5.7.", {
+  mcp.registerTool("revoke_champion", { description: "Revoke a Champion previously awarded. Soft-revokes row (status=revoked + audit fields) AND deletes corresponding gamification_points (no XP compounding from revoked Champions). Authority: original awarder within 7-day window, OR manage_platform anytime. Reason ≥10 chars required (audit). ADR p161 Q5.7.", inputSchema: z.object({
     champion_id: z.string().describe("UUID of champions_awarded row to revoke"),
     reason: z.string().describe("Reason for revocation, ≥10 chars (audit-load-bearing)")
-  }, async (params: { champion_id: string; reason: string }) => {
+  }) }, async (params: { champion_id: string; reason: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "revoke_champion", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1232,12 +1232,12 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  mcp.tool("get_champions_ranking", "Ranking of Champion recipients within scope (global or initiative) for a cycle. Returns aggregated stats: total_points + counts by surface (general/tribe/deliverable). Respects LGPD opt-out (gamification_opt_out). Limit clamp [1,100]. Useful for /tribe/[id] leaderboard or /admin transparency UX.", {
+  mcp.registerTool("get_champions_ranking", { description: "Ranking of Champion recipients within scope (global or initiative) for a cycle. Returns aggregated stats: total_points + counts by surface (general/tribe/deliverable). Respects LGPD opt-out (gamification_opt_out). Limit clamp [1,100]. Useful for /tribe/[id] leaderboard or /admin transparency UX.", inputSchema: z.object({
     scope_kind: z.string().optional().describe("'global' (default) | 'initiative'"),
     scope_id: z.string().optional().describe("UUID required when scope_kind='initiative'"),
     cycle_code: z.string().optional().describe("Cycle code (e.g., 'cycle_3'). Defaults to current cycle."),
     limit: z.number().optional().describe("Max rows. Default 20, clamped to [1,100].")
-  }, async (params: { scope_kind?: string; scope_id?: string; cycle_code?: string; limit?: number }) => {
+  }) }, async (params: { scope_kind?: string; scope_id?: string; cycle_code?: string; limit?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_champions_ranking", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1252,9 +1252,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  mcp.tool("get_member_champions_history", "Chronological history of Champions received by a member. Self-view always allowed; cross-member view requires view_pii action OR target not opted-out. Returns history[] (per-Champion details with awarder name, criteria, justification, status) + totals (active_count, revoked_count, active_points, breakdown by surface). Audit-load-bearing.", {
+  mcp.registerTool("get_member_champions_history", { description: "Chronological history of Champions received by a member. Self-view always allowed; cross-member view requires view_pii action OR target not opted-out. Returns history[] (per-Champion details with awarder name, criteria, justification, status) + totals (active_count, revoked_count, active_points, breakdown by surface). Audit-load-bearing.", inputSchema: z.object({
     member_id: z.string().optional().describe("Member UUID. If omitted, returns caller's own history.")
-  }, async (params: { member_id?: string }) => {
+  }) }, async (params: { member_id?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_member_champions_history", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1266,7 +1266,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // ─── Transparency tools (#1087 wave 1 — SSOT catalog + member statement) ──────────
-  mcp.tool("get_gamification_rules_catalog", "SSOT catalog of how points are earned: active gamification rules (slug, pillar, base/bonus/cap/on-time points, trigger source, i18n display/description), champion criteria catalog (per surface), and level tier thresholds. UI and agents must derive ALL displayed point values from this catalog — never hardcode them (ADR-0081 Pattern 47). Use to answer 'how do I earn points?' / 'what is each level threshold?'.", {}, async () => {
+  mcp.registerTool("get_gamification_rules_catalog", { description: "SSOT catalog of how points are earned: active gamification rules (slug, pillar, base/bonus/cap/on-time points, trigger source, i18n display/description), champion criteria catalog (per surface), and level tier thresholds. UI and agents must derive ALL displayed point values from this catalog — never hardcode them (ADR-0081 Pattern 47). Use to answer 'how do I earn points?' / 'what is each level threshold?'.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_gamification_rules_catalog", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1276,12 +1276,12 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  mcp.tool("get_my_points_statement", "Your per-transaction points statement (auditable extrato). Member-scoped via auth.uid() — always the caller's own ledger, no member_id param. Each entry: points, category, rule pillar + display name, reason, granted_by actor (who credited it; null = system flow), champion attribution (awarder + justification + criteria) when applicable, and a reversal flag. Paginated + filterable. Use to answer 'why did I earn N points?' / 'who gave me this champion?'.", {
+  mcp.registerTool("get_my_points_statement", { description: "Your per-transaction points statement (auditable extrato). Member-scoped via auth.uid() — always the caller's own ledger, no member_id param. Each entry: points, category, rule pillar + display name, reason, granted_by actor (who credited it; null = system flow), champion attribution (awarder + justification + criteria) when applicable, and a reversal flag. Paginated + filterable. Use to answer 'why did I earn N points?' / 'who gave me this champion?'.", inputSchema: z.object({
     scope: z.string().optional().describe("'cycle' (default — current cycle window) | 'lifetime'"),
     category: z.string().optional().describe("Filter by rule slug/category (e.g., 'attendance', 'champion_general'). Omit for all."),
     limit: z.number().optional().describe("Page size. Default 50, clamped to [1,200]."),
     offset: z.number().optional().describe("Pagination offset. Default 0.")
-  }, async (params: { scope?: string; category?: string; limit?: number; offset?: number }) => {
+  }) }, async (params: { scope?: string; category?: string; limit?: number; offset?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_my_points_statement", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1296,11 +1296,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  mcp.tool("get_member_xp_pillars", "XP breakdown by pillar for a member (rules table per pillar with earned points/counts). Self-view always allowed; cross-member view requires view_pii (chapter-scoped callers cannot cross chapters) and respects the target's gamification opt-out. scope 'cycle' accepts an explicit cycle_code or defaults to the current cycle. Backs the /profile pillar drill-down.", {
+  mcp.registerTool("get_member_xp_pillars", { description: "XP breakdown by pillar for a member (rules table per pillar with earned points/counts). Self-view always allowed; cross-member view requires view_pii (chapter-scoped callers cannot cross chapters) and respects the target's gamification opt-out. scope 'cycle' accepts an explicit cycle_code or defaults to the current cycle. Backs the /profile pillar drill-down.", inputSchema: z.object({
     member_id: z.string().optional().describe("Member UUID. If omitted, returns the caller's own breakdown."),
     cycle_code: z.string().optional().describe("Cycle code (e.g., 'cycle_3'). Only used when scope='cycle'; defaults to current cycle."),
     scope: z.string().optional().describe("'lifetime' (default) | 'cycle'")
-  }, async (params: { member_id?: string; cycle_code?: string; scope?: string }) => {
+  }) }, async (params: { member_id?: string; cycle_code?: string; scope?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_member_xp_pillars", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1316,7 +1316,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 8: get_my_notifications
-  mcp.tool("get_my_notifications", "Returns your unread notifications.", {}, async () => {
+  mcp.registerTool("get_my_notifications", { description: "Returns your unread notifications.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     const { data, error } = await sb.rpc("get_my_notifications");
@@ -1326,7 +1326,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 9: search_board_cards
-  mcp.tool("search_board_cards", "Searches board cards by keyword (full-text). Specify tribe_id or uses your tribe.", { query: z.string().describe("Search term"), tribe_id: z.number().optional().describe("Tribe ID (1-8). If omitted, uses your assigned tribe.") }, async (params: { query: string; tribe_id?: number }) => {
+  mcp.registerTool("search_board_cards", { description: "Searches board cards by keyword (full-text). Specify tribe_id or uses your tribe.", inputSchema: z.object({ query: z.string().describe("Search term"), tribe_id: z.number().optional().describe("Tribe ID (1-8). If omitted, uses your assigned tribe.") }) }, async (params: { query: string; tribe_id?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "search_board_cards", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1341,7 +1341,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 10: get_hub_announcements
-  mcp.tool("get_hub_announcements", "Returns active announcements from the Hub.", {}, async () => {
+  mcp.registerTool("get_hub_announcements", { description: "Returns active announcements from the Hub.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     const now = new Date().toISOString();
@@ -1354,7 +1354,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // ===== WRITE TOOLS (11-15, 18) =====
 
   // TOOL 11: create_board_card
-  mcp.tool("create_board_card", "Create a new card on a board. If board_id is omitted, uses your tribe's default board.", { title: z.string().describe("Card title"), description: z.string().optional().describe("Card description"), priority: z.string().optional().describe("low|medium|high|urgent"), due_date: z.string().optional().describe("Due date YYYY-MM-DD"), tags: z.string().optional().describe("Comma-separated tags"), board_id: z.string().optional().describe("UUID of the board. Required if you have no tribe_id.") }, async (params: any) => {
+  mcp.registerTool("create_board_card", { description: "Create a new card on a board. If board_id is omitted, uses your tribe's default board.", inputSchema: z.object({ title: z.string().describe("Card title"), description: z.string().optional().describe("Card description"), priority: z.string().optional().describe("low|medium|high|urgent"), due_date: z.string().optional().describe("Due date YYYY-MM-DD"), tags: z.string().optional().describe("Comma-separated tags"), board_id: z.string().optional().describe("UUID of the board. Required if you have no tribe_id.") }) }, async (params: any) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "create_board_card", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1379,7 +1379,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 12: update_card_status
-  mcp.tool("update_card_status", "Move a card to a different status column.", { card_id: z.string().describe("UUID of the card"), status: z.string().describe("backlog|in_progress|review|done|archived") }, async (params: { card_id: string; status: string }) => {
+  mcp.registerTool("update_card_status", { description: "Move a card to a different status column.", inputSchema: z.object({ card_id: z.string().describe("UUID of the card"), status: z.string().describe("backlog|in_progress|review|done|archived") }) }, async (params: { card_id: string; status: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "update_card_status", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1391,7 +1391,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 14: register_attendance
-  mcp.tool("register_attendance", "Register attendance for a member at an event.", { event_id: z.string().describe("UUID of the event"), member_id: z.string().describe("UUID of the member"), present: z.boolean().describe("Whether present") }, async (params: { event_id: string; member_id: string; present: boolean }) => {
+  mcp.registerTool("register_attendance", { description: "Register attendance for a member at an event.", inputSchema: z.object({ event_id: z.string().describe("UUID of the event"), member_id: z.string().describe("UUID of the member"), present: z.boolean().describe("Whether present") }) }, async (params: { event_id: string; member_id: string; present: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "register_attendance", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1404,7 +1404,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 14b: register_showcase
-  mcp.tool("register_showcase", "Register a showcase/protagonist presentation for a member at a general meeting. Awards 15-25 XP depending on type.", { event_id: z.string().describe("UUID of the event"), member_id: z.string().describe("UUID of the presenting member"), showcase_type: z.enum(["case_study", "tool_review", "prompt_week", "quick_insight", "awareness"]).describe("Type: case_study (25XP), tool_review (20XP), prompt_week (20XP), quick_insight (15XP), awareness (15XP)"), title: z.string().optional().describe("Title of the presentation"), notes: z.string().optional().describe("Brief description"), duration_min: z.number().optional().describe("Duration in minutes") }, async (params: any) => {
+  mcp.registerTool("register_showcase", { description: "Register a showcase/protagonist presentation for a member at a general meeting. Awards 15-25 XP depending on type.", inputSchema: z.object({ event_id: z.string().describe("UUID of the event"), member_id: z.string().describe("UUID of the presenting member"), showcase_type: z.enum(["case_study", "tool_review", "prompt_week", "quick_insight", "awareness"]).describe("Type: case_study (25XP), tool_review (20XP), prompt_week (20XP), quick_insight (15XP), awareness (15XP)"), title: z.string().optional().describe("Title of the presentation"), notes: z.string().optional().describe("Brief description"), duration_min: z.number().optional().describe("Duration in minutes") }) }, async (params: any) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "register_showcase", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1417,7 +1417,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 15: send_notification_to_tribe
-  mcp.tool("send_notification_to_tribe", "Send a notification to all active members of your tribe.", { title: z.string().describe("Notification title"), body: z.string().describe("Notification message"), link: z.string().optional().describe("URL link") }, async (params: { title: string; body: string; link?: string }) => {
+  mcp.registerTool("send_notification_to_tribe", { description: "Send a notification to all active members of your tribe.", inputSchema: z.object({ title: z.string().describe("Notification title"), body: z.string().describe("Notification message"), link: z.string().optional().describe("URL link") }) }, async (params: { title: string; body: string; link?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "send_notification_to_tribe", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1438,7 +1438,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // ===== GC-161 TOOLS (16-19) =====
 
   // TOOL 16: get_my_attendance_history
-  mcp.tool("get_my_attendance_history", "Returns your personal attendance history — which meetings you attended or missed.", { limit: z.number().optional().describe("Number of recent events. Default: 30") }, async (params: { limit?: number }) => {
+  mcp.registerTool("get_my_attendance_history", { description: "Returns your personal attendance history — which meetings you attended or missed.", inputSchema: z.object({ limit: z.number().optional().describe("Number of recent events. Default: 30") }) }, async (params: { limit?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_my_attendance_history", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1451,7 +1451,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 17: list_tribe_webinars
-  mcp.tool("list_tribe_webinars", "Returns webinars for your tribe or chapter.", { status: z.string().optional().describe("planned|confirmed|completed|cancelled") }, async (params: { status?: string }) => {
+  mcp.registerTool("list_tribe_webinars", { description: "Returns webinars for your tribe or chapter.", inputSchema: z.object({ status: z.string().optional().describe("planned|confirmed|completed|cancelled") }) }, async (params: { status?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_tribe_webinars", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1465,7 +1465,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 18: create_tribe_event (WRITE)
-  mcp.tool("create_tribe_event", "Create a new tribe meeting or event. Leaders and managers only.", { title: z.string().describe("Event title"), date: z.string().describe("YYYY-MM-DD"), type: z.string().optional().describe("tribo|webinar|comms|lideranca"), duration_minutes: z.number().optional().describe("Duration in minutes. Default: 90") }, async (params: any) => {
+  mcp.registerTool("create_tribe_event", { description: "Create a new tribe meeting or event. Leaders and managers only.", inputSchema: z.object({ title: z.string().describe("Event title"), date: z.string().describe("YYYY-MM-DD"), type: z.string().optional().describe("tribo|webinar|comms|lideranca"), duration_minutes: z.number().optional().describe("Duration in minutes. Default: 90") }) }, async (params: any) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "create_tribe_event", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1477,11 +1477,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: set_tribe_video (WRITE) — #1229 atomic dual-write of the tribe intro video
-  mcp.tool("set_tribe_video", "Set (or clear) a tribe's intro/presentation video. Writes BOTH sources atomically — tribes.video_url/duration (the projection the picker reads) AND initiatives.metadata (V4 primitive) — so they never drift (#1229, kills the manual dual-write). Authority: the tribe's own leader OR manage_platform. Pass an empty url to clear the video. Reflects on the tribe picker on next load, no deploy needed.", {
+  mcp.registerTool("set_tribe_video", { description: "Set (or clear) a tribe's intro/presentation video. Writes BOTH sources atomically — tribes.video_url/duration (the projection the picker reads) AND initiatives.metadata (V4 primitive) — so they never drift (#1229, kills the manual dual-write). Authority: the tribe's own leader OR manage_platform. Pass an empty url to clear the video. Reflects on the tribe picker on next load, no deploy needed.", inputSchema: z.object({
     tribe_id: z.number().describe("Tribe ID (integer, e.g. 5 for Talentos & Upskilling)"),
     url: z.string().describe("Video URL (http/https, e.g. a YouTube watch link). Empty string clears the video."),
     duration: z.string().optional().describe("Human-readable duration label, e.g. '5min'. Optional; omitted/empty clears it.")
-  }, async (params: { tribe_id: number; url: string; duration?: string }) => {
+  }) }, async (params: { tribe_id: number; url: string; duration?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "set_tribe_video", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1493,7 +1493,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 19: get_comms_pending_webinars
-  mcp.tool("get_comms_pending_webinars", "Returns webinars that need communication action.", {}, async () => {
+  mcp.registerTool("get_comms_pending_webinars", { description: "Returns webinars that need communication action.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_comms_pending_webinars", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1506,7 +1506,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // ===== GC-164 TOOLS (20-23) =====
 
   // TOOL 20: get_my_certificates
-  mcp.tool("get_my_certificates", "Returns your certifications, badges, and trails.", {}, async () => {
+  mcp.registerTool("get_my_certificates", { description: "Returns your certifications, badges, and trails.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_my_certificates", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1518,7 +1518,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 21: search_hub_resources
-  mcp.tool("search_hub_resources", "Search the resource library (247+ items) by keyword.", { query: z.string().describe("Search term"), asset_type: z.string().optional().describe("article|video|tool|template|course|book|podcast|other"), limit: z.number().optional().describe("Max results. Default: 15") }, async (params: { query: string; asset_type?: string; limit?: number }) => {
+  mcp.registerTool("search_hub_resources", { description: "Search the resource library (247+ items) by keyword.", inputSchema: z.object({ query: z.string().describe("Search term"), asset_type: z.string().optional().describe("article|video|tool|template|course|book|podcast|other"), limit: z.number().optional().describe("Max results. Default: 15") }) }, async (params: { query: string; asset_type?: string; limit?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "search_hub_resources", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1529,7 +1529,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 22: get_adoption_metrics
-  mcp.tool("get_adoption_metrics", "Returns MCP adoption metrics. Admin/GP only.", {}, async () => {
+  mcp.registerTool("get_adoption_metrics", { description: "Returns MCP adoption metrics. Admin/GP only.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_adoption_metrics", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1541,7 +1541,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 23: get_chapter_kpis
-  mcp.tool("get_chapter_kpis", "Returns KPIs for a chapter. Liaisons and admins can query any chapter.", { chapter: z.string().optional().describe("Chapter code: GO|CE|DF|MG|RS") }, async (params: { chapter?: string }) => {
+  mcp.registerTool("get_chapter_kpis", { description: "Returns KPIs for a chapter. Liaisons and admins can query any chapter.", inputSchema: z.object({ chapter: z.string().optional().describe("Chapter code: GO|CE|DF|MG|RS") }) }, async (params: { chapter?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_chapter_kpis", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1558,7 +1558,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // ===== SPRINT 7 TOOLS (24-26) =====
 
   // TOOL 24: get_tribe_dashboard
-  mcp.tool("get_tribe_dashboard", "Returns a full tribe dashboard: members, cards, attendance, XP, meetings. Leaders and admins.", { tribe_id: z.number().optional().describe("Tribe ID (1-8). If omitted, uses your tribe.") }, async (params: { tribe_id?: number }) => {
+  mcp.registerTool("get_tribe_dashboard", { description: "Returns a full tribe dashboard: members, cards, attendance, XP, meetings. Leaders and admins.", inputSchema: z.object({ tribe_id: z.number().optional().describe("Tribe ID (1-8). If omitted, uses your tribe.") }) }, async (params: { tribe_id?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_tribe_dashboard", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1573,7 +1573,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 25: get_attendance_ranking
-  mcp.tool("get_attendance_ranking", "Returns the attendance ranking — members sorted by attendance rate and total meetings.", {}, async () => {
+  mcp.registerTool("get_attendance_ranking", { description: "Returns the attendance ranking — members sorted by attendance rate and total meetings.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_attendance_ranking", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1584,7 +1584,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 26: get_portfolio_overview
-  mcp.tool("get_portfolio_overview", "Returns the executive portfolio overview — all boards, cards, statuses, and overdue items. Admin/GP only.", {}, async () => {
+  mcp.registerTool("get_portfolio_overview", { description: "Returns the executive portfolio overview — all boards, cards, statuses, and overdue items. Admin/GP only.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_portfolio_overview", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1598,7 +1598,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // ===== SPRINT 9 TOOLS (27-29) — Tier 2 =====
 
   // TOOL 27: get_operational_alerts
-  mcp.tool("get_operational_alerts", "Returns operational alerts — inactivity, overdue cards, taxonomy drift. Admin/GP only.", {}, async () => {
+  mcp.registerTool("get_operational_alerts", { description: "Returns operational alerts — inactivity, overdue cards, taxonomy drift. Admin/GP only.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_operational_alerts", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1610,9 +1610,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // get_recurrence_stockout (#415) — recurring series running out of future occurrences
-  mcp.tool("get_recurrence_stockout", "Lists recurring event series running out of future occurrences (recently active, last date within the horizon, no events beyond it). Returns estimated cadence, last date, next expected date, and suggested next dates to resupply. Requires manage_event.", {
+  mcp.registerTool("get_recurrence_stockout", { description: "Lists recurring event series running out of future occurrences (recently active, last date within the horizon, no events beyond it). Returns estimated cadence, last date, next expected date, and suggested next dates to resupply. Requires manage_event.", inputSchema: z.object({
     horizon_days: z.number().int().optional().describe("Days ahead within which a series counts as low-on-buffer. Default: 30")
-  }, async (params: any) => {
+  }) }, async (params: any) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_recurrence_stockout", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1624,7 +1624,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 28: get_cycle_report
-  mcp.tool("get_cycle_report", "Returns a full cycle report — members, tribes, attendance, deliverables, KPIs. Admin/GP only.", {}, async () => {
+  mcp.registerTool("get_cycle_report", { description: "Returns a full cycle report — members, tribes, attendance, deliverables, KPIs. Admin/GP only.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_cycle_report", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1636,7 +1636,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 29: get_annual_kpis
-  mcp.tool("get_annual_kpis", "Returns annual KPIs — targets vs actuals across all areas. Admin/Sponsor only.", {}, async () => {
+  mcp.registerTool("get_annual_kpis", { description: "Returns annual KPIs — targets vs actuals across all areas. Admin/Sponsor only.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_annual_kpis", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1650,7 +1650,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // ===== P1 WAVE — 7 new tools (30-36) =====
 
   // TOOL 30: get_event_detail — All authenticated members
-  mcp.tool("get_event_detail", "Returns full event detail: agenda, minutes, action items, attendance.", { event_id: z.string().describe("UUID of the event") }, async (params: { event_id: string }) => {
+  mcp.registerTool("get_event_detail", { description: "Returns full event detail: agenda, minutes, action items, attendance.", inputSchema: z.object({ event_id: z.string().describe("UUID of the event") }) }, async (params: { event_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_event_detail", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1662,7 +1662,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 31: get_comms_dashboard — Comms team + Admin
-  mcp.tool("get_comms_dashboard", "Returns communications dashboard: publications by status/format, backlog, overdue items. Requires comms_leader, admin, or manager role.", {}, async () => {
+  mcp.registerTool("get_comms_dashboard", { description: "Returns communications dashboard: publications by status/format, backlog, overdue items. Requires comms_leader, admin, or manager role.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_comms_dashboard", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1674,7 +1674,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 32: get_campaign_analytics — Comms team + Admin
-  mcp.tool("get_campaign_analytics", "Returns email campaign analytics: opens, clicks, bounces. Admin/Comms only.", { send_id: z.string().optional().describe("UUID of specific campaign send. If omitted, returns all campaigns.") }, async (params: { send_id?: string }) => {
+  mcp.registerTool("get_campaign_analytics", { description: "Returns email campaign analytics: opens, clicks, bounces. Admin/Comms only.", inputSchema: z.object({ send_id: z.string().optional().describe("UUID of specific campaign send. If omitted, returns all campaigns.") }) }, async (params: { send_id?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_campaign_analytics", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1686,7 +1686,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 33: get_partner_pipeline — Sponsors + Admin
-  mcp.tool("get_partner_pipeline", "Returns partner pipeline: entities by status, stale alerts, contact info. Sponsors/Admin only.", {}, async () => {
+  mcp.registerTool("get_partner_pipeline", { description: "Returns partner pipeline: entities by status, stale alerts, contact info. Sponsors/Admin only.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_partner_pipeline", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1698,7 +1698,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 34: get_public_impact_data — All authenticated members
-  mcp.tool("get_public_impact_data", "Returns public impact data: chapters, members, publications, partners, timeline, recognitions.", {}, async () => {
+  mcp.registerTool("get_public_impact_data", { description: "Returns public impact data: chapters, members, publications, partners, timeline, recognitions.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_public_impact_data", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1712,7 +1712,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // #188 re-gate: was manage_member (admin-only over-restriction). The underlying RPC already gates
   // on curate_content OR write_board; the wrapper now mirrors that so curators can reach their own
   // dashboard via MCP (the wrapper must not be stricter than the RPC it fronts).
-  mcp.tool("get_curation_dashboard", "Returns curation workflow dashboard: pending items, SLA compliance, reviewer stats. Requires curation or board-write authority.", {}, async () => {
+  mcp.registerTool("get_curation_dashboard", { description: "Returns curation workflow dashboard: pending items, SLA compliance, reviewer stats. Requires curation or board-write authority.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_curation_dashboard", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1735,9 +1735,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // per-caller eligible_actions, and a caller capability block. The stable envelope #188 exposes.
   // Drive layer (#190/#301): per-item drive_permission_status + grant role/errors/expiry are
   // populated only for curate_content/manage_platform callers (null otherwise); caller.can_see_drive flags it.
-  mcp.tool("get_curation_queue_state", "Returns the curation queue with normalized per-item state: curation_status, SLA, review round/count, per-caller eligible_actions, and a caller capability block. For curate_content/manage_platform callers each item also carries Drive grant state (drive_permission_status missing|pending|error|ready, drive_grant_role, drive_grant_errors, missing_drive_access, temporary_access_expires_or_revokes_on). Read access requires curate_content, write_board, or participate_in_governance_review.", {
+  mcp.registerTool("get_curation_queue_state", { description: "Returns the curation queue with normalized per-item state: curation_status, SLA, review round/count, per-caller eligible_actions, and a caller capability block. For curate_content/manage_platform callers each item also carries Drive grant state (drive_permission_status missing|pending|error|ready, drive_grant_role, drive_grant_errors, missing_drive_access, temporary_access_expires_or_revokes_on). Read access requires curate_content, write_board, or participate_in_governance_review.", inputSchema: z.object({
     status: z.string().optional().describe("Filter by curation_status: 'peer_review' | 'leader_review' | 'curation_pending'. Omit for the full active queue.")
-  }, async (params: { status?: string }) => {
+  }) }, async (params: { status?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_curation_queue_state", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1751,12 +1751,12 @@ function registerTools(mcp: McpServer, sb: Sb) {
 
   // TOOL: submit_curation_review — Governance reviewers only. Records a structured review decision
   // for a curation_pending item; on the Nth approval (reviewers_required) the RPC auto-publishes.
-  mcp.tool("submit_curation_review", "Submit a structured curation review for a board item in curation_pending. decision ∈ approved|returned_for_revision|rejected. On reaching reviewers_required approvals the item auto-publishes; returned_for_revision/rejected route it back to draft; the review stays in the curation record and in the decision notice to the author (not appended to the card). Requires participate_in_governance_review.", {
+  mcp.registerTool("submit_curation_review", { description: "Submit a structured curation review for a board item in curation_pending. decision ∈ approved|returned_for_revision|rejected. On reaching reviewers_required approvals the item auto-publishes; returned_for_revision/rejected route it back to draft; the review stays in the curation record and in the decision notice to the author (not appended to the card). Requires participate_in_governance_review.", inputSchema: z.object({
     item_id: z.string().describe("UUID of the board item under curation"),
     decision: z.enum(["approved", "returned_for_revision", "rejected"]).describe("Review decision"),
     criteria_scores: z.record(z.string(), z.number()).optional().describe("Optional rubric scores 1-5 per criterion: clarity, originality, adherence, relevance, ethics"),
     feedback_notes: z.string().optional().describe("Optional reviewer feedback (kept in the curation record and sent to the author with the decision)")
-  }, async (params: { item_id: string; decision: string; criteria_scores?: Record<string, number>; feedback_notes?: string }) => {
+  }) }, async (params: { item_id: string; decision: string; criteria_scores?: Record<string, number>; feedback_notes?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "submit_curation_review", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1776,11 +1776,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // TOOL: submit_for_curation (#2621) — envia o card a curadoria. Sem canV4 de proposito: quem decide
   // e a RPC (governanca OU lider de tribo, ADR-0041), e um portao de governanca aqui barraria os
   // lideres de tribo, que sao quem envia. Ver submitForCurationAndReadState.
-  mcp.tool("submit_for_curation", "Submit a board item (card) to the curation committee: curation_status draft|leader_review -> curation_pending, with the SLA due date and automatic reviewer assignment. Moving a card to the 'review' column does NOT submit it to curation; this tool does. Authority and eligibility are decided by the RPC (participate_in_governance_review OR tribe leader; only publishable artifacts, #2447) and its refusal is returned as-is. Optional target_venue/target_date record the publication destination first (see their descriptions). Returns the resulting curation_status, curation_due_at, review_round and how many reviewers were assigned.", {
+  mcp.registerTool("submit_for_curation", { description: "Submit a board item (card) to the curation committee: curation_status draft|leader_review -> curation_pending, with the SLA due date and automatic reviewer assignment. Moving a card to the 'review' column does NOT submit it to curation; this tool does. Authority and eligibility are decided by the RPC (participate_in_governance_review OR tribe leader; only publishable artifacts, #2447) and its refusal is returned as-is. Optional target_venue/target_date record the publication destination first (see their descriptions). Returns the resulting curation_status, curation_due_at, review_round and how many reviewers were assigned.", inputSchema: z.object({
     item_id: z.string().describe("UUID of the board item to submit to curation"),
     target_venue: z.string().nullish().describe("Optional publication destination with its own deadline (journal, event, newsletter), free text up to 200 characters. Pass it only if the user named one; never invent it. Recorded BEFORE the submission and kept even if the submission is refused. Omit to keep the stored value; empty string or null clears it."),
     target_date: z.string().nullish().describe("Optional target date of that destination, YYYY-MM-DD. Same rules as target_venue: only if the user gave it, recorded before submitting, omit to keep, empty string or null clears. Curation is alerted when its due date falls after it.")
-  }, async (params: { item_id: string; target_venue?: string | null; target_date?: string | null }) => {
+  }) }, async (params: { item_id: string; target_venue?: string | null; target_date?: string | null }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "submit_for_curation", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1796,11 +1796,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
 
   // TOOL: assign_curation_reviewer — Governance reviewers only. Designates a curator (curate_content
   // or co_gp) as reviewer for a given review round; blocks designating the item author as sole reviewer.
-  mcp.tool("assign_curation_reviewer", "Assign a reviewer to a board item for a curation review round. Caller requires participate_in_governance_review; the reviewer must hold curate_content (or co_gp). The RPC blocks designating the item author as the sole reviewer for the round.", {
+  mcp.registerTool("assign_curation_reviewer", { description: "Assign a reviewer to a board item for a curation review round. Caller requires participate_in_governance_review; the reviewer must hold curate_content (or co_gp). The RPC blocks designating the item author as the sole reviewer for the round.", inputSchema: z.object({
     item_id: z.string().describe("UUID of the board item"),
     reviewer_id: z.string().describe("members.id UUID of the curator to assign as reviewer"),
     round: z.number().int().describe("Review round number (use review_round from get_curation_queue_state)")
-  }, async (params: { item_id: string; reviewer_id: string; round: number }) => {
+  }) }, async (params: { item_id: string; reviewer_id: string; round: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "assign_curation_reviewer", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1818,7 +1818,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 36: get_tribe_deliverables — Leaders + Admin
-  mcp.tool("get_tribe_deliverables", "Returns deliverables for a tribe: status, deadlines, cycle tracking.", { tribe_id: z.number().optional().describe("Tribe ID (1-8). If omitted, uses your tribe."), cycle_code: z.string().optional().describe("Cycle code. Default: current cycle.") }, async (params: { tribe_id?: number; cycle_code?: string }) => {
+  mcp.registerTool("get_tribe_deliverables", { description: "Returns deliverables for a tribe: status, deadlines, cycle tracking.", inputSchema: z.object({ tribe_id: z.number().optional().describe("Tribe ID (1-8). If omitted, uses your tribe."), cycle_code: z.string().optional().describe("Cycle code. Default: current cycle.") }) }, async (params: { tribe_id?: number; cycle_code?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_tribe_deliverables", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1835,7 +1835,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // ===== P2 WAVE — 4 new tools (37-40) =====
 
   // TOOL 37: get_pilots_summary — Sponsors + Admin
-  mcp.tool("get_pilots_summary", "Returns AI pilot projects summary: status, metrics, hypothesis, progress.", {}, async () => {
+  mcp.registerTool("get_pilots_summary", { description: "Returns AI pilot projects summary: status, metrics, hypothesis, progress.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_pilots_summary", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1846,7 +1846,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 38: get_comms_metrics_by_channel — Comms team + Admin
-  mcp.tool("get_comms_metrics_by_channel", "Returns latest communication metrics by channel (LinkedIn, Instagram, YouTube). Comms/Admin only.", { days: z.number().optional().describe("Lookback period in days. Default: 14") }, async (params: { days?: number }) => {
+  mcp.registerTool("get_comms_metrics_by_channel", { description: "Returns latest communication metrics by channel (LinkedIn, Instagram, YouTube). Comms/Admin only.", inputSchema: z.object({ days: z.number().optional().describe("Lookback period in days. Default: 14") }) }, async (params: { days?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_comms_metrics_by_channel", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1857,7 +1857,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 38.1 (#131): get_comms_pipeline — Comms self-service: webinars promo asset readiness
-  mcp.tool("get_comms_pipeline", "Returns webinars pipeline with promo asset readiness (briefing_doc / sympla_event / promo_kit / comms_kickoff). Comms/Board/Admin only.", {}, async () => {
+  mcp.registerTool("get_comms_pipeline", { description: "Returns webinars pipeline with promo asset readiness (briefing_doc / sympla_event / promo_kit / comms_kickoff). Comms/Board/Admin only.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_comms_pipeline", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1872,13 +1872,13 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 38.2 (#131): update_webinar_comms_assets — Comms self-service patcher
-  mcp.tool("update_webinar_comms_assets", "Patches webinar promo assets (briefing_doc_url / sympla_event_url / promo_kit_url / mark comms kickoff). Comms/Board/Admin only.", {
+  mcp.registerTool("update_webinar_comms_assets", { description: "Patches webinar promo assets (briefing_doc_url / sympla_event_url / promo_kit_url / mark comms kickoff). Comms/Board/Admin only.", inputSchema: z.object({
     webinar_id: z.string().describe("Webinar UUID"),
     briefing_doc_url: z.string().optional().describe("Briefing doc URL (Drive/Notion). Optional."),
     sympla_event_url: z.string().optional().describe("Sympla event URL. Optional."),
     promo_kit_url: z.string().optional().describe("Promo kit URL (Drive folder). Optional."),
     mark_kickoff: z.boolean().optional().describe("Mark comms_kickoff_at = now() if not already set. Default: false")
-  }, async (params: { webinar_id: string; briefing_doc_url?: string; sympla_event_url?: string; promo_kit_url?: string; mark_kickoff?: boolean }) => {
+  }) }, async (params: { webinar_id: string; briefing_doc_url?: string; sympla_event_url?: string; promo_kit_url?: string; mark_kickoff?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "update_webinar_comms_assets", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1901,7 +1901,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // ===== #130 WEBINAR PROPOSALS WORKFLOW (5 tools) =====
 
   // create_webinar_proposal — any active member proposes a webinar (status=submitted)
-  mcp.tool("create_webinar_proposal", "Propõe um webinar para review do comitê. Status inicial: submitted. format_type: palestra|painel|dupla|lightning|workshop.", {
+  mcp.registerTool("create_webinar_proposal", { description: "Propõe um webinar para review do comitê. Status inicial: submitted. format_type: palestra|painel|dupla|lightning|workshop.", inputSchema: z.object({
     proposed_title: z.string().describe("Título proposto do webinar"),
     format_type: z.string().describe("Formato: palestra | painel | dupla | lightning | workshop"),
     proposed_by_tribe_id: z.number().optional().describe("Tribe ID que propôs (opcional)"),
@@ -1910,7 +1910,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
     proposed_speakers: z.array(z.string()).optional().describe("Array de member UUIDs sugeridos como palestrantes (opcional)"),
     quadrant_anchor: z.number().optional().describe("ID do quadrante âncora (integer; opcional)"),
     notes: z.string().optional().describe("Notas / contexto adicional (opcional)")
-  }, async (params: { proposed_title: string; format_type: string; proposed_by_tribe_id?: number; series_id?: string; themes?: string[]; proposed_speakers?: string[]; quadrant_anchor?: number; notes?: string }) => {
+  }) }, async (params: { proposed_title: string; format_type: string; proposed_by_tribe_id?: number; series_id?: string; themes?: string[]; proposed_speakers?: string[]; quadrant_anchor?: number; notes?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "create_webinar_proposal", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1930,7 +1930,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // update_webinar_proposal — proposer or comitê edits (only pre-approval states)
-  mcp.tool("update_webinar_proposal", "Edita proposal pré-aprovação. Apenas proposer ou comitê (manage_event/manage_member). Permitido em status draft/submitted/review.", {
+  mcp.registerTool("update_webinar_proposal", { description: "Edita proposal pré-aprovação. Apenas proposer ou comitê (manage_event/manage_member). Permitido em status draft/submitted/review.", inputSchema: z.object({
     proposal_id: z.string().describe("UUID da proposal"),
     proposed_title: z.string().optional(),
     format_type: z.string().optional().describe("palestra | painel | dupla | lightning | workshop"),
@@ -1940,7 +1940,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
     proposed_speakers: z.array(z.string()).optional(),
     quadrant_anchor: z.number().optional(),
     notes: z.string().optional()
-  }, async (params: { proposal_id: string; proposed_title?: string; format_type?: string; proposed_by_tribe_id?: number; series_id?: string; themes?: string[]; proposed_speakers?: string[]; quadrant_anchor?: number; notes?: string }) => {
+  }) }, async (params: { proposal_id: string; proposed_title?: string; format_type?: string; proposed_by_tribe_id?: number; series_id?: string; themes?: string[]; proposed_speakers?: string[]; quadrant_anchor?: number; notes?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "update_webinar_proposal", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1961,12 +1961,12 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // review_webinar_proposal — comitê approve/reject (manage_event)
-  mcp.tool("review_webinar_proposal", "Comitê review de proposal: approve | reject | mark_review. Requer manage_event. rejection_reason obrigatório quando decision=reject.", {
+  mcp.registerTool("review_webinar_proposal", { description: "Comitê review de proposal: approve | reject | mark_review. Requer manage_event. rejection_reason obrigatório quando decision=reject.", inputSchema: z.object({
     proposal_id: z.string().describe("UUID da proposal"),
     decision: z.string().describe("approve | reject | mark_review"),
     rejection_reason: z.string().optional().describe("Razão da rejeição (obrigatória quando decision=reject)"),
     review_notes: z.string().optional().describe("Notas adicionais do reviewer")
-  }, async (params: { proposal_id: string; decision: string; rejection_reason?: string; review_notes?: string }) => {
+  }) }, async (params: { proposal_id: string; decision: string; rejection_reason?: string; review_notes?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "review_webinar_proposal", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -1983,13 +1983,13 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // convert_proposal_to_webinar — only when status=approved (manage_event)
-  mcp.tool("convert_proposal_to_webinar", "Converte proposal aprovada em webinar row. Status deve ser approved. Cria webinars row + linka via webinar_id. Requer manage_event.", {
+  mcp.registerTool("convert_proposal_to_webinar", { description: "Converte proposal aprovada em webinar row. Status deve ser approved. Cria webinars row + linka via webinar_id. Requer manage_event.", inputSchema: z.object({
     proposal_id: z.string().describe("UUID da proposal aprovada"),
     scheduled_at: z.string().describe("ISO timestamp da data/hora do webinar (timestamptz)"),
     chapter_code: z.string().describe("Chapter code (ex: GO, CE, DF, MG, RS)"),
     duration_min: z.number().optional().describe("Duração em minutos. Default: 60"),
     initiative_id: z.string().optional().describe("UUID da initiative associada (opcional)")
-  }, async (params: { proposal_id: string; scheduled_at: string; chapter_code: string; duration_min?: number; initiative_id?: string }) => {
+  }) }, async (params: { proposal_id: string; scheduled_at: string; chapter_code: string; duration_min?: number; initiative_id?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "convert_proposal_to_webinar", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2007,9 +2007,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // list_webinar_proposals — read view (proposer sees own; comitê sees all)
-  mcp.tool("list_webinar_proposals", "Lista webinar proposals. Membros veem apenas próprias; comitê (manage_event/manage_member) vê todas. Filter por status opcional.", {
+  mcp.registerTool("list_webinar_proposals", { description: "Lista webinar proposals. Membros veem apenas próprias; comitê (manage_event/manage_member) vê todas. Filter por status opcional.", inputSchema: z.object({
     status_filter: z.string().optional().describe("Filtrar por status: draft | submitted | review | approved | rejected | converted_to_webinar")
-  }, async (params: { status_filter?: string }) => {
+  }) }, async (params: { status_filter?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_webinar_proposals", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2025,7 +2025,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // ADR-0020 Accepted + Amendment 1. PM decisions 2A+2B+2C+2D ratified.
 
   // propose_publication_idea — any active member
-  mcp.tool("propose_publication_idea", "Propõe uma idea de publicação no pipeline unificado. Qualquer member ativo. Status inicial: draft. source_type opcional: meeting_action|hub_resource|wiki_page|external_research|experiment|partnership|webinar|ata_decision|other.", {
+  mcp.registerTool("propose_publication_idea", { description: "Propõe uma idea de publicação no pipeline unificado. Qualquer member ativo. Status inicial: draft. source_type opcional: meeting_action|hub_resource|wiki_page|external_research|experiment|partnership|webinar|ata_decision|other.", inputSchema: z.object({
     title: z.string().describe("Título da idea"),
     summary: z.string().optional().describe("Resumo / sinopse"),
     source_type: z.string().optional().describe("Tipo de fonte (polymorphic): meeting_action | hub_resource | wiki_page | external_research | experiment | partnership | webinar | ata_decision | other"),
@@ -2039,7 +2039,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
     target_languages: z.array(z.string()).optional().describe("Idiomas alvo. Default: ['pt-BR']. Ex: ['pt-BR','en-US']"),
     metadata: z.record(z.string(), z.any()).optional().describe("Metadata jsonb (AI-generated flag, originality check ref, etc)"),
     themes: z.array(z.string()).optional().describe("Themes/tags da idea (text[]). Propagados como blog_posts.tags quando fork to blog channel.")
-  }, async (params: { title: string; summary?: string; source_type?: string; source_id?: string; tribe_id?: number; initiative_id?: string; author_ids?: string[]; proposed_channels?: string[]; series_id?: string; series_position?: number; target_languages?: string[]; metadata?: Record<string, unknown>; themes?: string[] }) => {
+  }) }, async (params: { title: string; summary?: string; source_type?: string; source_id?: string; tribe_id?: number; initiative_id?: string; author_ids?: string[]; proposed_channels?: string[]; series_id?: string; series_position?: number; target_languages?: string[]; metadata?: Record<string, unknown>; themes?: string[] }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "propose_publication_idea", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2064,12 +2064,12 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // advance_idea_stage — state machine transitions
-  mcp.tool("advance_idea_stage", "Avança state da idea. 9 stages: draft → proposed → researching → writing → review → curation → approved → published → archived. Approved/published só comitê (manage_event). Rework permitido: review/curation → writing.", {
+  mcp.registerTool("advance_idea_stage", { description: "Avança state da idea. 9 stages: draft → proposed → researching → writing → review → curation → approved → published → archived. Approved/published só comitê (manage_event). Rework permitido: review/curation → writing.", inputSchema: z.object({
     idea_id: z.string().describe("UUID da idea"),
     new_stage: z.string().describe("Próximo stage"),
     review_sub_stage: z.string().optional().describe("Quando new_stage=review: tribe_review | leader_review"),
     notes: z.string().optional().describe("Notas do reviewer (especialmente para archived)")
-  }, async (params: { idea_id: string; new_stage: string; review_sub_stage?: string; notes?: string }) => {
+  }) }, async (params: { idea_id: string; new_stage: string; review_sub_stage?: string; notes?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "advance_idea_stage", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2085,11 +2085,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // fork_idea_to_channel — W3.1+W3.2+W3.3: auto-scaffold blog OR newsletter OR social brief
-  mcp.tool("fork_idea_to_channel", "Registra intenção de fork de idea para canal + auto-scaffold downstream artifact se idea status IN (approved, published). Channels: 'blog'/'blog_post' → cria blog_posts draft; 'newsletter'/'email' → cria campaign_templates draft (category=newsletter); 'linkedin'/'instagram'/'twitter'/'youtube'/'tiktok'/'facebook'/'medium'/'dev_to'/'social' → registra brief em idea.metadata.briefs[channel] (V1 Opção B; V2 may migrate to comms_briefs table). Idempotent: blog/newsletter return existing row; social briefs overwrite latest payload_hint per channel. Multi-channel supported.", {
+  mcp.registerTool("fork_idea_to_channel", { description: "Registra intenção de fork de idea para canal + auto-scaffold downstream artifact se idea status IN (approved, published). Channels: 'blog'/'blog_post' → cria blog_posts draft; 'newsletter'/'email' → cria campaign_templates draft (category=newsletter); 'linkedin'/'instagram'/'twitter'/'youtube'/'tiktok'/'facebook'/'medium'/'dev_to'/'social' → registra brief em idea.metadata.briefs[channel] (V1 Opção B; V2 may migrate to comms_briefs table). Idempotent: blog/newsletter return existing row; social briefs overwrite latest payload_hint per channel. Multi-channel supported.", inputSchema: z.object({
     idea_id: z.string().describe("UUID da idea"),
     channel: z.string().describe("Canal alvo (ex: blog, newsletter, linkedin, medium, dev_to, pmi_org, pm_com, youtube, podcast)"),
     payload_hint: z.record(z.string(), z.any()).optional().describe("Sugestões de payload (ex: campaign_template_id, blog_post category) para W3")
-  }, async (params: { idea_id: string; channel: string; payload_hint?: Record<string, unknown> }) => {
+  }) }, async (params: { idea_id: string; channel: string; payload_hint?: Record<string, unknown> }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "fork_idea_to_channel", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2106,14 +2106,14 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // schedule_comms_post — #1099 on-ramp "conteúdo → fila → rede": enfileira post datado
   // em comms_scheduled_posts; o cron publish-scheduled drena e publica via publish-instagram
   // / publish-linkedin. Fecha o gap do fork_idea_to_channel (que só grava brief).
-  mcp.tool("schedule_comms_post", "Agenda post orgânico datado na fila comms_scheduled_posts (drain: cron publish-scheduled a cada 15min). channel: instagram (media_type IMAGE/CAROUSEL/REELS/STORIES) | linkedin (TEXT/IMAGE/VIDEO/ARTICLE/DOCUMENT). payload = corpo do publisher do canal (ex.: REELS {video_url, caption}; CAROUSEL {children:[{image_url}...], caption}; DOCUMENT {document_url, title, text}). Mídia por URL PÚBLICA (bucket comms-media). Valida canal×tipo×payload na hora (não deixa row fadado a falhar no drain). idea_id opcional liga à publication_idea (exige stage approved/published). COPY POR REDE (#1495): LinkedIn sem hashtag, sem parágrafo institucional do Núcleo, CTA 'Link do evento:' sem emoji; Instagram leva hashtags e 'link na bio' (URL não é clicável lá). Violação volta em copy_lint, não bloqueia. Gate: manage_comms.", {
+  mcp.registerTool("schedule_comms_post", { description: "Agenda post orgânico datado na fila comms_scheduled_posts (drain: cron publish-scheduled a cada 15min). channel: instagram (media_type IMAGE/CAROUSEL/REELS/STORIES) | linkedin (TEXT/IMAGE/VIDEO/ARTICLE/DOCUMENT). payload = corpo do publisher do canal (ex.: REELS {video_url, caption}; CAROUSEL {children:[{image_url}...], caption}; DOCUMENT {document_url, title, text}). Mídia por URL PÚBLICA (bucket comms-media). Valida canal×tipo×payload na hora (não deixa row fadado a falhar no drain). idea_id opcional liga à publication_idea (exige stage approved/published). COPY POR REDE (#1495): LinkedIn sem hashtag, sem parágrafo institucional do Núcleo, CTA 'Link do evento:' sem emoji; Instagram leva hashtags e 'link na bio' (URL não é clicável lá). Violação volta em copy_lint, não bloqueia. Gate: manage_comms.", inputSchema: z.object({
     channel: z.enum(["instagram", "linkedin"]).describe("Canal de publicação"),
     media_type: z.enum(["IMAGE", "CAROUSEL", "REELS", "STORIES", "TEXT", "VIDEO", "ARTICLE", "DOCUMENT"]).describe("Tipo de mídia (precisa ser suportado pelo canal)"),
     payload: z.record(z.string(), z.any()).describe("Corpo do publisher do canal (caption/text, image_url/video_url/document_url/children/title...)"),
     scheduled_at: z.string().describe("Quando publicar (ISO 8601 com timezone, ex. 2026-07-06T13:00:00Z). O drain roda a cada 15min"),
     label: z.string().optional().describe("Rótulo humano, ex. 'carousel:cycle3_encerramento'"),
     idea_id: z.string().optional().describe("UUID da publication_idea de origem (proveniência; exige stage approved/published)")
-  }, async (params: { channel: string; media_type: string; payload: Record<string, unknown>; scheduled_at: string; label?: string; idea_id?: string }) => {
+  }) }, async (params: { channel: string; media_type: string; payload: Record<string, unknown>; scheduled_at: string; label?: string; idea_id?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "schedule_comms_post", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2140,9 +2140,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // cancel_scheduled_comms_post — undo do agendamento (só pending)
-  mcp.tool("cancel_scheduled_comms_post", "Cancela um post agendado ainda pending na fila comms_scheduled_posts (pending → canceled). Posts já published/failed não são canceláveis daqui. Gate: manage_comms.", {
+  mcp.registerTool("cancel_scheduled_comms_post", { description: "Cancela um post agendado ainda pending na fila comms_scheduled_posts (pending → canceled). Posts já published/failed não são canceláveis daqui. Gate: manage_comms.", inputSchema: z.object({
     id: z.string().describe("UUID do row na fila (retornado por schedule_comms_post / list_scheduled_comms_posts)")
-  }, async (params: { id: string }) => {
+  }) }, async (params: { id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "cancel_scheduled_comms_post", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2155,12 +2155,12 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // list_scheduled_comms_posts — visibilidade da fila (status/erros/permalinks)
-  mcp.tool("list_scheduled_comms_posts", "Lista a fila comms_scheduled_posts (posts agendados/publicados/falhos por canal), com attempts, error e permalink. include_payload=true inclui o corpo completo. Gate: manage_comms.", {
+  mcp.registerTool("list_scheduled_comms_posts", { description: "Lista a fila comms_scheduled_posts (posts agendados/publicados/falhos por canal), com attempts, error e permalink. include_payload=true inclui o corpo completo. Gate: manage_comms.", inputSchema: z.object({
     channel: z.enum(["instagram", "linkedin"]).optional().describe("Filtrar por canal"),
     status: z.enum(["pending", "publishing", "published", "failed", "canceled"]).optional().describe("Filtrar por status"),
     limit: z.number().optional().describe("Máx de rows (default 50, teto 200)"),
     include_payload: z.boolean().optional().describe("Incluir o payload completo de cada row (default false)")
-  }, async (params: { channel?: string; status?: string; limit?: number; include_payload?: boolean }) => {
+  }) }, async (params: { channel?: string; status?: string; limit?: number; include_payload?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_scheduled_comms_posts", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2176,11 +2176,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // link_idea_to_series — attach to publication_series
-  mcp.tool("link_idea_to_series", "Liga idea a uma publication_series ativa com optional position. Apenas proposer ou comitê (manage_event/manage_member).", {
+  mcp.registerTool("link_idea_to_series", { description: "Liga idea a uma publication_series ativa com optional position. Apenas proposer ou comitê (manage_event/manage_member).", inputSchema: z.object({
     idea_id: z.string().describe("UUID da idea"),
     series_id: z.string().describe("UUID da publication_series (deve estar is_active=true)"),
     position: z.number().optional().describe("Position dentro da série (opcional)")
-  }, async (params: { idea_id: string; series_id: string; position?: number }) => {
+  }) }, async (params: { idea_id: string; series_id: string; position?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "link_idea_to_series", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2195,11 +2195,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // get_idea_pipeline — read view (proposer sees own; comitê sees all)
-  mcp.tool("get_idea_pipeline", "Lista publication_ideas com summary by_stage. Members veem apenas próprias; comitê vê todas. Filtros: tribe_id, stage, series_id (todos opcionais).", {
+  mcp.registerTool("get_idea_pipeline", { description: "Lista publication_ideas com summary by_stage. Members veem apenas próprias; comitê vê todas. Filtros: tribe_id, stage, series_id (todos opcionais).", inputSchema: z.object({
     tribe_id: z.number().optional().describe("Filtrar por tribe ID (opcional)"),
     stage_filter: z.string().optional().describe("Filtrar por stage: draft | proposed | researching | writing | review | curation | approved | published | archived"),
     series_id: z.string().optional().describe("Filtrar por publication_series UUID (opcional)")
-  }, async (params: { tribe_id?: number; stage_filter?: string; series_id?: string }) => {
+  }) }, async (params: { tribe_id?: number; stage_filter?: string; series_id?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_idea_pipeline", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2218,9 +2218,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // wrappers that used to live here were retired in #1247 — see ADR-0123.)
 
   // update_my_application — patch own non-evaluator fields
-  mcp.tool("update_my_application", "Atualiza campos do próprio application em ciclo ativo. Allowed: linkedin_url, resume_url, motivation_letter, areas_of_interest, leadership_experience, academic_background, non_pmi_experience, availability_declared, proposed_theme, credly_url, linkedin_relevant_posts, reason_for_applying, phone. Bloqueado durante evaluating/interviews/ranking phases.", {
+  mcp.registerTool("update_my_application", { description: "Atualiza campos do próprio application em ciclo ativo. Allowed: linkedin_url, resume_url, motivation_letter, areas_of_interest, leadership_experience, academic_background, non_pmi_experience, availability_declared, proposed_theme, credly_url, linkedin_relevant_posts, reason_for_applying, phone. Bloqueado durante evaluating/interviews/ranking phases.", inputSchema: z.object({
     fields: z.record(z.string(), z.any()).describe("Object com campos permitidos a atualizar")
-  }, async (params: { fields: Record<string, unknown> }) => {
+  }) }, async (params: { fields: Record<string, unknown> }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "update_my_application", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2231,10 +2231,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // upload_my_resume — sets resume_url
-  mcp.tool("upload_my_resume", "Atualiza resume_url do próprio application ativo. file_type default: pdf.", {
+  mcp.registerTool("upload_my_resume", { description: "Atualiza resume_url do próprio application ativo. file_type default: pdf.", inputSchema: z.object({
     url: z.string().describe("URL do CV (Drive/Storage/etc)"),
     file_type: z.string().optional().describe("Tipo do arquivo. Default: pdf")
-  }, async (params: { url: string; file_type?: string }) => {
+  }) }, async (params: { url: string; file_type?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "upload_my_resume", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2248,10 +2248,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // link_my_credly_badge — sets credly_url
-  mcp.tool("link_my_credly_badge", "Liga badge Credly ao próprio application ativo. badge_name opcional para tracking.", {
+  mcp.registerTool("link_my_credly_badge", { description: "Liga badge Credly ao próprio application ativo. badge_name opcional para tracking.", inputSchema: z.object({
     badge_url: z.string().describe("URL do badge Credly"),
     badge_name: z.string().optional().describe("Nome do badge (opcional)")
-  }, async (params: { badge_url: string; badge_name?: string }) => {
+  }) }, async (params: { badge_url: string; badge_name?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "link_my_credly_badge", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2265,7 +2265,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // get_my_application_status — own apps + phase + decision
-  mcp.tool("get_my_application_status", "Retorna status das próprias applications (todas), com phase do ciclo, fields editáveis ainda em arquivo, e (durante evaluating) count de evaluations submitted.", {}, async () => {
+  mcp.registerTool("get_my_application_status", { description: "Retorna status das próprias applications (todas), com phase do ciclo, fields editáveis ainda em arquivo, e (durante evaluating) count de evaluations submitted.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_my_application_status", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2276,7 +2276,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // get_my_evaluation_feedback — narrative feedback all statuses; numeric scores only approved/converted (Onda 5b); evaluator notes never exposed
-  mcp.tool("get_my_evaluation_feedback", "Retorna o feedback qualitativo (narrative) da sua candidatura. Scores numéricos são retornados apenas para candidaturas aprovadas/convertidas; candidatos não selecionados veem só o status. Notas e scores por avaliador nunca são expostos (reservados ao canal formal Art. 18). Disponível após phase reveal (evaluations_closed em diante) ou status final.", {}, async () => {
+  mcp.registerTool("get_my_evaluation_feedback", { description: "Retorna o feedback qualitativo (narrative) da sua candidatura. Scores numéricos são retornados apenas para candidaturas aprovadas/convertidas; candidatos não selecionados veem só o status. Notas e scores por avaliador nunca são expostos (reservados ao canal formal Art. 18). Disponível após phase reveal (evaluations_closed em diante) ou status final.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_my_evaluation_feedback", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2287,7 +2287,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // get_my_committee_assignments — committee member's assigned apps
-  mcp.tool("get_my_committee_assignments", "Lista applications atribuídas ao caller como membro do comitê de seleção. Mostra i_have_submitted + my_evaluation_rows count.", {}, async () => {
+  mcp.registerTool("get_my_committee_assignments", { description: "Lista applications atribuídas ao caller como membro do comitê de seleção. Mostra i_have_submitted + my_evaluation_rows count.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_my_committee_assignments", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2317,10 +2317,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // SPEC: docs/specs/SPEC_TRIBE_SWITCH_AND_LEADER_REVIEW.md §Wave 4.
 
   // TOOL: request_tribe_assignment — researcher self-service join request (hybrid entry)
-  mcp.tool("request_tribe_assignment", "Request to join a research tribe as a volunteer (self-service). Creates a PENDING request that the tribe leader (or GP) then approves/declines via review_tribe_request; the request auto-expires in 7 days. You may hold only ONE pending tribe request at a time — cancel the current one with cancel_tribe_request before requesting a different tribe. Requires the signed volunteer agreement + an eligible profile (call get_my_tribe_request_context first to see eligibility). tribe_id is the integer tribe number. Optional message introduces you to the leader.", {
+  mcp.registerTool("request_tribe_assignment", { description: "Request to join a research tribe as a volunteer (self-service). Creates a PENDING request that the tribe leader (or GP) then approves/declines via review_tribe_request; the request auto-expires in 7 days. You may hold only ONE pending tribe request at a time — cancel the current one with cancel_tribe_request before requesting a different tribe. Requires the signed volunteer agreement + an eligible profile (call get_my_tribe_request_context first to see eligibility). tribe_id is the integer tribe number. Optional message introduces you to the leader.", inputSchema: z.object({
     tribe_id: z.number().int().describe("Tribe number (integer id) to request to join"),
     message: z.string().optional().describe("Optional short message to the tribe leader (motivation / context)")
-  }, async (params: { tribe_id: number; message?: string }) => {
+  }) }, async (params: { tribe_id: number; message?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "request_tribe_assignment", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2335,7 +2335,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_my_tribe_request_context — researcher self-service journey state (read)
-  mcp.tool("get_my_tribe_request_context", "Returns YOUR tribe-journey state: eligible (can you request now) + ineligible_reason (no_member | inactive | has_tribe | pending_term | ineligible), your current pending request (if any, with invitation_id + expires_at), your current tribe (current_tribe_id + current_tribe_initiative_id when engaged), and the list of joinable tribes with capacity. Call this before request_tribe_assignment, cancel_tribe_request, or leave_tribe to know which action applies.", {}, async () => {
+  mcp.registerTool("get_my_tribe_request_context", { description: "Returns YOUR tribe-journey state: eligible (can you request now) + ineligible_reason (no_member | inactive | has_tribe | pending_term | ineligible), your current pending request (if any, with invitation_id + expires_at), your current tribe (current_tribe_id + current_tribe_initiative_id when engaged), and the list of joinable tribes with capacity. Call this before request_tribe_assignment, cancel_tribe_request, or leave_tribe to know which action applies.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_my_tribe_request_context", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2346,9 +2346,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: cancel_tribe_request — researcher cancels own pending request (Wave 1 / F1)
-  mcp.tool("cancel_tribe_request", "Cancel YOUR own pending tribe request (self-service). Only the invitee of a pending self-request for a research tribe may cancel it; it is marked declined (self_cancelled marker for analytics). After cancelling, you can request a different tribe. invitation_id comes from get_my_tribe_request_context (the pending.invitation_id field).", {
+  mcp.registerTool("cancel_tribe_request", { description: "Cancel YOUR own pending tribe request (self-service). Only the invitee of a pending self-request for a research tribe may cancel it; it is marked declined (self_cancelled marker for analytics). After cancelling, you can request a different tribe. invitation_id comes from get_my_tribe_request_context (the pending.invitation_id field).", inputSchema: z.object({
     invitation_id: z.string().describe("Invitation UUID of your pending request (from get_my_tribe_request_context.pending.invitation_id)")
-  }, async (params: { invitation_id: string }) => {
+  }) }, async (params: { invitation_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "cancel_tribe_request", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2360,9 +2360,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: list_tribe_pending_requests — leader/GP review queue (Wave 3 / F3)
-  mcp.tool("list_tribe_pending_requests", "List the PENDING join requests for a tribe, for the leader (or GP) to review. Returns each request's invitation_id + requester + message + created_at + expires_at. Authority is enforced server-side: you must be the tribe's volunteer/leader OR hold GP manage_member. Feed each invitation_id to review_tribe_request to approve/decline.", {
+  mcp.registerTool("list_tribe_pending_requests", { description: "List the PENDING join requests for a tribe, for the leader (or GP) to review. Returns each request's invitation_id + requester + message + created_at + expires_at. Authority is enforced server-side: you must be the tribe's volunteer/leader OR hold GP manage_member. Feed each invitation_id to review_tribe_request to approve/decline.", inputSchema: z.object({
     tribe_id: z.number().int().describe("Tribe number (integer id) whose pending requests to list")
-  }, async (params: { tribe_id: number }) => {
+  }) }, async (params: { tribe_id: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_tribe_pending_requests", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2374,11 +2374,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: review_tribe_request — leader/GP approves/declines a request (Wave 3 / F3 + #1263)
-  mcp.tool("review_tribe_request", "Approve or decline a pending tribe join request, as the tribe leader (or GP). decision='approve' creates the researcher's tribe engagement (and atomically off-boards any OTHER active tribe engagement they had — #1263 atomic switch); decision='decline' rejects it. Authority enforced server-side (tribe volunteer/leader OR GP manage_member). Capacity is enforced (leader + 7 researchers = 8 seats). invitation_id comes from list_tribe_pending_requests. Optional note is recorded on the decision.", {
+  mcp.registerTool("review_tribe_request", { description: "Approve or decline a pending tribe join request, as the tribe leader (or GP). decision='approve' creates the researcher's tribe engagement (and atomically off-boards any OTHER active tribe engagement they had — #1263 atomic switch); decision='decline' rejects it. Authority enforced server-side (tribe volunteer/leader OR GP manage_member). Capacity is enforced (leader + 7 researchers = 8 seats). invitation_id comes from list_tribe_pending_requests. Optional note is recorded on the decision.", inputSchema: z.object({
     invitation_id: z.string().describe("Invitation UUID of the pending request (from list_tribe_pending_requests)"),
     decision: z.string().describe("'approve' or 'decline'"),
     note: z.string().optional().describe("Optional note recorded on the decision (reason / welcome message)")
-  }, async (params: { invitation_id: string; decision: string; note?: string }) => {
+  }) }, async (params: { invitation_id: string; decision: string; note?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "review_tribe_request", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2398,10 +2398,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: leave_tribe — researcher self-service exit + re-open picker (Wave 2 / F2 wrapper)
-  mcp.tool("leave_tribe", "Leave YOUR current research tribe (self-service, to fix a wrong-tribe choice). Resolves your active tribe's initiative from get_my_tribe_request_context, then withdraws you (delegates to withdraw_from_initiative) — the bridge trigger clears members.tribe_id and re-opens the tribe picker so you can request a different tribe. Reason MUST be at least 10 characters (audit trail). BLOCKED if you are the tribe's only active volunteer (e.g. a leader) — that requires GP mediation, not self-service. Returns a preview unless confirm=true (ADR-0018 W1). Irreversible after confirm.", {
+  mcp.registerTool("leave_tribe", { description: "Leave YOUR current research tribe (self-service, to fix a wrong-tribe choice). Resolves your active tribe's initiative from get_my_tribe_request_context, then withdraws you (delegates to withdraw_from_initiative) — the bridge trigger clears members.tribe_id and re-opens the tribe picker so you can request a different tribe. Reason MUST be at least 10 characters (audit trail). BLOCKED if you are the tribe's only active volunteer (e.g. a leader) — that requires GP mediation, not self-service. Returns a preview unless confirm=true (ADR-0018 W1). Irreversible after confirm.", inputSchema: z.object({
     reason: z.string().describe("Reason for leaving (minimum 10 characters — recorded in engagement.revoke_reason for audit)"),
     confirm: z.boolean().optional().describe("Pass confirm=true to execute. When omitted/false, returns a preview of the tribe you would leave.")
-  }, async (params: { reason: string; confirm?: boolean }) => {
+  }) }, async (params: { reason: string; confirm?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "leave_tribe", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2448,7 +2448,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 39: get_anomaly_report — Admin only
-  mcp.tool("get_anomaly_report", "Returns data quality anomaly report: inconsistencies, duplicates, drift. Admin only.", {}, async () => {
+  mcp.registerTool("get_anomaly_report", { description: "Returns data quality anomaly report: inconsistencies, duplicates, drift. Admin only.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_anomaly_report", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2460,7 +2460,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 40: get_portfolio_health — Admin/Sponsor
-  mcp.tool("get_portfolio_health", "Returns quarterly portfolio health: KPIs with targets vs actuals, traffic-light status. Admin/Sponsor only.", { cycle_code: z.string().optional().describe("Cycle code. Default: cycle3-2026") }, async (params: { cycle_code?: string }) => {
+  mcp.registerTool("get_portfolio_health", { description: "Returns quarterly portfolio health: KPIs with targets vs actuals, traffic-light status. Admin/Sponsor only.", inputSchema: z.object({ cycle_code: z.string().optional().describe("Cycle code. Default: cycle3-2026") }) }, async (params: { cycle_code?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_portfolio_health", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2474,7 +2474,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // ===== P3 WAVE — 2 new tools (41-42) =====
 
   // TOOL 41: get_volunteer_funnel — Admin/Selection committee
-  mcp.tool("get_volunteer_funnel", "Returns selection funnel (selection_applications): by_cycle/by_status/certifications/geography.", { cycle_code: z.string().optional().describe("Selection cycle code (e.g. cycle3-2026, cycle3-2026-b2). Default: all cycles.") }, async (params: { cycle_code?: string }) => {
+  mcp.registerTool("get_volunteer_funnel", { description: "Returns selection funnel (selection_applications): by_cycle/by_status/certifications/geography.", inputSchema: z.object({ cycle_code: z.string().optional().describe("Selection cycle code (e.g. cycle3-2026, cycle3-2026-b2). Default: all cycles.") }) }, async (params: { cycle_code?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_volunteer_funnel", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2486,7 +2486,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 42: get_near_events — All authenticated members
-  mcp.tool("get_near_events", "Returns events happening soon (within a time window). More immediate than get_upcoming_events.", { window_hours: z.number().optional().describe("Hours before/after now to search. Default: 2") }, async (params: { window_hours?: number }) => {
+  mcp.registerTool("get_near_events", { description: "Returns events happening soon (within a time window). More immediate than get_upcoming_events.", inputSchema: z.object({ window_hours: z.number().optional().describe("Hours before/after now to search. Default: 2") }) }, async (params: { window_hours?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_near_events", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2499,7 +2499,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // ===== SPRINT 11 TOOLS (43-45) =====
 
   // TOOL 43: get_current_release — All authenticated members
-  mcp.tool("get_current_release", "Returns the current platform release: version, title, date, type.", {}, async () => {
+  mcp.registerTool("get_current_release", { description: "Returns the current platform release: version, title, date, type.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_current_release", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2510,7 +2510,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 44: get_admin_dashboard — Admin/GP only
-  mcp.tool("get_admin_dashboard", "Returns the admin dashboard: member counts, tribe stats, recent activity, system health.", {}, async () => {
+  mcp.registerTool("get_admin_dashboard", { description: "Returns the admin dashboard: member counts, tribe stats, recent activity, system health.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_admin_dashboard", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2522,7 +2522,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 45: get_my_attendance_hours — All authenticated members
-  mcp.tool("get_my_attendance_hours", "Returns your attendance hours breakdown for the current cycle.", {}, async () => {
+  mcp.registerTool("get_my_attendance_hours", { description: "Returns your attendance hours breakdown for the current cycle.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_my_attendance_hours", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2533,7 +2533,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 46: get_my_credly_status — All authenticated members
-  mcp.tool("get_my_credly_status", "Returns your Credly badge status: badges, verification date, CPMAI certification.", {}, async () => {
+  mcp.registerTool("get_my_credly_status", { description: "Returns your Credly badge status: badges, verification date, CPMAI certification.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_my_credly_status", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2549,7 +2549,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // passa a ser get_board_lifecycle_log. "Atividade" no produto e linha de checklist do card; o que
   // esta tool devolve e evento de ciclo de vida. Para as atividades de verdade: board_overview
   // scope='tasks'.
-  mcp.tool("get_board_activities", "Returns recent board LIFECYCLE events (status changes, reviews, curation actions) — not the cards' checklist activities. For those, use board_overview scope='tasks'.", { board_id: z.string().optional().describe("UUID of the board. If omitted, returns events across all boards."), limit: z.number().optional().describe("Max events. Default: 20") }, async (params: { board_id?: string; limit?: number }) => {
+  mcp.registerTool("get_board_activities", { description: "Returns recent board LIFECYCLE events (status changes, reviews, curation actions) — not the cards' checklist activities. For those, use board_overview scope='tasks'.", inputSchema: z.object({ board_id: z.string().optional().describe("UUID of the board. If omitted, returns events across all boards."), limit: z.number().optional().describe("Max events. Default: 20") }) }, async (params: { board_id?: string; limit?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_board_activities", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2561,12 +2561,12 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 48: search_members — Admin/GP
-  mcp.tool("search_members", "Search members by name, filter by tribe, tier, or status. Admin/GP only.", {
+  mcp.registerTool("search_members", { description: "Search members by name, filter by tribe, tier, or status. Admin/GP only.", inputSchema: z.object({
     query: z.string().optional().describe("Search by name (partial match)"),
     tribe_id: z.number().optional().describe("Filter by tribe (1-8)"),
     tier: z.string().optional().describe("Filter by tier: tier1|tier2|tier3"),
     status: z.string().optional().describe("active|inactive|observer|alumni|pre_onboarding|all. Default: active. pre_onboarding = active members whose only engagements still await the volunteer term (#625 C0 cohort).")
-  }, async (params: { query?: string; tribe_id?: number; tier?: string; status?: string }) => {
+  }) }, async (params: { query?: string; tribe_id?: number; tier?: string; status?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "search_members", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2578,7 +2578,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 49: list_boards — All authenticated members
-  mcp.tool("list_boards", "Returns all active boards with their IDs, names, scope, and tribe. Use this to find board_id for create_board_card.", {}, async () => {
+  mcp.registerTool("list_boards", { description: "Returns all active boards with their IDs, names, scope, and tribe. Use this to find board_id for create_board_card.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_boards", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2592,7 +2592,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 50: get_governance_docs — All authenticated members
-  mcp.tool("get_governance_docs", "Returns governance documents: manual, agreements, volunteer terms.", { doc_type: z.string().optional().describe("Filter: manual|cooperation_agreement|volunteer_term_template") }, async (params: { doc_type?: string }) => {
+  mcp.registerTool("get_governance_docs", { description: "Returns governance documents: manual, agreements, volunteer terms.", inputSchema: z.object({ doc_type: z.string().optional().describe("Filter: manual|cooperation_agreement|volunteer_term_template") }) }, async (params: { doc_type?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_governance_docs", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2605,7 +2605,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 50.1: get_pending_ratifications — All authenticated members (RPC scopes by caller eligibility)
-  mcp.tool("get_pending_ratifications", "Returns governance documents pending YOUR ratification signoff. Each row includes chain status, version label, locked date, gates config, and the list of gate_kinds you are eligible to sign (curator | leader | president_go | president_others | cert_director_go | member_ratification | external_signer). Use sign_ip_ratification (via native UI) to actually sign.", {}, async () => {
+  mcp.registerTool("get_pending_ratifications", { description: "Returns governance documents pending YOUR ratification signoff. Each row includes chain status, version label, locked date, gates config, and the list of gate_kinds you are eligible to sign (curator | leader | president_go | president_others | cert_director_go | member_ratification | external_signer). Use sign_ip_ratification (via native UI) to actually sign.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_pending_ratifications", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2616,7 +2616,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 51: get_manual_section — All authenticated members
-  mcp.tool("get_manual_section", "Returns a specific section of the Governance Manual by number or keyword search.", { section: z.string().optional().describe("Section number (e.g. '3.1') or keyword to search in title"), lang: z.string().optional().describe("pt|en|es. Default: pt") }, async (params: { section?: string; lang?: string }) => {
+  mcp.registerTool("get_manual_section", { description: "Returns a specific section of the Governance Manual by number or keyword search.", inputSchema: z.object({ section: z.string().optional().describe("Section number (e.g. '3.1') or keyword to search in title"), lang: z.string().optional().describe("pt|en|es. Default: pt") }) }, async (params: { section?: string; lang?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_manual_section", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2637,7 +2637,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 52: manage_partner — Write: create/update partner entities
-  mcp.tool("manage_partner", "Create or update a partner entity in the pipeline. Sponsors/Admin only.", {
+  mcp.registerTool("manage_partner", { description: "Create or update a partner entity in the pipeline. Sponsors/Admin only.", inputSchema: z.object({
     action: z.string().describe("create|update"),
     id: z.string().optional().describe("UUID of partner (required for update)"),
     name: z.string().optional().describe("Partner name (required for create)"),
@@ -2647,7 +2647,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
     contact_email: z.string().optional().describe("Contact email"),
     notes: z.string().optional().describe("Free-text notes"),
     chapter: z.string().optional().describe("Chapter code (e.g. US-WDC, GO, CE)")
-  }, async (params: any) => {
+  }) }, async (params: any) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "manage_partner", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2670,7 +2670,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 52b: create_external_speaker_engagement — Partnership→Initiative orchestrator (#97 W3 G4)
-  mcp.tool("create_external_speaker_engagement", "Orchestrates Partnership→Initiative journey atomically: creates initiative + global project_board + lead/co speaker engagements + board_items from deadlines + partner_interaction log in a single transaction. For external speaker journeys (congress submissions like LATAM LIM, workshops). Caller must have manage_partner OR manage_member at organization scope. Replaces the manual SQL playbook from #97 W1. Issue #97 W3 G4.", {
+  mcp.registerTool("create_external_speaker_engagement", { description: "Orchestrates Partnership→Initiative journey atomically: creates initiative + global project_board + lead/co speaker engagements + board_items from deadlines + partner_interaction log in a single transaction. For external speaker journeys (congress submissions like LATAM LIM, workshops). Caller must have manage_partner OR manage_member at organization scope. Replaces the manual SQL playbook from #97 W1. Issue #97 W3 G4.", inputSchema: z.object({
     partner_entity_id: z.string().describe("UUID of existing partner_entity (the originating partnership)"),
     lead_person_id: z.string().describe("UUID of lead presenter (persons.id)"),
     initiative_title: z.string().describe("Title of the initiative to create (e.g. 'LATAM LIM 2026 — From Five Chapters to One Platform')"),
@@ -2683,7 +2683,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
     drive_folder_url: z.string().optional().describe("Drive folder URL — stored in initiative.metadata.drive_folder_url"),
     board_domain_key: z.string().optional().describe("project_boards.domain_key. Default: publications_submissions"),
     allow_partner_reuse: z.boolean().optional().describe("Override the one-partner-per-active-initiative guard (#806). Default false: if the partner is already linked to an active initiative the call is BLOCKED with the existing initiatives listed. Set true only when a partner legitimately hosts multiple concurrent events.")
-  }, async (params: any) => {
+  }) }, async (params: any) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "create_external_speaker_engagement", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2732,7 +2732,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 53: get_ghost_visitors — Admin only: audit ghost logins (authenticated users without member record)
-  mcp.tool("get_ghost_visitors", "Returns ghost visitors: authenticated users with no linked member record. Includes fuzzy member name match. Admin/GP only.", {}, async () => {
+  mcp.registerTool("get_ghost_visitors", { description: "Returns ghost visitors: authenticated users with no linked member record. Includes fuzzy member name match. Admin/GP only.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_ghost_visitors", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2744,7 +2744,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 54: get_chapter_needs — Chapter board, sponsors, liaisons, admin
-  mcp.tool("get_chapter_needs", "Returns chapter needs/requests submitted by chapter board members. Shows needs for your chapter (or all for admin).", { chapter: z.string().optional().describe("Chapter code: GO|CE|DF|MG|RS. If omitted, uses your chapter.") }, async (params: { chapter?: string }) => {
+  mcp.registerTool("get_chapter_needs", { description: "Returns chapter needs/requests submitted by chapter board members. Shows needs for your chapter (or all for admin).", inputSchema: z.object({ chapter: z.string().optional().describe("Chapter code: GO|CE|DF|MG|RS. If omitted, uses your chapter.") }) }, async (params: { chapter?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_chapter_needs", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2755,11 +2755,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 55: submit_chapter_need — Chapter board, sponsors, liaisons (write)
-  mcp.tool("submit_chapter_need", "Submit a need or request for your chapter. Board members, sponsors, and liaisons only.", {
+  mcp.registerTool("submit_chapter_need", { description: "Submit a need or request for your chapter. Board members, sponsors, and liaisons only.", inputSchema: z.object({
     category: z.enum(["research", "tools", "events", "training", "communication", "other"]).describe("Category: research|tools|events|training|communication|other"),
     title: z.string().describe("Short title of the need"),
     description: z.string().optional().describe("Detailed description"),
-  }, async (params: { category: string; title: string; description?: string }) => {
+  }) }, async (params: { category: string; title: string; description?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "submit_chapter_need", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2772,11 +2772,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 57: drop_event_instance — Cancel a specific event occurrence (ADR-0018 W1: confirm=true required to execute)
-  mcp.tool("drop_event_instance", "Cancels a specific event instance (e.g. a tribe meeting that did not happen). Requires tribe leader of that tribe, or admin/manager. By default rejects if attendance exists; pass force_delete_attendance=true to remove attendance records atomically first. Destructive — returns a preview payload unless confirm=true is passed (ADR-0018 W1).", {
+  mcp.registerTool("drop_event_instance", { description: "Cancels a specific event instance (e.g. a tribe meeting that did not happen). Requires tribe leader of that tribe, or admin/manager. By default rejects if attendance exists; pass force_delete_attendance=true to remove attendance records atomically first. Destructive — returns a preview payload unless confirm=true is passed (ADR-0018 W1).", inputSchema: z.object({
     event_id: z.string().describe("UUID of the event to delete"),
     force_delete_attendance: z.boolean().optional().describe("If true, also deletes attendance records in same transaction. Default: false"),
     confirm: z.boolean().optional().describe("Pass confirm=true to execute. When omitted/false, returns a preview payload with target info (ADR-0018 W1 cross-MCP injection mitigation).")
-  }, async (params: any) => {
+  }) }, async (params: any) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "drop_event_instance", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2803,7 +2803,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 58: update_event_instance — Edit a specific event occurrence
-  mcp.tool("update_event_instance", "Edit a specific event instance (date, time, duration, link, notes). Requires tribe leader or admin/manager.", { event_id: z.string().describe("UUID of the event to update"), new_date: z.string().optional().describe("New date YYYY-MM-DD"), new_time_start: z.string().optional().describe("New start time HH:MM"), new_duration_minutes: z.number().optional().describe("New duration in minutes"), meeting_link: z.string().optional().describe("New meeting link URL"), notes: z.string().optional().describe("Notes about the change"), agenda_text: z.string().optional().describe("Updated agenda text") }, async (params: any) => {
+  mcp.registerTool("update_event_instance", { description: "Edit a specific event instance (date, time, duration, link, notes). Requires tribe leader or admin/manager.", inputSchema: z.object({ event_id: z.string().describe("UUID of the event to update"), new_date: z.string().optional().describe("New date YYYY-MM-DD"), new_time_start: z.string().optional().describe("New start time HH:MM"), new_duration_minutes: z.number().optional().describe("New duration in minutes"), meeting_link: z.string().optional().describe("New meeting link URL"), notes: z.string().optional().describe("Notes about the change"), agenda_text: z.string().optional().describe("Updated agenda text") }) }, async (params: any) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "update_event_instance", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2815,7 +2815,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 59: mark_member_excused — Mark a member as excused (justified absence) for an event
-  mcp.tool("mark_member_excused", "Mark a member as excused (falta justificada) for an event. Tribe leaders can mark their own tribe members. Admins can mark anyone.", { event_id: z.string().describe("UUID of the event"), member_id: z.string().describe("UUID of the member"), excused: z.boolean().optional().describe("true to mark excused, false to remove. Default: true"), reason: z.string().optional().describe("Reason for the excused absence") }, async (params: any) => {
+  mcp.registerTool("mark_member_excused", { description: "Mark a member as excused (falta justificada) for an event. Tribe leaders can mark their own tribe members. Admins can mark anyone.", inputSchema: z.object({ event_id: z.string().describe("UUID of the event"), member_id: z.string().describe("UUID of the member"), excused: z.boolean().optional().describe("true to mark excused, false to remove. Default: true"), reason: z.string().optional().describe("Reason for the excused absence") }) }, async (params: any) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "mark_member_excused", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2827,7 +2827,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 60: bulk_mark_excused — Mark a member excused for all events in a date range
-  mcp.tool("bulk_mark_excused", "Mark a member as excused for ALL eligible events in a date range (e.g. 'off the whole month'). Initiative leaders can mark members of shared initiatives. Org-scope admins (manage_event globally) can mark anyone.", { member_id: z.string().describe("UUID of the member"), date_from: z.string().describe("Start date YYYY-MM-DD"), date_to: z.string().describe("End date YYYY-MM-DD"), reason: z.string().optional().describe("Reason for the absence") }, async (params: any) => {
+  mcp.registerTool("bulk_mark_excused", { description: "Mark a member as excused for ALL eligible events in a date range (e.g. 'off the whole month'). Initiative leaders can mark members of shared initiatives. Org-scope admins (manage_event globally) can mark anyone.", inputSchema: z.object({ member_id: z.string().describe("UUID of the member"), date_from: z.string().describe("Start date YYYY-MM-DD"), date_to: z.string().describe("End date YYYY-MM-DD"), reason: z.string().optional().describe("Reason for the absence") }) }, async (params: any) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "bulk_mark_excused", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2839,7 +2839,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 61: get_my_assigned_cards — Returns cards assigned to the caller across all boards
-  mcp.tool("get_my_assigned_cards", "Returns all board cards assigned to you (in_progress, review, backlog). Shows title, status, tribe, role, due date.", {}, async () => {
+  mcp.registerTool("get_my_assigned_cards", { description: "Returns all board cards assigned to you (in_progress, review, backlog). Shows title, status, tribe, role, due date.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_my_assigned_cards", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2850,7 +2850,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 62: get_tribe_stats_ranked — Returns stats for a specific tribe with per-member ranking
-  mcp.tool("get_tribe_stats_ranked", "Returns tribe stats: member count, attendance rate, impact hours, cards by status, and per-member attendance ranking.", { tribe_id: z.number().describe("Tribe ID (1-8)") }, async (params: any) => {
+  mcp.registerTool("get_tribe_stats_ranked", { description: "Returns tribe stats: member count, attendance rate, impact hours, cards by status, and per-member attendance ranking.", inputSchema: z.object({ tribe_id: z.number().describe("Tribe ID (1-8)") }) }, async (params: any) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_tribe_stats_ranked", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2870,14 +2870,14 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // to V4 envelope { initiatives: [...], kinds_present: [...], generated_at }.
   // Post-p194 (GAP-192.C + GAP-194.A): total_hours + members_inactive_30d are
   // strict-scoped to ev.initiative_id (event-derived metrics).
-  mcp.tool(
+  mcp.registerTool(
     "get_tribes_comparison",
-    "BREAKING SHAPE CHANGE post-p192: response is now a V4 envelope { initiatives: [...], kinds_present: [...], generated_at } — NOT a V3 row array. Returns cross-initiative comparison (research_tribes by default; supports all kinds via `kind` param): attendance rate, cards done/total, impact hours (strict-scoped to initiative events post-p194 GAP-192.C), events, last meeting, member count, members_inactive_30d (strict-scoped to initiative events post-p194 GAP-194.A), XP (cohort-scoped: total XP earned by initiative members across all chapter activities, see GAP-194.B). Pass kind = 'research_tribe' | 'workgroup' | 'committee' | 'study_group' | 'congress' to filter, or kind = 'all' for cross-kind. Omit for research_tribe (preserves V3 behavior). Admin/GP only (manage_platform OR view_chapter_dashboards).",
-    {
+    { description: "BREAKING SHAPE CHANGE post-p192: response is now a V4 envelope { initiatives: [...], kinds_present: [...], generated_at } — NOT a V3 row array. Returns cross-initiative comparison (research_tribes by default; supports all kinds via `kind` param): attendance rate, cards done/total, impact hours (strict-scoped to initiative events post-p194 GAP-192.C), events, last meeting, member count, members_inactive_30d (strict-scoped to initiative events post-p194 GAP-194.A), XP (cohort-scoped: total XP earned by initiative members across all chapter activities, see GAP-194.B). Pass kind = 'research_tribe' | 'workgroup' | 'committee' | 'study_group' | 'congress' to filter, or kind = 'all' for cross-kind. Omit for research_tribe (preserves V3 behavior). Admin/GP only (manage_platform OR view_chapter_dashboards).",
+    inputSchema: z.object({
       kind: z.enum(['research_tribe', 'workgroup', 'committee', 'study_group', 'congress', 'all'])
         .optional()
         .describe("Optional initiative kind filter: 'research_tribe' (default) | 'workgroup' | 'committee' | 'study_group' | 'congress' | 'all' (cross-kind). Omit for research_tribe."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const member = await getMember(sb);
@@ -2903,7 +2903,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   );
 
   // TOOL 64: get_research_pipeline — Returns global research pipeline (in_progress + review cards)
-  mcp.tool("get_research_pipeline", "Returns all research cards in progress or review across all tribes, with authors and status. Admin/GP only.", {}, async () => {
+  mcp.registerTool("get_research_pipeline", { description: "Returns all research cards in progress or review across all tribes, with authors and status. Admin/GP only.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_research_pipeline", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2915,7 +2915,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 65: get_my_selection_result — Candidate self-view (breakdown/rank only for approved/converted after announcement; Onda 5b)
-  mcp.tool("get_my_selection_result", "Returns your own selection application status. Your per-criterion breakdown (scores by pillar), position vs the cutoff band, and rank are returned ONLY for approved/converted applications after the cycle result is announced; non-selected candidates see status only. Evaluator identities and notes are never returned. Works for any member who applied through the selection pipeline.", {}, async () => {
+  mcp.registerTool("get_my_selection_result", { description: "Returns your own selection application status. Your per-criterion breakdown (scores by pillar), position vs the cutoff band, and rank are returned ONLY for approved/converted applications after the cycle result is announced; non-selected candidates see status only. Evaluator identities and notes are never returned. Works for any member who applied through the selection pipeline.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_my_selection_result", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2926,10 +2926,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 66: get_selection_rankings — Admin view of dual rankings (CR-047)
-  mcp.tool("get_selection_rankings", "Returns selection rankings split by track (researcher or leader) per CR-047 dual-ranking system. Formula: research_score = obj + int; leader_score = research*0.7 + leader_extra*0.3. Standard Competition Ranking (ISO 80000-2). Admin/GP/curator only.", {
+  mcp.registerTool("get_selection_rankings", { description: "Returns selection rankings split by track (researcher or leader) per CR-047 dual-ranking system. Formula: research_score = obj + int; leader_score = research*0.7 + leader_extra*0.3. Standard Competition Ranking (ISO 80000-2). Admin/GP/curator only.", inputSchema: z.object({
     cycle_code: z.string().optional().describe("Cycle code (e.g. cycle3-2026-b2). If omitted, uses most recent cycle."),
     track: z.enum(['researcher','leader','both']).optional().describe("Which ranking track to return. Default: both")
-  }, async (params: { cycle_code?: string; track?: 'researcher' | 'leader' | 'both' }) => {
+  }) }, async (params: { cycle_code?: string; track?: 'researcher' | 'leader' | 'both' }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_selection_rankings", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2944,9 +2944,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 67: get_application_score_breakdown — Detailed breakdown of a single application (admin)
-  mcp.tool("get_application_score_breakdown", "Returns detailed score breakdown for a single application, including individual evaluator scores (objective, interview, leader_extra) and PERT consolidation. Two cutoff bands surface separately: 'pert_cutoff' (objective; reads pert_target_score/band_*) and 'leader_extra_cutoff' (leader_extra dimension; reads leader_extra_pert_target/band_* with leader_extra_score_position ∈ below/within/above). Top-level 'leader_extra_pert_score' also exposed. p232 #229 Phase 2 closed the dual-dimension visibility loop. Admin/GP/curator only.", {
+  mcp.registerTool("get_application_score_breakdown", { description: "Returns detailed score breakdown for a single application, including individual evaluator scores (objective, interview, leader_extra) and PERT consolidation. Two cutoff bands surface separately: 'pert_cutoff' (objective; reads pert_target_score/band_*) and 'leader_extra_cutoff' (leader_extra dimension; reads leader_extra_pert_target/band_* with leader_extra_score_position ∈ below/within/above). Top-level 'leader_extra_pert_score' also exposed. p232 #229 Phase 2 closed the dual-dimension visibility loop. Admin/GP/curator only.", inputSchema: z.object({
     application_id: z.string().describe("Selection application UUID")
-  }, async (params: { application_id: string }) => {
+  }) }, async (params: { application_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_application_score_breakdown", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2959,10 +2959,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 68 (WRITE): promote_to_leader_track — admin action to triage researcher → leader
-  mcp.tool("promote_to_leader_track", "Promotes a researcher-track application to the leader track (CR-047 triaged_to_leader flow). Creates a new leader application cloned from the researcher one and links them bidirectionally. Admin/GP only.", {
+  mcp.registerTool("promote_to_leader_track", { description: "Promotes a researcher-track application to the leader track (CR-047 triaged_to_leader flow). Creates a new leader application cloned from the researcher one and links them bidirectionally. Admin/GP only.", inputSchema: z.object({
     application_id: z.string().describe("Researcher application UUID to promote"),
     create_leader_app: z.boolean().optional().describe("If true (default), creates a new leader application cloned from the researcher. If false, only marks the researcher as triaged without creating the leader pair.")
-  }, async (params: { application_id: string; create_leader_app?: boolean }) => {
+  }) }, async (params: { application_id: string; create_leader_app?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "promote_to_leader_track", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2980,7 +2980,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // ===== V4 PERSON + ENGAGEMENT TOOLS (69-70) =====
 
   // TOOL 69: get_person — V4 person profile (ADR-0006)
-  mcp.tool("get_person", "Returns the V4 person profile: name, headshot (photo_url), LinkedIn (linkedin_url), location, Credly URL + badges, consent status. Sensitive PII (email, phone, address, birth date, pmi_id) only visible for own record or with view_pii permission. For a ready-to-use comms/divulgação card (parsed credentials + roles + clearance) prefer get_member_comms_card.", { person_id: z.string().optional().describe("Person UUID. If omitted, returns your own profile.") }, async (params: { person_id?: string }) => {
+  mcp.registerTool("get_person", { description: "Returns the V4 person profile: name, headshot (photo_url), LinkedIn (linkedin_url), location, Credly URL + badges, consent status. Sensitive PII (email, phone, address, birth date, pmi_id) only visible for own record or with view_pii permission. For a ready-to-use comms/divulgação card (parsed credentials + roles + clearance) prefer get_member_comms_card.", inputSchema: z.object({ person_id: z.string().optional().describe("Person UUID. If omitted, returns your own profile.") }) }, async (params: { person_id?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_person", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -2997,7 +2997,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 70: get_active_engagements — V4 engagement list (ADR-0006)
-  mcp.tool("get_active_engagements", "Returns active engagements for a person: kind, role, initiative, dates, authority status. Own engagements always visible. Others require manage_member.", { person_id: z.string().optional().describe("Person UUID. If omitted, returns your own engagements.") }, async (params: { person_id?: string }) => {
+  mcp.registerTool("get_active_engagements", { description: "Returns active engagements for a person: kind, role, initiative, dates, authority status. Own engagements always visible. Others require manage_member.", inputSchema: z.object({ person_id: z.string().optional().describe("Person UUID. If omitted, returns your own engagements.") }) }, async (params: { person_id?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_active_engagements", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3014,7 +3014,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 70b: get_member_comms_card — comms/divulgação card (#697)
-  mcp.tool("get_member_comms_card", "Returns a member's COMMS/divulgação card for banners, social posts, and decks: headshot (photo URL), display name, LinkedIn URL, credentials (PMP, PMI-CPMAI, etc.), Credly URL, and active roles/initiatives (for credits). Look up by name (`query`) or `person_id` — if a name matches more than one person it returns a disambiguation list (`ambiguous: true, matches: [...]`). Does NOT return email/phone/address. Includes `comms_clearance` (true when the member signed the volunteer term whose Cláusula 11 authorizes image use; false + `clearance_reason` otherwise — the controller decides usage, the route does not block). Gate: manage_event OR manage_member (comms/event leaders + admin/GP).", { query: z.string().optional().describe("Search by name (partial match). Use this when you have a name but not the person UUID."), person_id: z.string().optional().describe("Person UUID. Use when known (e.g. from a previous disambiguation list).") }, async (params: { query?: string; person_id?: string }) => {
+  mcp.registerTool("get_member_comms_card", { description: "Returns a member's COMMS/divulgação card for banners, social posts, and decks: headshot (photo URL), display name, LinkedIn URL, credentials (PMP, PMI-CPMAI, etc.), Credly URL, and active roles/initiatives (for credits). Look up by name (`query`) or `person_id` — if a name matches more than one person it returns a disambiguation list (`ambiguous: true, matches: [...]`). Does NOT return email/phone/address. Includes `comms_clearance` (true when the member signed the volunteer term whose Cláusula 11 authorizes image use; false + `clearance_reason` otherwise — the controller decides usage, the route does not block). Gate: manage_event OR manage_member (comms/event leaders + admin/GP).", inputSchema: z.object({ query: z.string().optional().describe("Search by name (partial match). Use this when you have a name but not the person UUID."), person_id: z.string().optional().describe("Person UUID. Use when known (e.g. from a previous disambiguation list).") }) }, async (params: { query?: string; person_id?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_member_comms_card", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3031,7 +3031,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // ===== WIKI & KNOWLEDGE TOOLS (71-73) =====
 
   // TOOL 71: search_wiki — full-text search across wiki pages
-  mcp.tool("search_wiki", "Search the Núcleo wiki knowledge base. Returns ranked results with highlighted snippets and audit_status; a page published by a tribe and not yet audited carries audit_notice, which you must mention when citing it. Covers governance documents, architectural decisions (ADRs), research, and narrative knowledge.", { query: z.string().describe("Search query (supports Portuguese natural language)"), limit: z.number().optional().describe("Max results. Default: 10"), domain: z.string().optional().describe("Filter by domain: research, governance, tribes, partnerships, platform, onboarding"), tag: z.string().optional().describe("Filter by tag (exact match)") }, async (params: { query: string; limit?: number; domain?: string; tag?: string }) => {
+  mcp.registerTool("search_wiki", { description: "Search the Núcleo wiki knowledge base. Returns ranked results with highlighted snippets and audit_status; a page published by a tribe and not yet audited carries audit_notice, which you must mention when citing it. Covers governance documents, architectural decisions (ADRs), research, and narrative knowledge.", inputSchema: z.object({ query: z.string().describe("Search query (supports Portuguese natural language)"), limit: z.number().optional().describe("Max results. Default: 10"), domain: z.string().optional().describe("Filter by domain: research, governance, tribes, partnerships, platform, onboarding"), tag: z.string().optional().describe("Filter by tag (exact match)") }) }, async (params: { query: string; limit?: number; domain?: string; tag?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "search_wiki", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3042,7 +3042,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 72: get_wiki_page — retrieve full wiki page by path
-  mcp.tool("get_wiki_page", "Returns the full content of a wiki page by its path (e.g. 'governance/adr/ADR-0007.md'). Includes metadata: authors, license, IP track, tags, audit_status. A page published by a tribe and not yet audited carries audit_notice: mention it when citing the page.", { path: z.string().describe("Wiki page path, e.g. 'governance/manual.md' or 'governance/adr/ADR-0007.md'") }, async (params: { path: string }) => {
+  mcp.registerTool("get_wiki_page", { description: "Returns the full content of a wiki page by its path (e.g. 'governance/adr/ADR-0007.md'). Includes metadata: authors, license, IP track, tags, audit_status. A page published by a tribe and not yet audited carries audit_notice: mention it when citing the page.", inputSchema: z.object({ path: z.string().describe("Wiki page path, e.g. 'governance/manual.md' or 'governance/adr/ADR-0007.md'") }) }, async (params: { path: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_wiki_page", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3054,7 +3054,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 73: get_decision_log — list architectural decision records (ADRs)
-  mcp.tool("get_decision_log", "Returns the list of Architectural Decision Records (ADRs). Optionally filter by keyword. ADRs document key architectural choices for the platform.", { filter: z.string().optional().describe("Optional keyword filter (e.g. 'authority', 'engagement', 'initiative')") }, async (params: { filter?: string }) => {
+  mcp.registerTool("get_decision_log", { description: "Returns the list of Architectural Decision Records (ADRs). Optionally filter by keyword. ADRs document key architectural choices for the platform.", inputSchema: z.object({ filter: z.string().optional().describe("Optional keyword filter (e.g. 'authority', 'engagement', 'initiative')") }) }, async (params: { filter?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_decision_log", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3065,7 +3065,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 74: get_wiki_health — wiki lifecycle health report (staleness, PII, completeness)
-  mcp.tool("get_wiki_health", "Returns wiki health report: stale pages (>90 days without update), PII warnings (emails, phones, CPFs in content), and incomplete metadata. Use to audit wiki quality.", {}, async () => {
+  mcp.registerTool("get_wiki_health", { description: "Returns wiki health report: stale pages (>90 days without update), PII warnings (emails, phones, CPFs in content), and incomplete metadata. Use to audit wiki quality.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_wiki_health", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3080,10 +3080,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 75: list_initiatives — list all initiatives (Tier 1 read)
-  mcp.tool("list_initiatives", "Lists all initiatives in the platform, optionally filtered by kind and status. Returns id, title, kind, status, description, member_count.", {
+  mcp.registerTool("list_initiatives", { description: "Lists all initiatives in the platform, optionally filtered by kind and status. Returns id, title, kind, status, description, member_count.", inputSchema: z.object({
     kind: z.string().optional().describe("Filter by initiative kind (e.g. 'workgroup', 'committee', 'study_group', 'research_tribe')"),
     status: z.string().optional().describe("Filter by status (draft, active, concluded, archived). Default: all.")
-  }, async (params: { kind?: string; status?: string }) => {
+  }) }, async (params: { kind?: string; status?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_initiatives", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3094,14 +3094,14 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL 76: manage_initiative_engagement — add/remove/update members (write, canV4 manage_member; ADR-0018 W1: confirm required for state-changing subactions 'add' and 'remove')
-  mcp.tool("manage_initiative_engagement", "Adds, removes, or updates the role of a member in an initiative. Requires manage_member permission for the initiative. When action='add' or action='remove', returns a preview payload unless confirm=true is passed (ADR-0018 W1 + 2026-04-24 p44 extension). 'update_role' does not require confirm — it only mutates the role field on an existing engagement.", {
+  mcp.registerTool("manage_initiative_engagement", { description: "Adds, removes, or updates the role of a member in an initiative. Requires manage_member permission for the initiative. When action='add' or action='remove', returns a preview payload unless confirm=true is passed (ADR-0018 W1 + 2026-04-24 p44 extension). 'update_role' does not require confirm — it only mutates the role field on an existing engagement.", inputSchema: z.object({
     initiative_id: z.string().describe("Initiative UUID"),
     person_id: z.string().describe("Person UUID to add/remove/update"),
     kind: z.string().describe("Engagement kind (e.g. 'workgroup_member', 'workgroup_coordinator', 'committee_member', 'volunteer')"),
     role: z.string().optional().describe("Role within engagement (e.g. 'leader', 'participant', 'coordinator'). Default: participant"),
     action: z.string().describe("Action: 'add', 'remove', or 'update_role'"),
     confirm: z.boolean().optional().describe("Required for action='add' or action='remove'. Pass confirm=true to execute; when omitted/false the tool returns a preview payload with target info (ADR-0018 W1 cross-MCP injection mitigation). Ignored for 'update_role' (non-destructive field edit).")
-  }, async (params: { initiative_id: string; person_id: string; kind: string; role?: string; action: string; confirm?: boolean }) => {
+  }) }, async (params: { initiative_id: string; person_id: string; kind: string; role?: string; action: string; confirm?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "manage_initiative_engagement", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3149,7 +3149,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
 
 
   // TOOL: offboard_member (ADR-0018 W1: confirm=true required to execute)
-  mcp.tool("offboard_member", "Transitions a member to alumni / observer / inactive with structured reason. Admin only. Use 'alumni' for 'open door' departures (member can return via new selection), 'observer' for temporary pause, 'inactive' for terminal. Destructive — returns a preview payload unless confirm=true is passed (ADR-0018 W1).", {
+  mcp.registerTool("offboard_member", { description: "Transitions a member to alumni / observer / inactive with structured reason. Admin only. Use 'alumni' for 'open door' departures (member can return via new selection), 'observer' for temporary pause, 'inactive' for terminal. Destructive — returns a preview payload unless confirm=true is passed (ADR-0018 W1).", inputSchema: z.object({
     member_id: z.string().describe("UUID of member"),
     new_status: z.enum(["alumni","observer","inactive"]).describe("Target status"),
     reason_category: z.enum(["personal_workload","personal_agenda","academic_conflict","health","relocation","end_of_cycle","external_priority","lack_of_fit","policy_violation","other"]).describe("Reason taxonomy — see offboard_reason_categories table"),
@@ -3157,7 +3157,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
     reassign_cards_to: z.string().optional().describe("Optional UUID to reassign open cards to"),
     effective_date: z.string().optional().describe("#1571 - ISO date (YYYY-MM-DD) when the departure actually took effect. Omit to use today. Reaches engagements.end_date, members.offboarded_at and the TEXT of the alumni certificate; a departure communicated earlier and registered later needs this or the certificate carries the wrong date."),
     confirm: z.boolean().optional().describe("Pass confirm=true to execute. When omitted/false, returns a preview payload with the target member's current status + active engagements/cards counts (ADR-0018 W1 cross-MCP injection mitigation).")
-  }, async (params: any) => {
+  }) }, async (params: any) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "offboard_member", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3204,11 +3204,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_role_transitions
-  mcp.tool("get_role_transitions", "Returns cycle-over-cycle analytics on member role transitions (offboards, promotions, demotions). Admin/Sponsor only.", {
+  mcp.registerTool("get_role_transitions", { description: "Returns cycle-over-cycle analytics on member role transitions (offboards, promotions, demotions). Admin/Sponsor only.", inputSchema: z.object({
     cycle_code: z.string().optional().describe("Cycle code, e.g. 'cycle3-2026'. Default: current"),
     tribe_id: z.number().optional().describe("Filter by tribe 1-8"),
     chapter: z.string().optional().describe("Filter by chapter code (PMI-GO etc.)")
-  }, async (params: any) => {
+  }) }, async (params: any) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_role_transitions", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3224,7 +3224,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: record_offboarding_interview (#91 G3 — admin enriches stub with rich exit interview content)
-  mcp.tool("record_offboarding_interview", "Updates the rich exit interview content for an offboarded member's record (member_offboarding_records). Pass any subset of fields — NULL preserves existing values. Admin only (manage_member). Logs to admin_audit_log.", {
+  mcp.registerTool("record_offboarding_interview", { description: "Updates the rich exit interview content for an offboarded member's record (member_offboarding_records). Pass any subset of fields — NULL preserves existing values. Admin only (manage_member). Logs to admin_audit_log.", inputSchema: z.object({
     member_id: z.string().describe("UUID of the offboarded member"),
     exit_interview_full_text: z.string().optional().describe("Full transcript / paraphrase of exit conversation"),
     exit_interview_source: z.enum(["whatsapp","email","verbal","google_form","other"]).optional().describe("Where the interview content came from"),
@@ -3235,7 +3235,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
     referred_by_tribe_leader: z.boolean().optional().describe("True if leader initiated the offboarding conversation"),
     attachment_urls: z.array(z.string()).optional().describe("URLs of supporting docs (audio refs, screenshots, etc.)"),
     reason_category_code: z.enum(["personal_workload","personal_agenda","academic_conflict","health","relocation","end_of_cycle","external_priority","lack_of_fit","policy_violation","other"]).optional().describe("Override or set the category if it was inferred incorrectly")
-  }, async (params: any) => {
+  }) }, async (params: any) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "record_offboarding_interview", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3259,9 +3259,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_member_offboarding_record (#91 G3 — single record + member context)
-  mcp.tool("get_member_offboarding_record", "Returns the full offboarding record for a member (rich exit interview content + denormalized snapshots). Privacy-tiered: superadmin OR self OR offboarded_by OR manage_member.", {
+  mcp.registerTool("get_member_offboarding_record", { description: "Returns the full offboarding record for a member (rich exit interview content + denormalized snapshots). Privacy-tiered: superadmin OR self OR offboarded_by OR manage_member.", inputSchema: z.object({
     member_id: z.string().describe("UUID of the offboarded member")
-  }, async (params: any) => {
+  }) }, async (params: any) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_member_offboarding_record", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3273,12 +3273,12 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: list_offboarding_records (#91 G3 — admin scan)
-  mcp.tool("list_offboarding_records", "Returns offboarding records filtered by category and date range. Excludes free-text fields (use get_member_offboarding_record for detail). Admin only (manage_member). Default limit: 50, max: 500.", {
+  mcp.registerTool("list_offboarding_records", { description: "Returns offboarding records filtered by category and date range. Excludes free-text fields (use get_member_offboarding_record for detail). Admin only (manage_member). Default limit: 50, max: 500.", inputSchema: z.object({
     reason_category: z.enum(["personal_workload","personal_agenda","academic_conflict","health","relocation","end_of_cycle","external_priority","lack_of_fit","policy_violation","other"]).optional().describe("Filter by reason category"),
     since: z.string().optional().describe("ISO timestamp — offboarded_at >= since"),
     until: z.string().optional().describe("ISO timestamp — offboarded_at <= until"),
     limit: z.number().optional().describe("Default: 50, max: 500")
-  }, async (params: any) => {
+  }) }, async (params: any) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_offboarding_records", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3295,7 +3295,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_offboarding_dashboard (#91 G3 — admin/DPO analytics)
-  mcp.tool("get_offboarding_dashboard", "Returns offboarding analytics: totals, interview completion rate, breakdowns by reason/chapter/cycle, and recent 90d. Admin only (manage_member).", {}, async () => {
+  mcp.registerTool("get_offboarding_dashboard", { description: "Returns offboarding analytics: totals, interview completion rate, breakdowns by reason/chapter/cycle, and recent 90d. Admin only (manage_member).", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_offboarding_dashboard", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3307,7 +3307,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_gp_cohort_health (#1290/#1291 — GP/co-GP cohort visibility)
-  mcp.tool("get_gp_cohort_health", "GP/co-GP: saúde da coorte do ciclo corrente. Retorna pendentes de aprovação do líder (self-service tribe requests) + coorte em risco (sem tribo / sem presença no kickoff / sem atividade voluntária), com resumo agregado. Authority: manage_member OR view_internal_analytics.", {}, async () => {
+  mcp.registerTool("get_gp_cohort_health", { description: "GP/co-GP: saúde da coorte do ciclo corrente. Retorna pendentes de aprovação do líder (self-service tribe requests) + coorte em risco (sem tribo / sem presença no kickoff / sem atividade voluntária), com resumo agregado. Authority: manage_member OR view_internal_analytics.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_gp_cohort_health", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3319,9 +3319,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_cycle_attendance_overview (#1286 — GP/co-GP attendance by cycle)
-  mcp.tool("get_cycle_attendance_overview", "GP/co-GP: presenças/faltas cross-membro filtrável por ciclo. Sem cycle_code = ciclo corrente (membros ativos); com cycle_code (ex.: 'cycle_3') = snapshot member_cycle_history. Retorna present/absent/excused/eligible + attendance_pct (percentual 0-100, 1 casa) por membro; attendance_rate (fracao 0-1) segue publicada e sai na limpeza do #1656. Authority: manage_member OR view_internal_analytics.", {
+  mcp.registerTool("get_cycle_attendance_overview", { description: "GP/co-GP: presenças/faltas cross-membro filtrável por ciclo. Sem cycle_code = ciclo corrente (membros ativos); com cycle_code (ex.: 'cycle_3') = snapshot member_cycle_history. Retorna present/absent/excused/eligible + attendance_pct (percentual 0-100, 1 casa) por membro; attendance_rate (fracao 0-1) segue publicada e sai na limpeza do #1656. Authority: manage_member OR view_internal_analytics.", inputSchema: z.object({
     cycle_code: z.string().optional().describe("Código do ciclo (ex.: 'cycle_3', 'cycle_4'). Default: ciclo corrente.")
-  }, async (params: any) => {
+  }) }, async (params: any) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_cycle_attendance_overview", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3333,12 +3333,12 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOLS: Drive offboarding revocation cascade (#209 / ADR-0107) — manage_member (GP).
-  mcp.tool("list_drive_revocation_pending", "Lista permissões Google Drive de ex-membros (offboarded) detectadas pelo scan semanal, aguardando revisão/revogação. Mostra arquivo, e-mail/role da permissão, status e erro do Google (quando falha). Authority: manage_member (GP). Default status=pending_revoke; passe status='all' para todos.", {
+  mcp.registerTool("list_drive_revocation_pending", { description: "Lista permissões Google Drive de ex-membros (offboarded) detectadas pelo scan semanal, aguardando revisão/revogação. Mostra arquivo, e-mail/role da permissão, status e erro do Google (quando falha). Authority: manage_member (GP). Default status=pending_revoke; passe status='all' para todos.", inputSchema: z.object({
     status: z.string().optional().describe("pending_revoke|approved|revoked|failed|already_absent|skipped|all. Default: pending_revoke"),
     member_id: z.string().optional().describe("Filtrar por ex-membro (UUID)"),
     limit: z.number().optional().describe("Default 50, máx 200"),
     offset: z.number().optional().describe("Default 0")
-  }, async (params: any) => {
+  }) }, async (params: any) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_drive_revocation_pending", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3352,9 +3352,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  mcp.tool("approve_drive_revocation", "Aprova a revogação de UMA permissão Drive de ex-membro (linha drive_offboarding_audit) e executa a remoção via Service Account imediatamente. Authority: manage_member (GP). Retorna o resultado do Google inline (revoked | already_absent | failed). NB: enquanto a SA não tiver papel organizer nas pastas, o Google retorna 403 e a linha fica 'failed' com a mensagem — comportamento esperado (gated, ADR-0094 G4.1).", {
+  mcp.registerTool("approve_drive_revocation", { description: "Aprova a revogação de UMA permissão Drive de ex-membro (linha drive_offboarding_audit) e executa a remoção via Service Account imediatamente. Authority: manage_member (GP). Retorna o resultado do Google inline (revoked | already_absent | failed). NB: enquanto a SA não tiver papel organizer nas pastas, o Google retorna 403 e a linha fica 'failed' com a mensagem — comportamento esperado (gated, ADR-0094 G4.1).", inputSchema: z.object({
     audit_id: z.string().describe("UUID da linha drive_offboarding_audit")
-  }, async (params: { audit_id: string }) => {
+  }) }, async (params: { audit_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "approve_drive_revocation", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3374,9 +3374,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok({ approved: appr, revoke: efJson });
   });
 
-  mcp.tool("bulk_approve_drive_revocations", "Aprova e revoga TODAS as permissões Drive pendentes de um ex-membro de uma vez. Authority: manage_member (GP). Retorna resultado por linha. Mesma observação de 403-até-elevação-de-papel do approve_drive_revocation. Se o membro tiver >100 pendências, as excedentes ficam status='approved' e são drenadas pelo cron horário (revoke-drive-drain-hourly).", {
+  mcp.registerTool("bulk_approve_drive_revocations", { description: "Aprova e revoga TODAS as permissões Drive pendentes de um ex-membro de uma vez. Authority: manage_member (GP). Retorna resultado por linha. Mesma observação de 403-até-elevação-de-papel do approve_drive_revocation. Se o membro tiver >100 pendências, as excedentes ficam status='approved' e são drenadas pelo cron horário (revoke-drive-drain-hourly).", inputSchema: z.object({
     member_id: z.string().describe("UUID do ex-membro")
-  }, async (params: { member_id: string }) => {
+  }) }, async (params: { member_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "bulk_approve_drive_revocations", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3404,12 +3404,12 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOLS: Curation temporary Drive grants (#301 / ADR-0108) — GRANT mirror of #209. manage_platform (GP).
-  mcp.tool("list_curation_drive_grants", "Lista os grants temporários de Drive da curadoria (#301): por status/card, com curador, e-mail, arquivo, permission_id e erro do Google. Authority: manage_platform (GP). status omitido = todos. O grant é automático no handoff para curation_pending; esta tool é observabilidade.", {
+  mcp.registerTool("list_curation_drive_grants", { description: "Lista os grants temporários de Drive da curadoria (#301): por status/card, com curador, e-mail, arquivo, permission_id e erro do Google. Authority: manage_platform (GP). status omitido = todos. O grant é automático no handoff para curation_pending; esta tool é observabilidade.", inputSchema: z.object({
     status: z.string().optional().describe("pending_grant|granted|failed|pending_revoke|revoked|revoke_failed|cancelled. Default: todos"),
     board_item_id: z.string().optional().describe("Filtrar por card de curadoria (UUID)"),
     limit: z.number().optional().describe("Default 50, máx 200"),
     offset: z.number().optional().describe("Default 0")
-  }, async (params: any) => {
+  }) }, async (params: any) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_curation_drive_grants", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3422,9 +3422,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  mcp.tool("force_grant_curation_drive_access", "Concede (ou re-concede) acesso temporário 'commenter' aos curadores nos artefatos Drive de um card em curadoria, executando via Service Account imediatamente. Authority: manage_platform (GP). Normalmente o grant é automático no handoff para curation_pending; use para remediar falhas. Mesma observação 403-até-elevação-de-papel do #209. Retorna resultado por linha.", {
+  mcp.registerTool("force_grant_curation_drive_access", { description: "Concede (ou re-concede) acesso temporário 'commenter' aos curadores nos artefatos Drive de um card em curadoria, executando via Service Account imediatamente. Authority: manage_platform (GP). Normalmente o grant é automático no handoff para curation_pending; use para remediar falhas. Mesma observação 403-até-elevação-de-papel do #209. Retorna resultado por linha.", inputSchema: z.object({
     board_item_id: z.string().describe("UUID do board_item (card em curadoria)")
-  }, async (params: { board_item_id: string }) => {
+  }) }, async (params: { board_item_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "force_grant_curation_drive_access", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3451,9 +3451,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok({ pending_count: enq?.pending_count ?? 0, results });
   });
 
-  mcp.tool("force_revoke_curation_drive_access", "Revoga o acesso temporário de Drive concedido aos curadores nos artefatos de um card (executa o DELETE via Service Account imediatamente). Authority: manage_platform (GP). Normalmente a revogação é automática quando o item sai da curadoria; use para remediação. Retorna resultado por linha.", {
+  mcp.registerTool("force_revoke_curation_drive_access", { description: "Revoga o acesso temporário de Drive concedido aos curadores nos artefatos de um card (executa o DELETE via Service Account imediatamente). Authority: manage_platform (GP). Normalmente a revogação é automática quando o item sai da curadoria; use para remediação. Retorna resultado por linha.", inputSchema: z.object({
     board_item_id: z.string().describe("UUID do board_item (card)")
-  }, async (params: { board_item_id: string }) => {
+  }) }, async (params: { board_item_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "force_revoke_curation_drive_access", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3481,9 +3481,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_application_returning_context (#91 G4 — bridges offboarding history to selection review)
-  mcp.tool("get_application_returning_context", "Returns offboarding context for a returning candidate's selection application. Surfaces return_interest, return_window_suggestion, lessons_learned, recommendation_for_future from the candidate's prior member_offboarding_records (if any). Used by selection committee to inform re-application decisions. Admin only (manage_member).", {
+  mcp.registerTool("get_application_returning_context", { description: "Returns offboarding context for a returning candidate's selection application. Surfaces return_interest, return_window_suggestion, lessons_learned, recommendation_for_future from the candidate's prior member_offboarding_records (if any). Used by selection committee to inform re-application decisions. Admin only (manage_member).", inputSchema: z.object({
     application_id: z.string().describe("UUID of the selection_applications row")
-  }, async (params: any) => {
+  }) }, async (params: any) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_application_returning_context", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3496,9 +3496,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_application_gate_attempts (p87 Sprint A.3.c — Issue #117)
-  mcp.tool("get_application_gate_attempts", "Returns timeline of gate attempts (schedule_interview + issue_interview_booking_token) for an application — success + fail with gate_failed_code (P0001 GATE_NO_AI, retired by #1640 / P0002 GATE_NO_PEER_REVIEW / P0003 GATE_NO_SCORE / P0004 INVALID_APP_STATUS / P0005 UNAUTHORIZED_NOT_INTERVIEW_AUTHORITY, #2012), caller name, payload snapshot (consent/eval_count/score/status/authority_path at attempt time), and bypass status. Used by committee/admins to diagnose workflow gate violations (past incident pattern — candidate booked Calendar without AI/peer-review). Admin only (manage_member).", {
+  mcp.registerTool("get_application_gate_attempts", { description: "Returns timeline of gate attempts (schedule_interview + issue_interview_booking_token) for an application — success + fail with gate_failed_code (P0001 GATE_NO_AI, retired by #1640 / P0002 GATE_NO_PEER_REVIEW / P0003 GATE_NO_SCORE / P0004 INVALID_APP_STATUS / P0005 UNAUTHORIZED_NOT_INTERVIEW_AUTHORITY, #2012), caller name, payload snapshot (consent/eval_count/score/status/authority_path at attempt time), and bypass status. Used by committee/admins to diagnose workflow gate violations (past incident pattern — candidate booked Calendar without AI/peer-review). Admin only (manage_member).", inputSchema: z.object({
     application_id: z.string().describe("UUID of the selection_applications row")
-  }, async (params: any) => {
+  }) }, async (params: any) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_application_gate_attempts", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3513,7 +3513,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // ===== ONBOARDING (issue #86 — persona "new member" unblock) =====
 
   // TOOL: get_my_onboarding
-  mcp.tool("get_my_onboarding", "Returns your onboarding progress — step list with status (pending/in_progress/completed) and next action.", {}, async () => {
+  mcp.registerTool("get_my_onboarding", { description: "Returns your onboarding progress — step list with status (pending/in_progress/completed) and next action.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_my_onboarding", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3524,10 +3524,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: complete_onboarding_step
-  mcp.tool("complete_onboarding_step", "Marks an onboarding step as completed. Optionally attach metadata (evidence URL, notes).", {
+  mcp.registerTool("complete_onboarding_step", { description: "Marks an onboarding step as completed. Optionally attach metadata (evidence URL, notes).", inputSchema: z.object({
     step_id: z.string().describe("Step ID (e.g. 'sign_volunteer_agreement', 'complete_profile', 'first_meeting')"),
     metadata: z.any().optional().describe("Optional JSON metadata (evidence_url, notes, etc.)")
-  }, async (params: any) => {
+  }) }, async (params: any) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "complete_onboarding_step", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3541,7 +3541,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: dismiss_onboarding
-  mcp.tool("dismiss_onboarding", "Dismisses remaining onboarding prompts for experienced members who don't need guided flow.", {}, async () => {
+  mcp.registerTool("dismiss_onboarding", { description: "Dismisses remaining onboarding prompts for experienced members who don't need guided flow.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "dismiss_onboarding", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3552,7 +3552,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_onboarding_dashboard
-  mcp.tool("get_onboarding_dashboard", "Returns admin dashboard: how many members are at each onboarding step, who is overdue. Admin only.", {}, async () => {
+  mcp.registerTool("get_onboarding_dashboard", { description: "Returns admin dashboard: how many members are at each onboarding step, who is overdue. Admin only.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_onboarding_dashboard", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3564,9 +3564,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_candidate_onboarding_progress
-  mcp.tool("get_candidate_onboarding_progress", "Tribe leader or admin: follow up a specific new member's onboarding progress.", {
+  mcp.registerTool("get_candidate_onboarding_progress", { description: "Tribe leader or admin: follow up a specific new member's onboarding progress.", inputSchema: z.object({
     member_id: z.string().describe("UUID of the member to inspect")
-  }, async (params: { member_id: string }) => {
+  }) }, async (params: { member_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_candidate_onboarding_progress", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3580,9 +3580,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // ===== #86 Wave 1 — ONBOARDING + SELECTION COVERAGE EXPANSION =====
 
   // TOOL: get_application_onboarding_pct — quick % completion summary
-  mcp.tool("get_application_onboarding_pct", "Returns onboarding completion percentage (0-100) for a specific application. Lightweight summary of the same per-member ruler the member sees in /workspace.", {
+  mcp.registerTool("get_application_onboarding_pct", { description: "Returns onboarding completion percentage (0-100) for a specific application. Lightweight summary of the same per-member ruler the member sees in /workspace.", inputSchema: z.object({
     application_id: z.string().describe("Selection application UUID")
-  }, async (params: { application_id: string }) => {
+  }) }, async (params: { application_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_application_onboarding_pct", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3594,7 +3594,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_selection_cycles — list all selection cycles
-  mcp.tool("get_selection_cycles", "Lists all selection cycles (ordered most-recent first) with cycle_code, title, status, dates. Use to discover cycle_id/cycle_code for downstream selection tools.", {}, async () => {
+  mcp.registerTool("get_selection_cycles", { description: "Lists all selection cycles (ordered most-recent first) with cycle_code, title, status, dates. Use to discover cycle_id/cycle_code for downstream selection tools.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_selection_cycles", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3605,9 +3605,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_selection_dashboard — cycle stats for admin/curator
-  mcp.tool("get_selection_dashboard", "Admin/GP/curator: returns selection cycle dashboard — cycle metadata + per-application status + aggregate stats. Defaults to most recent cycle. Pass cycle_code to view a specific past cycle.", {
+  mcp.registerTool("get_selection_dashboard", { description: "Admin/GP/curator: returns selection cycle dashboard — cycle metadata + per-application status + aggregate stats. Defaults to most recent cycle. Pass cycle_code to view a specific past cycle.", inputSchema: z.object({
     cycle_code: z.string().optional().describe("Optional cycle_code (e.g. 'cycle3-2026-b2'). Defaults to most recent cycle.")
-  }, async (params: { cycle_code?: string }) => {
+  }) }, async (params: { cycle_code?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_selection_dashboard", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3619,10 +3619,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_pert_cutoff_summary — read PERT cutoff state for a cycle (p197b + p232 #229 Phase 2 dual-dim)
-  mcp.tool("get_pert_cutoff_summary", "Returns the PERT cutoff state for a selection cycle: target_score + band_lower/upper + cohort_n (approved active members in prior cycles) + method (dynamic | historical_fallback | disabled) + distribution (below_band / within_band / above_band / not_yet_scored). Two dimensions are tracked separately: objective (default; score_column='objective_score_avg' or 'final_score' or 'research_score') and leader_extra (score_column='leader_extra_pert_score' — reads leader_extra_pert_target/band_*/calc_at/cohort_n). Use to assess whether candidates land within the calibration band of approved members per dimension. Admin/curator (manage_member).", {
+  mcp.registerTool("get_pert_cutoff_summary", { description: "Returns the PERT cutoff state for a selection cycle: target_score + band_lower/upper + cohort_n (approved active members in prior cycles) + method (dynamic | historical_fallback | disabled) + distribution (below_band / within_band / above_band / not_yet_scored). Two dimensions are tracked separately: objective (default; score_column='objective_score_avg' or 'final_score' or 'research_score') and leader_extra (score_column='leader_extra_pert_score' — reads leader_extra_pert_target/band_*/calc_at/cohort_n). Use to assess whether candidates land within the calibration band of approved members per dimension. Admin/curator (manage_member).", inputSchema: z.object({
     cycle_id: z.string().describe("Cycle UUID (from get_selection_cycles output)"),
     score_column: z.enum(["objective_score_avg","final_score","research_score","leader_extra_pert_score"]).optional().describe("Which score column to summarize. Default: objective_score_avg. Use 'leader_extra_pert_score' to read the leader_extra dimension separately (p232 #229 Phase 2).")
-  }, async (params: { cycle_id: string; score_column?: "objective_score_avg"|"final_score"|"research_score"|"leader_extra_pert_score" }) => {
+  }) }, async (params: { cycle_id: string; score_column?: "objective_score_avg"|"final_score"|"research_score"|"leader_extra_pert_score" }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_pert_cutoff_summary", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3635,12 +3635,12 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: compute_pert_cutoff — admin trigger to recompute PERT cutoff for a cycle (p197b + p232 #229 Phase 2 dual-dim)
-  mcp.tool("compute_pert_cutoff", "Admin trigger: recomputes the PERT cutoff for a selection cycle and persists target/band/cohort_n columns on every application. Two dimensions can be recomputed independently: objective (default; writes pert_target_score/pert_band_*/pert_cohort_n/pert_cutoff_method/pert_calc_at) and leader_extra (score_column='leader_extra_pert_score'; writes leader_extra_pert_target/band_*/cohort_n/cutoff_method/calc_at). Cohort = applicants approved + engaged as active volunteer in prior cycles, filtered by role. Method: dynamic (n>=10) | historical_fallback | disabled. Auth: manage_member. Logs to admin_audit_log. Note: the weekly cron recompute-pert-cutoffs-weekly already calls BOTH dimensions per active cycle — use this MCP tool only for on-demand admin recompute (e.g., before committee final decision).", {
+  mcp.registerTool("compute_pert_cutoff", { description: "Admin trigger: recomputes the PERT cutoff for a selection cycle and persists target/band/cohort_n columns on every application. Two dimensions can be recomputed independently: objective (default; writes pert_target_score/pert_band_*/pert_cohort_n/pert_cutoff_method/pert_calc_at) and leader_extra (score_column='leader_extra_pert_score'; writes leader_extra_pert_target/band_*/cohort_n/cutoff_method/calc_at). Cohort = applicants approved + engaged as active volunteer in prior cycles, filtered by role. Method: dynamic (n>=10) | historical_fallback | disabled. Auth: manage_member. Logs to admin_audit_log. Note: the weekly cron recompute-pert-cutoffs-weekly already calls BOTH dimensions per active cycle — use this MCP tool only for on-demand admin recompute (e.g., before committee final decision).", inputSchema: z.object({
     cycle_id: z.string().describe("Cycle UUID"),
     role: z.enum(["researcher","leader"]).optional().describe("Track being cut. Default: researcher"),
     filter_active_only: z.boolean().optional().describe("Only count active engagements in cohort. Default: true"),
     score_column: z.enum(["objective_score_avg","final_score","research_score","leader_extra_pert_score"]).optional().describe("Cohort score column. Default: objective_score_avg. Use 'leader_extra_pert_score' to recompute the leader_extra dimension cutoff (p232 #229 Phase 2).")
-  }, async (params: { cycle_id: string; role?: "researcher"|"leader"; filter_active_only?: boolean; score_column?: "objective_score_avg"|"final_score"|"research_score"|"leader_extra_pert_score" }) => {
+  }) }, async (params: { cycle_id: string; role?: "researcher"|"leader"; filter_active_only?: boolean; score_column?: "objective_score_avg"|"final_score"|"research_score"|"leader_extra_pert_score" }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "compute_pert_cutoff", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3658,11 +3658,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: list_ai_suggestions — consumer surface for ai_suggestion_id (p197c C1)
-  mcp.tool("list_ai_suggestions", "Returns AI-generated evaluation suggestions for an application (from selection_evaluation_ai_suggestions). Closes the producer→consumer loop: analyze_application generates, submit_evaluation accepts via ai_suggestion_id. Filter by evaluation_type ('objective'|'interview'|'leader_extra') and/or only_pending=true (excludes already-consumed or superseded). Each suggestion includes suggested_scores + suggested_criterion_notes + suggested_weighted_subtotal + suggested_overall_summary + model_provider/name + is_pending flag. Auth: committee membership of the cycle OR manage_member. Logs PII access.", {
+  mcp.registerTool("list_ai_suggestions", { description: "Returns AI-generated evaluation suggestions for an application (from selection_evaluation_ai_suggestions). Closes the producer→consumer loop: analyze_application generates, submit_evaluation accepts via ai_suggestion_id. Filter by evaluation_type ('objective'|'interview'|'leader_extra') and/or only_pending=true (excludes already-consumed or superseded). Each suggestion includes suggested_scores + suggested_criterion_notes + suggested_weighted_subtotal + suggested_overall_summary + model_provider/name + is_pending flag. Auth: committee membership of the cycle OR manage_member. Logs PII access.", inputSchema: z.object({
     application_id: z.string().describe("Application UUID"),
     evaluation_type: z.enum(["objective","interview","leader_extra"]).optional().describe("Optional filter — default: all types"),
     only_pending: z.boolean().optional().describe("If true, return only suggestions not yet consumed or superseded. Default: false")
-  }, async (params: { application_id: string; evaluation_type?: "objective"|"interview"|"leader_extra"; only_pending?: boolean }) => {
+  }) }, async (params: { application_id: string; evaluation_type?: "objective"|"interview"|"leader_extra"; only_pending?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_ai_suggestions", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3679,10 +3679,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_selection_pipeline_metrics — funnel stats
-  mcp.tool("get_selection_pipeline_metrics", "Returns selection pipeline funnel metrics for a cycle (default: latest): total applications, by status, by chapter, conversion rates. Optional chapter filter. Admin/curator scope.", {
+  mcp.registerTool("get_selection_pipeline_metrics", { description: "Returns selection pipeline funnel metrics for a cycle (default: latest): total applications, by status, by chapter, conversion rates. Optional chapter filter. Admin/curator scope.", inputSchema: z.object({
     cycle_id: z.string().optional().describe("Optional cycle UUID. Defaults to latest."),
     chapter: z.string().optional().describe("Optional chapter slug filter (e.g. 'pmi-go', 'pmi-rs').")
-  }, async (params: { cycle_id?: string; chapter?: string }) => {
+  }) }, async (params: { cycle_id?: string; chapter?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_selection_pipeline_metrics", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3697,9 +3697,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_selection_committee — committee membership for a cycle
-  mcp.tool("get_selection_committee", "Returns the selection committee for a cycle: members + role (lead/evaluator) + can_interview flag. Used to confirm who can evaluate or interview before delegating work.", {
+  mcp.registerTool("get_selection_committee", { description: "Returns the selection committee for a cycle: members + role (lead/evaluator) + can_interview flag. Used to confirm who can evaluate or interview before delegating work.", inputSchema: z.object({
     cycle_id: z.string().describe("Cycle UUID")
-  }, async (params: { cycle_id: string }) => {
+  }) }, async (params: { cycle_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_selection_committee", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3711,13 +3711,13 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: manage_selection_committee — add/remove evaluator (admin, confirm gate)
-  mcp.tool("manage_selection_committee", "Add or remove a member from a selection committee. Authority: requires 'promote' permission (admin/PM). Action 'add' inserts/upserts (default role='evaluator', can_interview=true); 'remove' deletes. Without confirm=true returns a preview (ADR-0018 W1).", {
+  mcp.registerTool("manage_selection_committee", { description: "Add or remove a member from a selection committee. Authority: requires 'promote' permission (admin/PM). Action 'add' inserts/upserts (default role='evaluator', can_interview=true); 'remove' deletes. Without confirm=true returns a preview (ADR-0018 W1).", inputSchema: z.object({
     cycle_id: z.string().describe("Cycle UUID"),
     action: z.enum(["add","remove"]).describe("'add' or 'remove'"),
     member_id: z.string().describe("Member UUID to add/remove"),
     role: z.string().optional().describe("Role on committee. 'evaluator' (default), 'lead', etc."),
     confirm: z.boolean().optional().describe("Pass confirm=true to execute. Without confirm: preview only.")
-  }, async (params: { cycle_id: string; action: "add"|"remove"; member_id: string; role?: string; confirm?: boolean }) => {
+  }) }, async (params: { cycle_id: string; action: "add"|"remove"; member_id: string; role?: string; confirm?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "manage_selection_committee", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3745,10 +3745,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_evaluation_form — criteria + draft for an evaluation type
-  mcp.tool("get_evaluation_form", "Returns the evaluation form + full semantic context for an application (p197 enriched): cycle's criteria with computed weights + your draft inlined (criteria_with_weights), cv_extracted_text (parsed PDF), LinkedIn profile (profile_*), PMI service history, pmi_memberships, returning_member_match, AI triage + briefing, pert_cutoff block (target_score + band_lower/upper + cohort_n of approved active members from prior cycles), max_weighted_subtotal ceiling. Use BEFORE submit_evaluation/submit_interview_scores to validate score scale + understand candidate's full background. evaluation_type: 'objective' | 'interview' | 'leader_extra'.", {
+  mcp.registerTool("get_evaluation_form", { description: "Returns the evaluation form + full semantic context for an application (p197 enriched): cycle's criteria with computed weights + your draft inlined (criteria_with_weights), cv_extracted_text (parsed PDF), LinkedIn profile (profile_*), PMI service history, pmi_memberships, returning_member_match, AI triage + briefing, pert_cutoff block (target_score + band_lower/upper + cohort_n of approved active members from prior cycles), max_weighted_subtotal ceiling. Use BEFORE submit_evaluation/submit_interview_scores to validate score scale + understand candidate's full background. evaluation_type: 'objective' | 'interview' | 'leader_extra'.", inputSchema: z.object({
     application_id: z.string().describe("Application UUID"),
     evaluation_type: z.enum(["objective","interview","leader_extra"]).describe("Form type")
-  }, async (params: { application_id: string; evaluation_type: "objective"|"interview"|"leader_extra" }) => {
+  }) }, async (params: { application_id: string; evaluation_type: "objective"|"interview"|"leader_extra" }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_evaluation_form", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3760,9 +3760,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_evaluation_results — aggregated evaluation results, revealed once peer review completes (min_evaluators)
-  mcp.tool("get_evaluation_results", "Returns aggregated evaluation results for an application. Peer-review-gated (Onda 4, 2026-07-22): once min_evaluators objective evaluations are submitted (peer review complete), ALL evaluators' scores + names + criterion_notes are visible; before that the call is blind and raises 'Blind review'. Committee-of-cycle or manage_platform only.", {
+  mcp.registerTool("get_evaluation_results", { description: "Returns aggregated evaluation results for an application. Peer-review-gated (Onda 4, 2026-07-22): once min_evaluators objective evaluations are submitted (peer review complete), ALL evaluators' scores + names + criterion_notes are visible; before that the call is blind and raises 'Blind review'. Committee-of-cycle or manage_platform only.", inputSchema: z.object({
     application_id: z.string().describe("Application UUID")
-  }, async (params: { application_id: string }) => {
+  }) }, async (params: { application_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_evaluation_results", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3774,9 +3774,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_application_interviews — list interviews for an application
-  mcp.tool("get_application_interviews", "Returns scheduled and completed interviews for an application: interviewers, scheduled_at, duration, status (pending/completed/cancelled/noshow), notes. Used by committee to coordinate.", {
+  mcp.registerTool("get_application_interviews", { description: "Returns scheduled and completed interviews for an application: interviewers, scheduled_at, duration, status (pending/completed/cancelled/noshow), notes. Used by committee to coordinate.", inputSchema: z.object({
     application_id: z.string().describe("Application UUID")
-  }, async (params: { application_id: string }) => {
+  }) }, async (params: { application_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_application_interviews", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3788,13 +3788,13 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: schedule_interview — book interview (committee lead, platform admin, or #2012 self-register)
-  mcp.tool("schedule_interview", "Creates the interview record for an application. Authority, in precedence order: committee lead (selection_committee.role='lead'); platform admin (manage_platform); or — #2012 — a member of THIS cycle's committee with can_interview and a deciding role (evaluator/lead, never observer) registering the interview THEY conducted, which requires interviewer_ids to be exactly [their own member id]. That third path never receives the gate bypass, so the peer-review/score gates and the interview-phase status allow-list still apply to it. Scheduling on someone else's behalf remains lead/manage_platform only. A refusal by authority comes back as {success:false, gate_failed_code:'P0005'} and is recorded in gate_attempts.", {
+  mcp.registerTool("schedule_interview", { description: "Creates the interview record for an application. Authority, in precedence order: committee lead (selection_committee.role='lead'); platform admin (manage_platform); or — #2012 — a member of THIS cycle's committee with can_interview and a deciding role (evaluator/lead, never observer) registering the interview THEY conducted, which requires interviewer_ids to be exactly [their own member id]. That third path never receives the gate bypass, so the peer-review/score gates and the interview-phase status allow-list still apply to it. Scheduling on someone else's behalf remains lead/manage_platform only. A refusal by authority comes back as {success:false, gate_failed_code:'P0005'} and is recorded in gate_attempts.", inputSchema: z.object({
     application_id: z.string().describe("Application UUID"),
     interviewer_ids: z.array(z.string()).describe("Array of member UUIDs who will conduct the interview"),
     scheduled_at: z.string().describe("ISO 8601 timestamp of when the interview will happen"),
     duration_minutes: z.number().optional().describe("Duration in minutes. Default: 30"),
     calendar_event_id: z.string().optional().describe("Optional external calendar event ID for cross-system reference")
-  }, async (params: { application_id: string; interviewer_ids: string[]; scheduled_at: string; duration_minutes?: number; calendar_event_id?: string }) => {
+  }) }, async (params: { application_id: string; interviewer_ids: string[]; scheduled_at: string; duration_minutes?: number; calendar_event_id?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "schedule_interview", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3816,11 +3816,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: mark_interview_status — completion / cancel / noshow
-  mcp.tool("mark_interview_status", "Updates interview status. Authority: interviewer or committee lead. Valid: 'completed' | 'cancelled' | 'rescheduled' | 'noshow'. Optional notes.", {
+  mcp.registerTool("mark_interview_status", { description: "Updates interview status. Authority: interviewer or committee lead. Valid: 'completed' | 'cancelled' | 'rescheduled' | 'noshow'. Optional notes.", inputSchema: z.object({
     interview_id: z.string().describe("Interview UUID"),
     status: z.enum(["completed","cancelled","rescheduled","noshow"]).describe("New status"),
     notes: z.string().optional().describe("Optional notes (rescheduling reason, no-show context, etc.)")
-  }, async (params: { interview_id: string; status: "completed"|"cancelled"|"rescheduled"|"noshow"; notes?: string }) => {
+  }) }, async (params: { interview_id: string; status: "completed"|"cancelled"|"rescheduled"|"noshow"; notes?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "mark_interview_status", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3832,9 +3832,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: notify_selection_cutoff_approved — dispatch the "agendar entrevista" invite (#411 W3 MCP exposure)
-  mcp.tool("notify_selection_cutoff_approved", "Dispatches the cutoff-approved 'agendar sua entrevista' invite email to a candidate who cleared the objective cutoff. Authority (enforced in the RPC): committee lead OR manage_member. Idempotent — returns reason:'already_sent' if the invite already went out (cutoff_approved_email_sent_at set). Track-aware booking URL routing (researcher LRD round-robin / leader cycle URL). Use for one-off manual dispatch; the daily cron selection-cutoff-pending-daily handles the strictly-above-target cohort automatically.", {
+  mcp.registerTool("notify_selection_cutoff_approved", { description: "Dispatches the cutoff-approved 'agendar sua entrevista' invite email to a candidate who cleared the objective cutoff. Authority (enforced in the RPC): committee lead OR manage_member. Idempotent — returns reason:'already_sent' if the invite already went out (cutoff_approved_email_sent_at set). Track-aware booking URL routing (researcher LRD round-robin / leader cycle URL). Use for one-off manual dispatch; the daily cron selection-cutoff-pending-daily handles the strictly-above-target cohort automatically.", inputSchema: z.object({
     application_id: z.string().describe("Selection application UUID")
-  }, async (params: { application_id: string }) => {
+  }) }, async (params: { application_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "notify_selection_cutoff_approved", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3850,9 +3850,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: selection_rescue_stuck_interview — cancel lapsed interview + re-invite (#411 W1d/W3)
-  mcp.tool("selection_rescue_stuck_interview", "Rescues a candidate whose scheduled interview lapsed (past + never conducted, app still interview_scheduled): re-sends the scheduling invite via notify_selection_cutoff_approved and, ONLY if that dispatch succeeds, cancels the stuck interview and resets the app to interview_pending. A gate refusal returns success:false and changes NOTHING (#1598); an unexpected error rolls the whole rescue back. Authority (enforced in the RPC): committee lead OR manage_member. The daily cron selection-stuck-scheduled-rescue-daily automates this after a 48h grace.", {
+  mcp.registerTool("selection_rescue_stuck_interview", { description: "Rescues a candidate whose scheduled interview lapsed (past + never conducted, app still interview_scheduled): re-sends the scheduling invite via notify_selection_cutoff_approved and, ONLY if that dispatch succeeds, cancels the stuck interview and resets the app to interview_pending. A gate refusal returns success:false and changes NOTHING (#1598); an unexpected error rolls the whole rescue back. Authority (enforced in the RPC): committee lead OR manage_member. The daily cron selection-stuck-scheduled-rescue-daily automates this after a 48h grace.", inputSchema: z.object({
     application_id: z.string().describe("Selection application UUID (must be in interview_scheduled with a past, not-conducted scheduled interview)")
-  }, async (params: { application_id: string }) => {
+  }) }, async (params: { application_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "selection_rescue_stuck_interview", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3870,14 +3870,14 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: submit_interview_scores — final interview rubric scores (confirm gate)
-  mcp.tool("submit_interview_scores", "Submit your interview rubric scores for an interview. Two-step confirm gate (ADR-0018 W1): without confirm=true returns RICH preview (p197c B1) — applicant_name + criteria_with_weights (each criterion with weight + max + your_score + your_weighted_contribution) + weighted_subtotal_preview (computed) + max_weighted_subtotal (ceiling) + pert_cutoff (cohort target + band of approved active members) + cohort_position (where your subtotal lands vs band) + validation (missing_scores + out_of_range). With confirm=true: writes selection_evaluation (irreversible after phase closes). Use get_evaluation_form(evaluation_type='interview') first to discover the rubric.", {
+  mcp.registerTool("submit_interview_scores", { description: "Submit your interview rubric scores for an interview. Two-step confirm gate (ADR-0018 W1): without confirm=true returns RICH preview (p197c B1) — applicant_name + criteria_with_weights (each criterion with weight + max + your_score + your_weighted_contribution) + weighted_subtotal_preview (computed) + max_weighted_subtotal (ceiling) + pert_cutoff (cohort target + band of approved active members) + cohort_position (where your subtotal lands vs band) + validation (missing_scores + out_of_range). With confirm=true: writes selection_evaluation (irreversible after phase closes). Use get_evaluation_form(evaluation_type='interview') first to discover the rubric.", inputSchema: z.object({
     interview_id: z.string().describe("Interview UUID"),
     scores_json: z.string().describe("JSON string com object mapping criterion key -> numeric score (ex: '{\"depth\":4.5,\"clarity\":3.8}'). Per cycle.interview_criteria rubric"),
     theme: z.string().optional().describe("Optional theme/topic discussed"),
     notes: z.string().optional().describe("Optional general notes about the interview"),
     criterion_notes_json: z.string().optional().describe("Optional JSON string com per-criterion notes (ex: '{\"depth\":\"deep technical knowledge\"}'"),
     confirm: z.boolean().optional().describe("Pass confirm=true to execute. Without confirm: rich preview with weighted_subtotal_preview + pert_cutoff + cohort_position.")
-  }, async (params: { interview_id: string; scores_json: string; theme?: string; notes?: string; criterion_notes_json?: string; confirm?: boolean }) => {
+  }) }, async (params: { interview_id: string; scores_json: string; theme?: string; notes?: string; criterion_notes_json?: string; confirm?: boolean }) => {
     let scores: Record<string, number>;
     let criterion_notes: Record<string, string> = {};
     try { scores = JSON.parse(params.scores_json); }
@@ -3973,11 +3973,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: update_application_contact — admin updates candidate contact info
-  mcp.tool("update_application_contact", "Admin (manage_member) updates a candidate's contact info on a selection application: phone and/or linkedin_url. Both optional but at least one required. Used when a candidate emails the committee with corrected contact data — admin patches it server-side. Self-service candidate edit is NOT supported by this RPC.", {
+  mcp.registerTool("update_application_contact", { description: "Admin (manage_member) updates a candidate's contact info on a selection application: phone and/or linkedin_url. Both optional but at least one required. Used when a candidate emails the committee with corrected contact data — admin patches it server-side. Self-service candidate edit is NOT supported by this RPC.", inputSchema: z.object({
     application_id: z.string().describe("Application UUID"),
     phone: z.string().optional().describe("Phone number"),
     linkedin_url: z.string().optional().describe("LinkedIn profile URL")
-  }, async (params: { application_id: string; phone?: string; linkedin_url?: string }) => {
+  }) }, async (params: { application_id: string; phone?: string; linkedin_url?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "update_application_contact", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -3997,9 +3997,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: compute_application_scores — recompute aggregated scores after evaluations close
-  mcp.tool("compute_application_scores", "Recomputes aggregated PERT scores for an application from latest evaluations. Idempotent. Used after a re-submit or when verifying ranking. Authority: committee member or admin.", {
+  mcp.registerTool("compute_application_scores", { description: "Recomputes aggregated PERT scores for an application from latest evaluations. Idempotent. Used after a re-submit or when verifying ranking. Authority: committee member or admin.", inputSchema: z.object({
     application_id: z.string().describe("Application UUID")
-  }, async (params: { application_id: string }) => {
+  }) }, async (params: { application_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "compute_application_scores", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4013,11 +4013,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // ===== #86 Wave 2 — CERTIFICATES + CYCLES + KNOWLEDGE/WIKI + GAMIFICATION EXPANSION =====
 
   // TOOL: get_all_certificates — admin search/list certificates
-  mcp.tool("get_all_certificates", "Admin search of certificates (all members). Optional filters: status (active|revoked|all), search (name/email match), include_volunteer_agreements (default false — VEPs are noisy). Authority: enforced server-side via certificate ACL.", {
+  mcp.registerTool("get_all_certificates", { description: "Admin search of certificates (all members). Optional filters: status (active|revoked|all), search (name/email match), include_volunteer_agreements (default false — VEPs are noisy). Authority: enforced server-side via certificate ACL.", inputSchema: z.object({
     status_filter: z.string().optional().describe("Status filter (e.g. 'active'|'revoked'|'all'). Default null (all)."),
     search: z.string().optional().describe("Substring search on member name/email"),
     include_volunteer_agreements: z.boolean().optional().describe("Include volunteer agreements in results. Default: false")
-  }, async (params: { status_filter?: string; search?: string; include_volunteer_agreements?: boolean }) => {
+  }) }, async (params: { status_filter?: string; search?: string; include_volunteer_agreements?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_all_certificates", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4032,10 +4032,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: issue_certificate — admin issue a new certificate (confirm gate)
-  mcp.tool("issue_certificate", "Admin issues a new certificate to a member. data_json: JSON string com payload (member_id, type, title, period_start, period_end, language, cycle). Two-step confirm gate (ADR-0018 W1) — irreversible.", {
+  mcp.registerTool("issue_certificate", { description: "Admin issues a new certificate to a member. data_json: JSON string com payload (member_id, type, title, period_start, period_end, language, cycle). Two-step confirm gate (ADR-0018 W1) — irreversible.", inputSchema: z.object({
     data_json: z.string().describe("JSON string com certificate payload (ex: '{\"member_id\":\"<uuid>\",\"type\":\"trail\",\"title\":\"...\",\"language\":\"pt-BR\"}'"),
     confirm: z.boolean().optional().describe("Pass confirm=true to issue. Without confirm: preview only.")
-  }, async (params: { data_json: string; confirm?: boolean }) => {
+  }) }, async (params: { data_json: string; confirm?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "issue_certificate", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4059,11 +4059,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: update_certificate — admin update certificate fields (confirm gate)
-  mcp.tool("update_certificate", "Admin updates editable fields of an existing certificate. updates_json: JSON string com partial update. Confirm gate — changes are audit-logged.", {
+  mcp.registerTool("update_certificate", { description: "Admin updates editable fields of an existing certificate. updates_json: JSON string com partial update. Confirm gate — changes are audit-logged.", inputSchema: z.object({
     cert_id: z.string().describe("Certificate UUID"),
     updates_json: z.string().describe("JSON string com partial update (ex: '{\"title\":\"new\"}')"),
     confirm: z.boolean().optional().describe("Pass confirm=true to apply. Without confirm: preview only.")
-  }, async (params: { cert_id: string; updates_json: string; confirm?: boolean }) => {
+  }) }, async (params: { cert_id: string; updates_json: string; confirm?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "update_certificate", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4082,10 +4082,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: counter_sign_certificate — second authority signs (confirm gate)
-  mcp.tool("counter_sign_certificate", "GP/manager counter-signs a tier 2 certificate (e.g. final volunteer recognition). Two-step confirm — establishes the second-signature provenance per ADR-0039 countersign subsystem. Irreversible.", {
+  mcp.registerTool("counter_sign_certificate", { description: "GP/manager counter-signs a tier 2 certificate (e.g. final volunteer recognition). Two-step confirm — establishes the second-signature provenance per ADR-0039 countersign subsystem. Irreversible.", inputSchema: z.object({
     certificate_id: z.string().describe("Certificate UUID requiring counter-signature"),
     confirm: z.boolean().optional().describe("Pass confirm=true to counter-sign. Without confirm: preview only.")
-  }, async (params: { certificate_id: string; confirm?: boolean }) => {
+  }) }, async (params: { certificate_id: string; confirm?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "counter_sign_certificate", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4109,10 +4109,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // ─────────────────────────────────────────────────────────────────────────────
 
   // TOOL: approve_selection_application — canonical approval → authoritative V4 graph (#179)
-  mcp.tool("approve_selection_application", "Finalize an approved/converted selection application into the authoritative V4 graph: ensures member + person + engagement (kind=volunteer) + required onboarding steps + an approval notification, and enqueues the volunteer term when the engagement kind requires an agreement. Idempotent — re-running does not duplicate person/engagement. Does NOT flip application status (the application must already be approved or converted). Authority: manage_platform (GP). Two-step confirm — materializes lifecycle records + audit log.", {
+  mcp.registerTool("approve_selection_application", { description: "Finalize an approved/converted selection application into the authoritative V4 graph: ensures member + person + engagement (kind=volunteer) + required onboarding steps + an approval notification, and enqueues the volunteer term when the engagement kind requires an agreement. Idempotent — re-running does not duplicate person/engagement. Does NOT flip application status (the application must already be approved or converted). Authority: manage_platform (GP). Two-step confirm — materializes lifecycle records + audit log.", inputSchema: z.object({
     application_id: z.string().describe("Selection application UUID (must already be status approved or converted)"),
     confirm: z.boolean().optional().describe("Pass confirm=true to apply. Without confirm: preview only.")
-  }, async (params: { application_id: string; confirm?: boolean }) => {
+  }) }, async (params: { application_id: string; confirm?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "approve_selection_application", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4130,7 +4130,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: list_pending_agreement_engagements — pending-term operational queue (#177/#180)
-  mcp.tool("list_pending_agreement_engagements", "Lists active engagements that require an agreement but have no linked certificate yet (the pending-term queue): per-person kind/role/initiative, whether an agreement notification was already sent, and a next_action hint. Authority: manage_member (GP/board). Read-only.", {}, async () => {
+  mcp.registerTool("list_pending_agreement_engagements", { description: "Lists active engagements that require an agreement but have no linked certificate yet (the pending-term queue): per-person kind/role/initiative, whether an agreement notification was already sent, and a next_action hint. Authority: manage_member (GP/board). Read-only.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_pending_agreement_engagements", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4143,9 +4143,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: explain_pending_authority — distinguish "no permission" from "authority pending a term" (#182)
-  mcp.tool("explain_pending_authority", "Explains what is blocking authoritative status across the volunteer lifecycle — distinguishing 'no permission' from 'authority pending a term'. Combines the pending-agreement queue (with per-person next_action) and the volunteer-agreement signing summary. Pass member_id to focus on one person; omit for the org-wide picture. Authority: manage_member (GP/board). Read-only.", {
+  mcp.registerTool("explain_pending_authority", { description: "Explains what is blocking authoritative status across the volunteer lifecycle — distinguishing 'no permission' from 'authority pending a term'. Combines the pending-agreement queue (with per-person next_action) and the volunteer-agreement signing summary. Pass member_id to focus on one person; omit for the org-wide picture. Authority: manage_member (GP/board). Read-only.", inputSchema: z.object({
     member_id: z.string().optional().describe("Optional member UUID to focus the explanation on a single person.")
-  }, async (params: { member_id?: string }) => {
+  }) }, async (params: { member_id?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "explain_pending_authority", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4183,11 +4183,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: reissue_agreement — supersede + re-notify a member's current agreement (#177)
-  mcp.tool("reissue_agreement", "Reissues a member's CURRENT volunteer agreement: supersedes the active certificate, clears its engagement link, and notifies the member to re-sign the current term version. Use when a term must be re-signed (version change, correction). For first-time issuance, approve_selection_application enqueues the term automatically and the member self-signs — this tool is the re-trigger path, not first issuance. Authority: manage_member (GP). Two-step confirm — supersedes a certificate + notifies.", {
+  mcp.registerTool("reissue_agreement", { description: "Reissues a member's CURRENT volunteer agreement: supersedes the active certificate, clears its engagement link, and notifies the member to re-sign the current term version. Use when a term must be re-signed (version change, correction). For first-time issuance, approve_selection_application enqueues the term automatically and the member self-signs — this tool is the re-trigger path, not first issuance. Authority: manage_member (GP). Two-step confirm — supersedes a certificate + notifies.", inputSchema: z.object({
     member_id: z.string().describe("Member UUID whose current volunteer agreement should be reissued"),
     reason: z.string().describe("Reason for reissuance (audit-logged + shown to the member; capped at 500 chars)"),
     confirm: z.boolean().optional().describe("Pass confirm=true to reissue. Without confirm: preview only.")
-  }, async (params: { member_id: string; reason: string; confirm?: boolean }) => {
+  }) }, async (params: { member_id: string; reason: string; confirm?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "reissue_agreement", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4206,9 +4206,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: exec_cert_timeline — exec dashboard cohort metric
-  mcp.tool("exec_cert_timeline", "Returns cohort timeline of certificate issuance across N months: rolling pct of cohort that earned tier 1/2 + avg days-to-tier. Used in exec dashboards to track progression health.", {
+  mcp.registerTool("exec_cert_timeline", { description: "Returns cohort timeline of certificate issuance across N months: rolling pct of cohort that earned tier 1/2 + avg days-to-tier. Used in exec dashboards to track progression health.", inputSchema: z.object({
     months: z.number().optional().describe("Lookback months. Default: 12.")
-  }, async (params: { months?: number }) => {
+  }) }, async (params: { months?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "exec_cert_timeline", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4219,9 +4219,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: exec_cycle_report — admin/exec cycle summary
-  mcp.tool("exec_cycle_report", "Returns rich cycle report (admin/exec): aggregate KPIs across the cycle (active members, attendance %, certificates issued, knowledge produced). Defaults to 'cycle3-2026'.", {
+  mcp.registerTool("exec_cycle_report", { description: "Returns rich cycle report (admin/exec): aggregate KPIs across the cycle (active members, attendance %, certificates issued, knowledge produced). Defaults to 'cycle3-2026'.", inputSchema: z.object({
     cycle_code: z.string().optional().describe("Cycle code (e.g. 'cycle3-2026', 'cycle3-2026-b2'). Default: 'cycle3-2026'.")
-  }, async (params: { cycle_code?: string }) => {
+  }) }, async (params: { cycle_code?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "exec_cycle_report", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4232,11 +4232,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: recalculate_cycle_rankings — recompute SELECTION ranking snapshots (confirm gate)
-  mcp.tool("recalculate_cycle_rankings", "Recomputes SELECTION-process ranking snapshots (selection_ranking_snapshots) for a selection cycle — NOT the gamification leaderboard (which is always computed live from the points ledger; nothing to recalculate there). Use after late evaluation/interview score fixes in a selection cycle. Audit-logged with reason. Confirm gate.", {
+  mcp.registerTool("recalculate_cycle_rankings", { description: "Recomputes SELECTION-process ranking snapshots (selection_ranking_snapshots) for a selection cycle — NOT the gamification leaderboard (which is always computed live from the points ledger; nothing to recalculate there). Use after late evaluation/interview score fixes in a selection cycle. Audit-logged with reason. Confirm gate.", inputSchema: z.object({
     cycle_id: z.string().describe("Cycle UUID"),
     reason: z.string().optional().describe("Reason for recalculation (audit trail). Default: 'manual'."),
     confirm: z.boolean().optional().describe("Pass confirm=true to execute. Without confirm: preview.")
-  }, async (params: { cycle_id: string; reason?: string; confirm?: boolean }) => {
+  }) }, async (params: { cycle_id: string; reason?: string; confirm?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "recalculate_cycle_rankings", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4252,9 +4252,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_cpmai_leaderboard — CPMAI course-specific leaderboard
-  mcp.tool("get_cpmai_leaderboard", "Returns CPMAI course leaderboard. Optional course_id filter — when omitted, returns aggregate across all CPMAI courses. Use to gauge course completion progress.", {
+  mcp.registerTool("get_cpmai_leaderboard", { description: "Returns CPMAI course leaderboard. Optional course_id filter — when omitted, returns aggregate across all CPMAI courses. Use to gauge course completion progress.", inputSchema: z.object({
     course_id: z.string().optional().describe("Optional course UUID. Omit for aggregate.")
-  }, async (params: { course_id?: string }) => {
+  }) }, async (params: { course_id?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_cpmai_leaderboard", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4266,9 +4266,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_member_cycle_xp — XP breakdown for a specific member's current cycle
-  mcp.tool("get_member_cycle_xp", "Returns a member's per-cycle XP breakdown by source (attendance, learning, certs, badges, artifacts, courses, showcase, bonus). Use for individual coaching: 'where is my XP coming from this cycle?'", {
+  mcp.registerTool("get_member_cycle_xp", { description: "Returns a member's per-cycle XP breakdown by source (attendance, learning, certs, badges, artifacts, courses, showcase, bonus). Use for individual coaching: 'where is my XP coming from this cycle?'", inputSchema: z.object({
     member_id: z.string().describe("Member UUID")
-  }, async (params: { member_id: string }) => {
+  }) }, async (params: { member_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_member_cycle_xp", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4280,11 +4280,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: knowledge_search_text — full-text knowledge search
-  mcp.tool("knowledge_search_text", "Full-text search of knowledge_assets (synced wiki + external research). Returns chunks with title + source + snippet + tags + relevance rank. Optional source filter (e.g. 'wiki'). Default match_count=8.", {
+  mcp.registerTool("knowledge_search_text", { description: "Full-text search of knowledge_assets (synced wiki + external research). Returns chunks with title + source + snippet + tags + relevance rank. Optional source filter (e.g. 'wiki'). Default match_count=8.", inputSchema: z.object({
     query: z.string().describe("Search text"),
     source: z.string().optional().describe("Optional source filter (e.g. 'wiki', 'arxiv', 'blog')."),
     match_count: z.number().optional().describe("Max matches. Default: 8.")
-  }, async (params: { query: string; source?: string; match_count?: number }) => {
+  }) }, async (params: { query: string; source?: string; match_count?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "knowledge_search_text", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4296,12 +4296,12 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: search_wiki_pages — wiki FTS with tag/domain filters
-  mcp.tool("search_wiki_pages", "Full-text search of wiki_pages with optional domain (e.g. 'frameworks') and tag filters. Returns id, path, title, summary, tags, license, ip_track, headline (highlighted snippet), rank and audit_status; a page published by a tribe and not yet audited carries audit_notice, which you must mention when citing it. Use to discover narrative knowledge before answering 'what does the wiki say about X?'.", {
+  mcp.registerTool("search_wiki_pages", { description: "Full-text search of wiki_pages with optional domain (e.g. 'frameworks') and tag filters. Returns id, path, title, summary, tags, license, ip_track, headline (highlighted snippet), rank and audit_status; a page published by a tribe and not yet audited carries audit_notice, which you must mention when citing it. Use to discover narrative knowledge before answering 'what does the wiki say about X?'.", inputSchema: z.object({
     query: z.string().describe("Search text"),
     limit: z.number().optional().describe("Max results. Default: 10."),
     domain: z.string().optional().describe("Optional domain filter (e.g. 'frameworks', 'governance')."),
     tag: z.string().optional().describe("Optional single-tag filter")
-  }, async (params: { query: string; limit?: number; domain?: string; tag?: string }) => {
+  }) }, async (params: { query: string; limit?: number; domain?: string; tag?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "search_wiki_pages", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4313,10 +4313,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: knowledge_assets_latest — recent knowledge_assets
-  mcp.tool("knowledge_assets_latest", "Returns most recent knowledge assets (wiki + external sources). Optional source filter. Use to discover 'what was added recently to the knowledge base?'.", {
+  mcp.registerTool("knowledge_assets_latest", { description: "Returns most recent knowledge assets (wiki + external sources). Optional source filter. Use to discover 'what was added recently to the knowledge base?'.", inputSchema: z.object({
     source: z.string().optional().describe("Optional source filter (e.g. 'wiki', 'arxiv')."),
     limit: z.number().optional().describe("Max items. Default: 100.")
-  }, async (params: { source?: string; limit?: number }) => {
+  }) }, async (params: { source?: string; limit?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "knowledge_assets_latest", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4327,10 +4327,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: knowledge_insights_overview — taxonomy overview of insights
-  mcp.tool("knowledge_insights_overview", "Returns aggregate overview of knowledge insights: per-taxonomy_area + insight_type counts, avg impact/urgency, max_detected_at. Default status='open', last 30 days. Used to spot which areas are accumulating signal.", {
+  mcp.registerTool("knowledge_insights_overview", { description: "Returns aggregate overview of knowledge insights: per-taxonomy_area + insight_type counts, avg impact/urgency, max_detected_at. Default status='open', last 30 days. Used to spot which areas are accumulating signal.", inputSchema: z.object({
     status: z.string().optional().describe("Status filter (e.g. 'open', 'in_progress', 'closed'). Default: 'open'."),
     days: z.number().optional().describe("Lookback days. Default: 30.")
-  }, async (params: { status?: string; days?: number }) => {
+  }) }, async (params: { status?: string; days?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "knowledge_insights_overview", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4341,10 +4341,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: knowledge_insights_backlog_candidates — prioritized backlog
-  mcp.tool("knowledge_insights_backlog_candidates", "Returns prioritized knowledge insight backlog (ranked by impact*urgency*confidence). Default open, top 25. Use for 'what should we tackle next?' or curator triage.", {
+  mcp.registerTool("knowledge_insights_backlog_candidates", { description: "Returns prioritized knowledge insight backlog (ranked by impact*urgency*confidence). Default open, top 25. Use for 'what should we tackle next?' or curator triage.", inputSchema: z.object({
     status: z.string().optional().describe("Status filter. Default: 'open'."),
     limit: z.number().optional().describe("Max items. Default: 25.")
-  }, async (params: { status?: string; limit?: number }) => {
+  }) }, async (params: { status?: string; limit?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "knowledge_insights_backlog_candidates", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4355,7 +4355,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: wiki_health_report — wiki structural integrity
-  mcp.tool("wiki_health_report", "Returns wiki structural health (broken links, missing summaries, license gaps, etc.) per check_type. Used by curators to prioritize wiki quality work.", {}, async () => {
+  mcp.registerTool("wiki_health_report", { description: "Returns wiki structural health (broken links, missing summaries, license gaps, etc.) per check_type. Used by curators to prioritize wiki quality work.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "wiki_health_report", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4366,9 +4366,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: search_knowledge — alternate search (legacy/internal)
-  mcp.tool("search_knowledge", "Legacy text search across knowledge chunks (returns chunk + asset + tribe + theme context). Prefer knowledge_search_text or search_wiki_pages for new code. Kept for compat.", {
+  mcp.registerTool("search_knowledge", { description: "Legacy text search across knowledge chunks (returns chunk + asset + tribe + theme context). Prefer knowledge_search_text or search_wiki_pages for new code. Kept for compat.", inputSchema: z.object({
     search_term: z.string().describe("Search text")
-  }, async (params: { search_term: string }) => {
+  }) }, async (params: { search_term: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "search_knowledge", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4382,9 +4382,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // ===== CERTIFICATES PUBLIC (issue #86 — external verification) =====
 
   // TOOL: verify_certificate (public — no auth required by design)
-  mcp.tool("verify_certificate", "Verifies a certificate's authenticity by its verification code. For a valid, currently-issued certificate returns metadata only: type, title, recipient (holder) name, issue date, issuing organization, and whether it was counter-signed (with date). Issuer and counter-signer individual names are never returned (LGPD minimization, #991); any non-issued code (missing, revoked, rejected, superseded) returns {valid:false} with no further detail. Public endpoint — no authentication required. Use cases: HR validation, external auditors, third-party verification.", {
+  mcp.registerTool("verify_certificate", { description: "Verifies a certificate's authenticity by its verification code. For a valid, currently-issued certificate returns metadata only: type, title, recipient (holder) name, issue date, issuing organization, and whether it was counter-signed (with date). Issuer and counter-signer individual names are never returned (LGPD minimization, #991); any non-issued code (missing, revoked, rejected, superseded) returns {valid:false} with no further detail. Public endpoint — no authentication required. Use cases: HR validation, external auditors, third-party verification.", inputSchema: z.object({
     verification_code: z.string().describe("Unique verification code printed on the certificate PDF")
-  }, async (params: { verification_code: string }) => {
+  }) }, async (params: { verification_code: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     const { data, error } = await sb.rpc("verify_certificate", { p_code: params.verification_code });
@@ -4396,10 +4396,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // ===== INITIATIVE OWNER REVIEW (#88 W4 — owner approval flow + pii_access_log) =====
 
   // TOOL: list_invitations_for_my_initiatives — owner view of pending requests
-  mcp.tool("list_invitations_for_my_initiatives", "List invitations (especially pending self-service requests) for initiatives where you are owner/coordinator. Admin sees all. Includes is_self_request flag distinguishing requests from owner-initiated invites. Logs PII access (#85 LGPD Onda C). Use to triage join requests before review_initiative_request.", {
+  mcp.registerTool("list_invitations_for_my_initiatives", { description: "List invitations (especially pending self-service requests) for initiatives where you are owner/coordinator. Admin sees all. Includes is_self_request flag distinguishing requests from owner-initiated invites. Logs PII access (#85 LGPD Onda C). Use to triage join requests before review_initiative_request.", inputSchema: z.object({
     initiative_id: z.string().optional().describe("Filter by specific initiative UUID. Omit for all your initiatives."),
     status_filter: z.string().optional().describe("Filter by status: 'pending' (default) | 'accepted' | 'declined' | 'expired' | 'revoked' | 'all'.")
-  }, async (params: { initiative_id?: string; status_filter?: string }) => {
+  }) }, async (params: { initiative_id?: string; status_filter?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_invitations_for_my_initiatives", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4417,11 +4417,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: review_initiative_request — owner approves/declines self-service request
-  mcp.tool("review_initiative_request", "Review a self-service join request as owner/coordinator (or admin). decision='approve' creates engagement with metadata.source=self_service_request_approved and review_authority audit. decision='decline' marks invitation declined with reviewer note. Owner-initiated invites use respond_to_initiative_invitation by invitee directly — this RPC is for self-service requests only.", {
+  mcp.registerTool("review_initiative_request", { description: "Review a self-service join request as owner/coordinator (or admin). decision='approve' creates engagement with metadata.source=self_service_request_approved and review_authority audit. decision='decline' marks invitation declined with reviewer note. Owner-initiated invites use respond_to_initiative_invitation by invitee directly — this RPC is for self-service requests only.", inputSchema: z.object({
     invitation_id: z.string().describe("Invitation UUID (must be self-service: invitee==inviter)"),
     decision: z.enum(["approve", "decline"]).describe("'approve' or 'decline'"),
     note: z.string().optional().describe("Optional reviewer note (visible in audit trail)")
-  }, async (params: { invitation_id: string; decision: "approve" | "decline"; note?: string }) => {
+  }) }, async (params: { invitation_id: string; decision: "approve" | "decline"; note?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "review_initiative_request", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4439,7 +4439,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // ===== INITIATIVE DISCOVERY + REQUEST-TO-JOIN (#88 W3 — Notion-style) =====
 
   // TOOL: list_open_initiatives — discovery
-  mcp.tool("list_open_initiatives", "Returns initiatives accepting new members via self-service (join_policy='request_to_join' or 'open'). Includes per-initiative has_active_engagement + has_pending_invitation flags so you can filter what you can actually join.", {}, async () => {
+  mcp.registerTool("list_open_initiatives", { description: "Returns initiatives accepting new members via self-service (join_policy='request_to_join' or 'open'). Includes per-initiative has_active_engagement + has_pending_invitation flags so you can filter what you can actually join.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_open_initiatives", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4450,10 +4450,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: request_to_join_initiative — Notion-style self-service
-  mcp.tool("request_to_join_initiative", "Request to join an initiative via self-service (Notion-style). Initiative must have join_policy='request_to_join' or 'open'. Message MUST be at least 50 characters describing your motivation. Owner of initiative will review and accept/decline. Default engagement kind inferred by initiative kind (study_group_participant, workgroup_member, committee_member, volunteer, observer).", {
+  mcp.registerTool("request_to_join_initiative", { description: "Request to join an initiative via self-service (Notion-style). Initiative must have join_policy='request_to_join' or 'open'. Message MUST be at least 50 characters describing your motivation. Owner of initiative will review and accept/decline. Default engagement kind inferred by initiative kind (study_group_participant, workgroup_member, committee_member, volunteer, observer).", inputSchema: z.object({
     initiative_id: z.string().describe("Initiative UUID"),
     message: z.string().describe("Motivation: why you want to join, what you bring, time commitment available. Min 50 chars.")
-  }, async (params: { initiative_id: string; message: string }) => {
+  }) }, async (params: { initiative_id: string; message: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "request_to_join_initiative", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4475,7 +4475,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // 3 tools wrapping evaluator-facing RPCs with confirm gate (ADR-0018 W1 pattern)
 
   // TOOL: get_my_pending_evaluations (ux Pareto #1 — fila pessoal)
-  mcp.tool("get_my_pending_evaluations", "Returns YOUR queue of pending evaluations as committee member: applications in current cycle you haven't submitted yet. Includes progress (X of Y submitted) and per-application has_my_evaluation_in_progress flag for incomplete drafts. Use to plan your evaluation work session.", {}, async () => {
+  mcp.registerTool("get_my_pending_evaluations", { description: "Returns YOUR queue of pending evaluations as committee member: applications in current cycle you haven't submitted yet. Includes progress (X of Y submitted) and per-application has_my_evaluation_in_progress flag for incomplete drafts. Use to plan your evaluation work session.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_my_pending_evaluations", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4487,9 +4487,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
 
   // TOOL: get_application_detail (ux Pareto #2 — payload rico para review)
   // Wraps get_application_score_breakdown which has peer-review-gated blind enforcement (min_evaluators; unified Onda 4 2026-07-22)
-  mcp.tool("get_application_detail", "Returns full application detail for evaluator review: applicant info + score breakdown + blind_review_active flag + hidden_fields metadata. Peer-review-gated (Onda 4, 2026-07-22): before min_evaluators objective evaluations are submitted, blind mode is active (only YOUR evaluation visible); once peer review completes (min_evaluators reached), all evaluators visible with is_own flag per row. Superadmin sees all. Always call BEFORE submit_evaluation to gather context.", {
+  mcp.registerTool("get_application_detail", { description: "Returns full application detail for evaluator review: applicant info + score breakdown + blind_review_active flag + hidden_fields metadata. Peer-review-gated (Onda 4, 2026-07-22): before min_evaluators objective evaluations are submitted, blind mode is active (only YOUR evaluation visible); once peer review completes (min_evaluators reached), all evaluators visible with is_own flag per row. Superadmin sees all. Always call BEFORE submit_evaluation to gather context.", inputSchema: z.object({
     application_id: z.string().describe("Application UUID")
-  }, async (params: { application_id: string }) => {
+  }) }, async (params: { application_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_application_detail", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4501,7 +4501,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: submit_evaluation (ux Pareto #3 — confirm gate ADR-0018 W1 + application_summary preview)
-  mcp.tool("submit_evaluation", "Submit your evaluation scores for an application. Two-step confirm gate (ADR-0018 W1): without confirm=true returns RICH preview (p197) — applicant_name + role + criteria_with_weights (each criterion with its weight + max + your_score + your_weighted_contribution) + weighted_subtotal_preview (computed) + max_weighted_subtotal (ceiling) + pert_cutoff (target_score + band_lower/upper of approved active members from prior cycles) + cohort_position (where your subtotal lands vs the cutoff band). With confirm=true: writes to selection_evaluations (irreversible after phase closes). criterion_notes_json (optional) lets you justify per-criterion. ai_suggestion_id (optional) links your submit to an AI suggestion you accepted/adjusted.", {
+  mcp.registerTool("submit_evaluation", { description: "Submit your evaluation scores for an application. Two-step confirm gate (ADR-0018 W1): without confirm=true returns RICH preview (p197) — applicant_name + role + criteria_with_weights (each criterion with its weight + max + your_score + your_weighted_contribution) + weighted_subtotal_preview (computed) + max_weighted_subtotal (ceiling) + pert_cutoff (target_score + band_lower/upper of approved active members from prior cycles) + cohort_position (where your subtotal lands vs the cutoff band). With confirm=true: writes to selection_evaluations (irreversible after phase closes). criterion_notes_json (optional) lets you justify per-criterion. ai_suggestion_id (optional) links your submit to an AI suggestion you accepted/adjusted.", inputSchema: z.object({
     application_id: z.string().describe("Application UUID"),
     evaluation_type: z.string().describe("'objective' | 'interview' | 'leader_extra'"),
     scores_json: z.string().describe("JSON string com scores object keyed by criterion_id. Schema depends on evaluation_type — call get_evaluation_form first to discover."),
@@ -4509,7 +4509,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
     criterion_notes_json: z.string().optional().describe("p197: JSON string mapping criterion_key → short justification text. Optional but recommended for audit trail and calibration."),
     ai_suggestion_id: z.string().optional().describe("p197: UUID linking your submit to an AI suggestion you reviewed/accepted/adjusted (from selection_evaluation_ai_suggestions). Optional."),
     confirm: z.boolean().optional().describe("true = execute submit. false (or omitted) = return rich preview with criteria_with_weights + weighted_subtotal_preview + pert_cutoff + cohort_position.")
-  }, async (params: { application_id: string; evaluation_type: string; scores_json: string; notes?: string; criterion_notes_json?: string; ai_suggestion_id?: string; confirm?: boolean }) => {
+  }) }, async (params: { application_id: string; evaluation_type: string; scores_json: string; notes?: string; criterion_notes_json?: string; ai_suggestion_id?: string; confirm?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "submit_evaluation", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4611,12 +4611,12 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // + direct table reads via RLS (invitee/inviter own).
 
   // TOOL: invite_to_initiative (batch — owner/admin)
-  mcp.tool("invite_to_initiative", "Invite one or more members to an initiative. Owner/coordinator (when kind_scope allows) OR admin (manage_member). Message MUST be at least 50 characters describing role + commitment. Returns per-invitee {created, skip_reason}. Skips invitees already engaged or with pending invitation.", {
+  mcp.registerTool("invite_to_initiative", { description: "Invite one or more members to an initiative. Owner/coordinator (when kind_scope allows) OR admin (manage_member). Message MUST be at least 50 characters describing role + commitment. Returns per-invitee {created, skip_reason}. Skips invitees already engaged or with pending invitation.", inputSchema: z.object({
     initiative_id: z.string().describe("Initiative UUID"),
     member_ids: z.array(z.string()).describe("Array of member UUIDs to invite"),
     kind_scope: z.string().describe("Engagement kind being offered (e.g. 'study_group_participant', 'workgroup_member', 'observer')"),
     message: z.string().describe("Context message: why invited, role expectations, commitment level. Min 50 chars (ux R5)")
-  }, async (params: { initiative_id: string; member_ids: string[]; kind_scope: string; message: string }) => {
+  }) }, async (params: { initiative_id: string; member_ids: string[]; kind_scope: string; message: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "invite_to_initiative", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4641,11 +4641,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: respond_to_initiative_invitation (invitee accept/decline)
-  mcp.tool("respond_to_initiative_invitation", "Respond to a pending initiative invitation as the invitee. response='accept' creates engagement automatically; response='decline' marks invitation declined with optional reason. Auto-expires invitations past their 72h expiry window.", {
+  mcp.registerTool("respond_to_initiative_invitation", { description: "Respond to a pending initiative invitation as the invitee. response='accept' creates engagement automatically; response='decline' marks invitation declined with optional reason. Auto-expires invitations past their 72h expiry window.", inputSchema: z.object({
     invitation_id: z.string().describe("Invitation UUID"),
     response: z.enum(["accept", "decline"]).describe("'accept' or 'decline'"),
     note: z.string().optional().describe("Optional note (reason for declining, or acknowledgment on accept)")
-  }, async (params: { invitation_id: string; response: "accept" | "decline"; note?: string }) => {
+  }) }, async (params: { invitation_id: string; response: "accept" | "decline"; note?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "respond_to_initiative_invitation", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4661,9 +4661,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: list_my_initiative_invitations (read via RLS — invitee sees own)
-  mcp.tool("list_my_initiative_invitations", "List initiative invitations where you are the invitee. Filter by status (pending/accepted/declined/expired/revoked). Defaults to 'pending'. Stale-pending past expires_at are transitioned to 'expired' by hourly cron (`expire-stale-invitations-hourly`); admins can audit via `get_invitation_health`.", {
+  mcp.registerTool("list_my_initiative_invitations", { description: "List initiative invitations where you are the invitee. Filter by status (pending/accepted/declined/expired/revoked). Defaults to 'pending'. Stale-pending past expires_at are transitioned to 'expired' by hourly cron (`expire-stale-invitations-hourly`); admins can audit via `get_invitation_health`.", inputSchema: z.object({
     status_filter: z.string().optional().describe("Filter by status: 'pending' | 'accepted' | 'declined' | 'expired' | 'revoked' | 'all'. Default: 'pending'.")
-  }, async (params: { status_filter?: string }) => {
+  }) }, async (params: { status_filter?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_my_initiative_invitations", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4682,10 +4682,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: list_invitations_sent_by_me (inviter view via RLS)
-  mcp.tool("list_invitations_sent_by_me", "List initiative invitations sent by you. Useful for owners/coordinators tracking who they've invited. Filter by status optionally.", {
+  mcp.registerTool("list_invitations_sent_by_me", { description: "List initiative invitations sent by you. Useful for owners/coordinators tracking who they've invited. Filter by status optionally.", inputSchema: z.object({
     initiative_id: z.string().optional().describe("Filter by specific initiative UUID. If omitted, returns across all initiatives."),
     status_filter: z.string().optional().describe("Filter by status. Default: 'all'")
-  }, async (params: { initiative_id?: string; status_filter?: string }) => {
+  }) }, async (params: { initiative_id?: string; status_filter?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_invitations_sent_by_me", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4707,7 +4707,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_invitation_health — admin observability (ADR-0061 W7)
-  mcp.tool("get_invitation_health", "Returns invitation system health: status counts (pending/accepted/declined/expired/revoked — 'canceled' saiu em #1809: não existe no domínio de initiative_invitations.status e valia sempre 0), stale-pending-past-expires-grace-1h (cron silence indicator), last 5 cron firings of expire-stale-invitations-hourly, and a green/yellow/red health_signal. Authority: view_internal_analytics (PMI-Latam admin / coordenadores nacionais). Use when triaging 'why are invitations not expiring?' or auditing invitation throughput.", {}, async () => {
+  mcp.registerTool("get_invitation_health", { description: "Returns invitation system health: status counts (pending/accepted/declined/expired/revoked — 'canceled' saiu em #1809: não existe no domínio de initiative_invitations.status e valia sempre 0), stale-pending-past-expires-grace-1h (cron silence indicator), last 5 cron firings of expire-stale-invitations-hourly, and a green/yellow/red health_signal. Authority: view_internal_analytics (PMI-Latam admin / coordenadores nacionais). Use when triaging 'why are invitations not expiring?' or auditing invitation throughput.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_invitation_health", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4719,7 +4719,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_selection_health — admin observability for selection funnel (ARM Onda 2.4 — p107)
-  mcp.tool("get_selection_health", "Returns selection funnel health: active cycle, application counts per stage (kanban-like), stale_tokens_48h (welcome tokens not consumed >48h), welcome_backlog (approved without dispatched welcome), status of 3 critical crons (send-notification-emails, retry-pending-ai-analyses, nudge-reschedule-pending-daily) with last_run_at + last_5_status, and a green/yellow/red health_signal. Authority: view_internal_analytics (admin/comitê). Use when triaging 'is the selection funnel healthy?' before/during a cycle.", {}, async () => {
+  mcp.registerTool("get_selection_health", { description: "Returns selection funnel health: active cycle, application counts per stage (kanban-like), stale_tokens_48h (welcome tokens not consumed >48h), welcome_backlog (approved without dispatched welcome), status of 3 critical crons (send-notification-emails, retry-pending-ai-analyses, nudge-reschedule-pending-daily) with last_run_at + last_5_status, and a green/yellow/red health_signal. Authority: view_internal_analytics (admin/comitê). Use when triaging 'is the selection funnel healthy?' before/during a cycle.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_selection_health", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4731,7 +4731,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_vep_divergence_report — admin VEP↔Núcleo reconciliation (p152 W4 OPP-152.4)
-  mcp.tool("get_vep_divergence_report", "Returns VEP↔Núcleo divergence in 5 lifecycle buckets: (A) selection_divergent — VEP terminal (Withdrawn/Declined/OfferNotExtended) but Núcleo still in funnel; (B) onboarding_divergent — Núcleo approved/converted but VEP still Submitted/OfferExtended (recruiter PMI didn't propagate); (C) active_members_divergent — Núcleo member offboarded (is_active=false) but VEP still Submitted/Active; (D) rejection_divergent — Núcleo rejected but VEP offer still open; (E) offer_retracted_active_divergent (#1445) — Núcleo approved/converted + VEP offer retracted (OfferNotExtended/Withdrawn/Declined) but member still is_active=true → offboard on the platform. Each row inclui application_id (+ member_id for bucket E), applicant_name, email, pmi_id, cycle_code, nucleo_status, vep_status_raw, vep_last_seen_at, vep_reconciled_at, suggested_action. Summary {selection_count, onboarding_count, active_members_count, rejection_count, offer_retracted_active_count, total_divergent, generated_at}. Authority: view_internal_analytics (COI recusal on open cycles). Use when triaging 'qual o estado da reconciliação VEP?' ou pre-cycle hygiene check. Reconciliação manual via web em /admin/vep-reconciliation (mark_vep_reconciled; offboard for bucket E).", {}, async () => {
+  mcp.registerTool("get_vep_divergence_report", { description: "Returns VEP↔Núcleo divergence in 5 lifecycle buckets: (A) selection_divergent — VEP terminal (Withdrawn/Declined/OfferNotExtended) but Núcleo still in funnel; (B) onboarding_divergent — Núcleo approved/converted but VEP still Submitted/OfferExtended (recruiter PMI didn't propagate); (C) active_members_divergent — Núcleo member offboarded (is_active=false) but VEP still Submitted/Active; (D) rejection_divergent — Núcleo rejected but VEP offer still open; (E) offer_retracted_active_divergent (#1445) — Núcleo approved/converted + VEP offer retracted (OfferNotExtended/Withdrawn/Declined) but member still is_active=true → offboard on the platform. Each row inclui application_id (+ member_id for bucket E), applicant_name, email, pmi_id, cycle_code, nucleo_status, vep_status_raw, vep_last_seen_at, vep_reconciled_at, suggested_action. Summary {selection_count, onboarding_count, active_members_count, rejection_count, offer_retracted_active_count, total_divergent, generated_at}. Authority: view_internal_analytics (COI recusal on open cycles). Use when triaging 'qual o estado da reconciliação VEP?' ou pre-cycle hygiene check. Reconciliação manual via web em /admin/vep-reconciliation (mark_vep_reconciled; offboard for bucket E).", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_vep_divergence_report", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4743,7 +4743,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_extraction_health — admin observability for cv extraction pipeline (ADR-0075 Amendment A — p117)
-  mcp.tool("get_extraction_health", "Returns CV extraction pipeline health: backlog_eligible (apps with consent + resume_url + missing cv_extracted_text), 24h activity (completed_24h/failed_24h counts + last_success_at/last_failure_at), failure_samples_24h (top 3 errors for triage), cron stats (extract-cv-text-15min schedule + last_run_at + last_5_runs), and a green/yellow/red health_signal. Authority: view_internal_analytics. Use when triaging 'is CV extraction working?' or 'why are recent triages running without CV input?'.", {}, async () => {
+  mcp.registerTool("get_extraction_health", { description: "Returns CV extraction pipeline health: backlog_eligible (apps with consent + resume_url + missing cv_extracted_text), 24h activity (completed_24h/failed_24h counts + last_success_at/last_failure_at), failure_samples_24h (top 3 errors for triage), cron stats (extract-cv-text-15min schedule + last_run_at + last_5_runs), and a green/yellow/red health_signal. Authority: view_internal_analytics. Use when triaging 'is CV extraction working?' or 'why are recent triages running without CV input?'.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_extraction_health", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4755,9 +4755,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_evaluator_calibration_stats — admin/comitê calibração observability (ARM P1 post-Onda 2 — p107)
-  mcp.tool("get_evaluator_calibration_stats", "Returns evaluator calibration metrics for a selection cycle: cycle_summary (total_applications, total_evaluators, overall_mean, overall_stddev), per_evaluator (bias_signed/abs vs overall_mean, stddev, anomaly_count from selection_evaluation_anomalies), pair_divergence (top 5 evaluator pairs with largest mean diff in shared applications). Useful for calibration sessions pre-final-decision or between cycles. Authority: view_internal_analytics. Optional cycle_code arg (defaults to most recent cycle).", {
+  mcp.registerTool("get_evaluator_calibration_stats", { description: "Returns evaluator calibration metrics for a selection cycle: cycle_summary (total_applications, total_evaluators, overall_mean, overall_stddev), per_evaluator (bias_signed/abs vs overall_mean, stddev, anomaly_count from selection_evaluation_anomalies), pair_divergence (top 5 evaluator pairs with largest mean diff in shared applications). Useful for calibration sessions pre-final-decision or between cycles. Authority: view_internal_analytics. Optional cycle_code arg (defaults to most recent cycle).", inputSchema: z.object({
     cycle_code: z.string().optional().describe("Optional cycle code (e.g. 'C03'). Defaults to most recent cycle.")
-  }, async (params: { cycle_code?: string }) => {
+  }) }, async (params: { cycle_code?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_evaluator_calibration_stats", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4769,9 +4769,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_weekly_member_digest — preview/inspect a member's pending weekly digest
-  mcp.tool("get_weekly_member_digest", "Returns the weekly digest payload for a member: 9 sections (cards, engagements, events, attendance_reminders_pending, publications, broadcasts, governance, other_notifications, achievements) + consumed_notification_ids, which since #2286 lists exactly the ids that went into those sections. Used by send-weekly-member-digest cron (Saturday 12 UTC) and by admins/PM previewing what a member will receive.", {
+  mcp.registerTool("get_weekly_member_digest", { description: "Returns the weekly digest payload for a member: 9 sections (cards, engagements, events, attendance_reminders_pending, publications, broadcasts, governance, other_notifications, achievements) + consumed_notification_ids, which since #2286 lists exactly the ids that went into those sections. Used by send-weekly-member-digest cron (Saturday 12 UTC) and by admins/PM previewing what a member will receive.", inputSchema: z.object({
     member_id: z.string().describe("Member UUID")
-  }, async (params: { member_id: string }) => {
+  }) }, async (params: { member_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_weekly_member_digest", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4783,9 +4783,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_weekly_tribe_digest — leader/coordinator weekly aggregate
-  mcp.tool("get_weekly_tribe_digest", "Returns the weekly tribe-level aggregate digest for leaders/coordinators: privacy-preserving summary (X members overdue, Y cards next week, Z without assignee, tribe health %). No PII per-member. Used by send-weekly-leader-digest cron (Saturday 12:30 UTC).", {
+  mcp.registerTool("get_weekly_tribe_digest", { description: "Returns the weekly tribe-level aggregate digest for leaders/coordinators: privacy-preserving summary (X members overdue, Y cards next week, Z without assignee, tribe health %). No PII per-member. Used by send-weekly-leader-digest cron (Saturday 12:30 UTC).", inputSchema: z.object({
     tribe_id: z.number().describe("Tribe ID (legacy integer)")
-  }, async (params: { tribe_id: number }) => {
+  }) }, async (params: { tribe_id: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_weekly_tribe_digest", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4796,7 +4796,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_digest_health — admin observability for weekly digest delivery (Pattern 43 reuse)
-  mcp.tool("get_digest_health", "Returns weekly digest delivery health snapshot: 3 Saturday crons (member-digest, leader-digest, card-digest) status + count of digest_weekly notifications pending delivery. Health: green/yellow/red. Use to triage 'are members getting digests?' or detect cron silence.", {}, async () => {
+  mcp.registerTool("get_digest_health", { description: "Returns weekly digest delivery health snapshot: 3 Saturday crons (member-digest, leader-digest, card-digest) status + count of digest_weekly notifications pending delivery. Health: green/yellow/red. Use to triage 'are members getting digests?' or detect cron silence.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_digest_health", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4808,7 +4808,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_cutoff_dispatch_health — selection interview-invite cron health (#411 W2a)
-  mcp.tool("get_cutoff_dispatch_health", "Returns selection interview-invite cron health: last-7-run trend (dispatched/rescued counts) for selection-cutoff-pending-daily (14:00 UTC) + selection-stuck-scheduled-rescue-daily (15:00 UTC), each cron's registration/active state + last_run_at, the live pending cohorts (above-target awaiting invite + stuck-scheduled >48h), and a green/yellow/red health_signal (red = pending work with the relevant cron silent >26h; yellow = a cron unregistered/never-fired). Authority: view_internal_analytics. Use to triage 'are cutoff invites / stuck rescues going out?' or detect cron silence.", {}, async () => {
+  mcp.registerTool("get_cutoff_dispatch_health", { description: "Returns selection interview-invite cron health: last-7-run trend (dispatched/rescued counts) for selection-cutoff-pending-daily (14:00 UTC) + selection-stuck-scheduled-rescue-daily (15:00 UTC), each cron's registration/active state + last_run_at, the live pending cohorts (above-target awaiting invite + stuck-scheduled >48h), and a green/yellow/red health_signal (red = pending work with the relevant cron silent >26h; yellow = a cron unregistered/never-fired). Authority: view_internal_analytics. Use to triage 'are cutoff invites / stuck rescues going out?' or detect cron silence.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_cutoff_dispatch_health", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4820,9 +4820,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_notifications_analytics — ADR-0022 W3 last-deliverable substrate (p133 ARM-10 hygiene)
-  mcp.tool("get_notifications_analytics", "Returns notifications send rates and breakdown for window (default 28d): overall counts, by_delivery_mode (transactional_immediate / digest_weekly / suppress) with send_rate + avg_send_latency_minutes, by_type (top 20) with per-type send_rate, daily timeseries (last 30d). Use to triage 'are notifications being sent?' or which types lag. NOTE: open/click/bounce data lives in campaign_recipients (use get_comms_metrics_by_channel for campaign-level rates). Authority: view_internal_analytics.", {
+  mcp.registerTool("get_notifications_analytics", { description: "Returns notifications send rates and breakdown for window (default 28d): overall counts, by_delivery_mode (transactional_immediate / digest_weekly / suppress) with send_rate + avg_send_latency_minutes, by_type (top 20) with per-type send_rate, daily timeseries (last 30d). Use to triage 'are notifications being sent?' or which types lag. NOTE: open/click/bounce data lives in campaign_recipients (use get_comms_metrics_by_channel for campaign-level rates). Authority: view_internal_analytics.", inputSchema: z.object({
     window_days: z.number().optional().describe("Window in days (1-365, default 28)")
-  }, async (params: { window_days?: number }) => {
+  }) }, async (params: { window_days?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_notifications_analytics", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4834,7 +4834,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_drive_discovery_health — Drive Phase 4 cron health (Pattern 43 4th reuse)
-  mcp.tool("get_drive_discovery_health", "Returns Drive auto-discovery cron health: total/last_24h/unmatched/unpromoted counters + cron last_run + days_since + minutes_folders_active. Health: green (<=36h + success) / yellow (idle/no-folders) / red (>36h or failed). Authority: view_internal_analytics. ADR-0065 (Phase 4).", {}, async () => {
+  mcp.registerTool("get_drive_discovery_health", { description: "Returns Drive auto-discovery cron health: total/last_24h/unmatched/unpromoted counters + cron last_run + days_since + minutes_folders_active. Health: green (<=36h + success) / yellow (idle/no-folders) / red (>36h or failed). Authority: view_internal_analytics. ADR-0065 (Phase 4).", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_drive_discovery_health", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4846,12 +4846,12 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: list_drive_discoveries — paginated audit feed (Phase 4)
-  mcp.tool("list_drive_discoveries", "Lista discoveries automáticas de arquivos Drive em pastas linkadas com link_purpose='minutes'. Filtros: initiative_id (opcional), status_filter (all|unmatched|unpromoted|promoted). Cada row tem matched_event_id (se filename date heuristic acertou) + match_confidence (high|medium|low|none) + promoted_to_minutes_url (auto-fill em event vazio). Paginação 1-200. Authority: view_internal_analytics. ADR-0065 (Phase 4).", {
+  mcp.registerTool("list_drive_discoveries", { description: "Lista discoveries automáticas de arquivos Drive em pastas linkadas com link_purpose='minutes'. Filtros: initiative_id (opcional), status_filter (all|unmatched|unpromoted|promoted). Cada row tem matched_event_id (se filename date heuristic acertou) + match_confidence (high|medium|low|none) + promoted_to_minutes_url (auto-fill em event vazio). Paginação 1-200. Authority: view_internal_analytics. ADR-0065 (Phase 4).", inputSchema: z.object({
     initiative_id: z.string().optional().describe("Optional initiative UUID — restringe ao escopo desta iniciativa"),
     status_filter: z.enum(["all", "unmatched", "unpromoted", "promoted"]).optional().describe("Filter status. Default: 'all'. unmatched=sem evento; unpromoted=evento matched mas event.minutes_url já tinha valor; promoted=auto-promovido em evento vazio"),
     limit: z.number().optional().describe("1-200, default 50"),
     offset: z.number().optional().describe("Pagination offset, default 0")
-  }, async (params: { initiative_id?: string; status_filter?: "all"|"unmatched"|"unpromoted"|"promoted"; limit?: number; offset?: number }) => {
+  }) }, async (params: { initiative_id?: string; status_filter?: "all"|"unmatched"|"unpromoted"|"promoted"; limit?: number; offset?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_drive_discoveries", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4875,13 +4875,13 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // Setup PM action: docs/SETUP_GOOGLE_DRIVE_INTEGRATION.md
 
   // TOOL: link_initiative_to_drive — vincula pasta Drive a tribo/iniciativa (Phase 1b)
-  mcp.tool("link_initiative_to_drive", "Vincula uma pasta Google Drive a uma iniciativa (tribo, comitê, workgroup, congresso). Diferentes link_purpose: 'workspace' (raiz da iniciativa, default), 'minutes' (atas), 'archive' (histórico), 'shared_resources' (templates). Authority: manage_member OR can(write, initiative). Idempotent.", {
+  mcp.registerTool("link_initiative_to_drive", { description: "Vincula uma pasta Google Drive a uma iniciativa (tribo, comitê, workgroup, congresso). Diferentes link_purpose: 'workspace' (raiz da iniciativa, default), 'minutes' (atas), 'archive' (histórico), 'shared_resources' (templates). Authority: manage_member OR can(write, initiative). Idempotent.", inputSchema: z.object({
     initiative_id: z.string().describe("Initiative UUID (tribo/comitê/workgroup/congresso)"),
     drive_folder_id: z.string().describe("Drive folder ID (extrair da URL: /folders/<ID>)"),
     drive_folder_url: z.string().describe("URL completa da pasta Drive"),
     drive_folder_name: z.string().optional().describe("Display name (ex: 'Tribo 4 - Cultura & Change')"),
     link_purpose: z.enum(["workspace","minutes","archive","shared_resources"]).optional().describe("Tipo de pasta. Default: workspace")
-  }, async (params: { initiative_id: string; drive_folder_id: string; drive_folder_url: string; drive_folder_name?: string; link_purpose?: "workspace"|"minutes"|"archive"|"shared_resources" }) => {
+  }) }, async (params: { initiative_id: string; drive_folder_id: string; drive_folder_url: string; drive_folder_name?: string; link_purpose?: "workspace"|"minutes"|"archive"|"shared_resources" }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "link_initiative_to_drive", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4900,9 +4900,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_initiative_drive_links — lista pastas Drive da iniciativa
-  mcp.tool("get_initiative_drive_links", "Lista pastas Drive vinculadas (ativas) a uma iniciativa. Retorna agrupado por link_purpose (workspace primeiro). Útil para 'Drive da tribo' button na UI ou listing de atas/archive separadamente.", {
+  mcp.registerTool("get_initiative_drive_links", { description: "Lista pastas Drive vinculadas (ativas) a uma iniciativa. Retorna agrupado por link_purpose (workspace primeiro). Útil para 'Drive da tribo' button na UI ou listing de atas/archive separadamente.", inputSchema: z.object({
     initiative_id: z.string().describe("Initiative UUID")
-  }, async (params: { initiative_id: string }) => {
+  }) }, async (params: { initiative_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_initiative_drive_links", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4915,9 +4915,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: unlink_initiative_from_drive — soft unlink
-  mcp.tool("unlink_initiative_from_drive", "Soft-unlink pasta Drive de iniciativa (preserva histórico via unlinked_at). Authority: manage_member OR can(write, initiative).", {
+  mcp.registerTool("unlink_initiative_from_drive", { description: "Soft-unlink pasta Drive de iniciativa (preserva histórico via unlinked_at). Authority: manage_member OR can(write, initiative).", inputSchema: z.object({
     link_id: z.string().describe("Link UUID")
-  }, async (params: { link_id: string }) => {
+  }) }, async (params: { link_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "unlink_initiative_from_drive", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4930,12 +4930,12 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: link_board_to_drive — admin/board_admin vincula pasta Drive
-  mcp.tool("link_board_to_drive", "Vincula uma pasta Google Drive a um board. PM/admin operation. Idempotent (reuse on duplicate). Para integração com pasta institucional do Núcleo (nucleoia@pmigo.org.br Workspace) — ver docs/SETUP_GOOGLE_DRIVE_INTEGRATION.md para PM-side setup. Authority: manage_member OR board_admin.", {
+  mcp.registerTool("link_board_to_drive", { description: "Vincula uma pasta Google Drive a um board. PM/admin operation. Idempotent (reuse on duplicate). Para integração com pasta institucional do Núcleo (nucleoia@pmigo.org.br Workspace) — ver docs/SETUP_GOOGLE_DRIVE_INTEGRATION.md para PM-side setup. Authority: manage_member OR board_admin.", inputSchema: z.object({
     board_id: z.string().describe("Board UUID"),
     drive_folder_id: z.string().describe("Drive folder ID (extrair da URL: /folders/<ID>?...)"),
     drive_folder_url: z.string().describe("URL completa da pasta Drive"),
     drive_folder_name: z.string().optional().describe("Display name (ex: 'Hub Comunicação - Templates')")
-  }, async (params: { board_id: string; drive_folder_id: string; drive_folder_url: string; drive_folder_name?: string }) => {
+  }) }, async (params: { board_id: string; drive_folder_id: string; drive_folder_url: string; drive_folder_name?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "link_board_to_drive", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4953,9 +4953,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_board_drive_links — lista pastas Drive ativas do board
-  mcp.tool("get_board_drive_links", "Lista pastas Drive vinculadas (ativas) a um board. Retorna {board_id, drive_links:[{id, drive_folder_id, drive_folder_url, drive_folder_name, linked_by_name, linked_at}], fetched_at}. Qualquer member autenticado pode listar.", {
+  mcp.registerTool("get_board_drive_links", { description: "Lista pastas Drive vinculadas (ativas) a um board. Retorna {board_id, drive_links:[{id, drive_folder_id, drive_folder_url, drive_folder_name, linked_by_name, linked_at}], fetched_at}. Qualquer member autenticado pode listar.", inputSchema: z.object({
     board_id: z.string().describe("Board UUID")
-  }, async (params: { board_id: string }) => {
+  }) }, async (params: { board_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_board_drive_links", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4967,9 +4967,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: unlink_board_from_drive — soft unlink (preserva histórico)
-  mcp.tool("unlink_board_from_drive", "Soft-unlink pasta Drive de board (preserva histórico via unlinked_at). Authority: manage_member OR board_admin.", {
+  mcp.registerTool("unlink_board_from_drive", { description: "Soft-unlink pasta Drive de board (preserva histórico via unlinked_at). Authority: manage_member OR board_admin.", inputSchema: z.object({
     link_id: z.string().describe("Link UUID")
-  }, async (params: { link_id: string }) => {
+  }) }, async (params: { link_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "unlink_board_from_drive", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4982,9 +4982,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: list_card_drive_files — arquivos Drive registered a um card
-  mcp.tool("list_card_drive_files", "Lista arquivos Drive vinculados a um card via plataforma. Retorna metadata (filename, size, mime_type, uploaded_by, drive_file_url). Skips soft-deleted.", {
+  mcp.registerTool("list_card_drive_files", { description: "Lista arquivos Drive vinculados a um card via plataforma. Retorna metadata (filename, size, mime_type, uploaded_by, drive_file_url). Skips soft-deleted.", inputSchema: z.object({
     board_item_id: z.string().describe("Card UUID")
-  }, async (params: { board_item_id: string }) => {
+  }) }, async (params: { board_item_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_card_drive_files", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -4996,7 +4996,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: register_card_drive_file — Phase 3 — register existing Drive file as card attachment
-  mcp.tool("register_card_drive_file", "Registra arquivo Drive existente como anexo de card (board_item_files). Útil quando arquivo já foi feito upload externamente (Drive nativo) ou via upload_text_to_drive_folder. Authority: rls_is_member (qualquer authenticated). Idempotência: NÃO — duplicates are inserted (manage via UI ou unregister).", {
+  mcp.registerTool("register_card_drive_file", { description: "Registra arquivo Drive existente como anexo de card (board_item_files). Útil quando arquivo já foi feito upload externamente (Drive nativo) ou via upload_text_to_drive_folder. Authority: rls_is_member (qualquer authenticated). Idempotência: NÃO — duplicates are inserted (manage via UI ou unregister).", inputSchema: z.object({
     board_item_id: z.string().describe("Card UUID"),
     drive_file_id: z.string().describe("Drive file ID (extrair da URL do arquivo)"),
     drive_file_url: z.string().describe("URL completa do arquivo Drive (webViewLink)"),
@@ -5004,7 +5004,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
     mime_type: z.string().optional().describe("MIME type (ex: 'text/markdown', 'application/pdf')"),
     size_bytes: z.number().optional().describe("Tamanho em bytes (opcional)"),
     uploaded_via: z.enum(["platform", "drive_native_synced"]).optional().describe("'platform' = upload via plataforma (default); 'drive_native_synced' = arquivo criado direto no Drive e descoberto via sync")
-  }, async (params: { board_item_id: string; drive_file_id: string; drive_file_url: string; filename: string; mime_type?: string; size_bytes?: number; uploaded_via?: "platform"|"drive_native_synced" }) => {
+  }) }, async (params: { board_item_id: string; drive_file_id: string; drive_file_url: string; filename: string; mime_type?: string; size_bytes?: number; uploaded_via?: "platform"|"drive_native_synced" }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "register_card_drive_file", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5025,13 +5025,13 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: upload_text_to_drive_folder — Phase 3 — generate ata.md and upload via SA
-  mcp.tool("upload_text_to_drive_folder", "Sobe texto (ex: ata gerada por Claude) para uma pasta Drive via Service Account. Use case: 'Gerar e arquivar ata em /minutes/' direto na conversa. Hard cap 7MB. Auto-registra como card attachment se board_item_id for fornecido. Authority: rls_is_member. SA precisa ter Editor na folder.", {
+  mcp.registerTool("upload_text_to_drive_folder", { description: "Sobe texto (ex: ata gerada por Claude) para uma pasta Drive via Service Account. Use case: 'Gerar e arquivar ata em /minutes/' direto na conversa. Hard cap 7MB. Auto-registra como card attachment se board_item_id for fornecido. Authority: rls_is_member. SA precisa ter Editor na folder.", inputSchema: z.object({
     folder_id: z.string().describe("Drive folder ID destino"),
     filename: z.string().describe("Nome do arquivo (ex: 'ata-2026-04-28.md')"),
     content: z.string().describe("Conteúdo texto (markdown, plain text, JSON serialized, etc)"),
     mime_type: z.string().optional().describe("MIME type. Default: 'text/markdown' se filename termina .md, senão 'text/plain'"),
     register_to_card_id: z.string().optional().describe("Optional: card UUID — auto-registra como attachment após upload")
-  }, async (params: { folder_id: string; filename: string; content: string; mime_type?: string; register_to_card_id?: string }) => {
+  }) }, async (params: { folder_id: string; filename: string; content: string; mime_type?: string; register_to_card_id?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "upload_text_to_drive_folder", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5076,12 +5076,12 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: create_drive_subfolder — Phase 3 — create subfolder + optionally auto-link
-  mcp.tool("create_drive_subfolder", "Cria subpasta dentro de uma pasta Drive existente via Service Account. Optional auto-link: se auto_link_to_initiative_id fornecido, registra automaticamente em initiative_drive_links com link_purpose. Use case: 'Cria pasta /Atas dentro do workspace da Tribo X e vincula como purpose=minutes'. Authority: rls_is_member para create + write_initiative para auto-link.", {
+  mcp.registerTool("create_drive_subfolder", { description: "Cria subpasta dentro de uma pasta Drive existente via Service Account. Optional auto-link: se auto_link_to_initiative_id fornecido, registra automaticamente em initiative_drive_links com link_purpose. Use case: 'Cria pasta /Atas dentro do workspace da Tribo X e vincula como purpose=minutes'. Authority: rls_is_member para create + write_initiative para auto-link.", inputSchema: z.object({
     parent_folder_id: z.string().describe("Drive folder ID pai (precisa ter SA como Editor)"),
     name: z.string().describe("Nome da nova subpasta (max 200 chars)"),
     auto_link_to_initiative_id: z.string().optional().describe("Optional: initiative UUID — auto-registra a nova subpasta em initiative_drive_links"),
     link_purpose: z.enum(["workspace", "minutes", "archive", "shared_resources"]).optional().describe("link_purpose se auto-linking. Default: 'workspace'")
-  }, async (params: { parent_folder_id: string; name: string; auto_link_to_initiative_id?: string; link_purpose?: "workspace"|"minutes"|"archive"|"shared_resources" }) => {
+  }) }, async (params: { parent_folder_id: string; name: string; auto_link_to_initiative_id?: string; link_purpose?: "workspace"|"minutes"|"archive"|"shared_resources" }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "create_drive_subfolder", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5121,11 +5121,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // workspace subfolder (OAuth EF, owner=human), links it (workspace), and grants the active roster.
   // Closes problem #2 (new tribes had no folder). Idempotent: if a workspace link already exists, it
   // skips creation and only reconciles the grants. Ownership stays human per the #1376 decision.
-  mcp.tool("provision_initiative_drive", "Provisiona o Drive de uma iniciativa/tribo: cria a subpasta de workspace (se ainda não existir), vincula em initiative_drive_links (link_purpose=workspace) e concede acesso 'writer' a todo o roster ativo via reconcile. Idempotente — se já houver pasta de workspace, apenas reconcilia os acessos. Authority: manage_platform (GP). Requer a SA com organizer/fileOrganizer na pasta-raiz (ADR-0094 G4.1) senão os grants falham 403.", {
+  mcp.registerTool("provision_initiative_drive", { description: "Provisiona o Drive de uma iniciativa/tribo: cria a subpasta de workspace (se ainda não existir), vincula em initiative_drive_links (link_purpose=workspace) e concede acesso 'writer' a todo o roster ativo via reconcile. Idempotente — se já houver pasta de workspace, apenas reconcilia os acessos. Authority: manage_platform (GP). Requer a SA com organizer/fileOrganizer na pasta-raiz (ADR-0094 G4.1) senão os grants falham 403.", inputSchema: z.object({
     initiative_id: z.string().describe("Initiative UUID (tribo/workgroup/comitê/etc.)"),
     parent_folder_id: z.string().optional().describe("Drive folder ID pai onde criar a subpasta. Default: raiz da organização."),
     folder_name: z.string().optional().describe("Nome da subpasta. Default: título da iniciativa.")
-  }, async (params: { initiative_id: string; parent_folder_id?: string; folder_name?: string }) => {
+  }) }, async (params: { initiative_id: string; parent_folder_id?: string; folder_name?: string }) => {
     const start = Date.now();
     const DEFAULT_PARENT = "1PFLzCa8dwjFNhc_y3TPOnkN9O7jfbqnA"; // org root (same as audit EF PARENT_FOLDER_ID)
     const member = await getMember(sb);
@@ -5170,10 +5170,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
 
   // TOOL: reconcile_initiative_drive_access — #1376. GP manual trigger of the grant reconcile
   // (self-heal after a reorg). No initiative_id = full sweep. dry_run = plan without granting.
-  mcp.tool("reconcile_initiative_drive_access", "Reconcilia o acesso de Drive: para cada pasta de workspace vinculada, concede 'writer' aos membros ativos que faltam na ACL. Sem initiative_id = varredura completa (todas as iniciativas ativas com pasta). dry_run=true retorna o plano sem conceder. Use para reparar acesso após reorg/movimento de pasta. Authority: manage_platform (GP).", {
+  mcp.registerTool("reconcile_initiative_drive_access", { description: "Reconcilia o acesso de Drive: para cada pasta de workspace vinculada, concede 'writer' aos membros ativos que faltam na ACL. Sem initiative_id = varredura completa (todas as iniciativas ativas com pasta). dry_run=true retorna o plano sem conceder. Use para reparar acesso após reorg/movimento de pasta. Authority: manage_platform (GP).", inputSchema: z.object({
     initiative_id: z.string().optional().describe("Optional: restringe a uma iniciativa. Omitido = todas."),
     dry_run: z.boolean().optional().describe("true = calcula o diff sem conceder. Default false.")
-  }, async (params: { initiative_id?: string; dry_run?: boolean }) => {
+  }) }, async (params: { initiative_id?: string; dry_run?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "reconcile_initiative_drive_access", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5191,12 +5191,12 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: list_membership_drive_grants — #1376. GP observability of the auto-grant ledger.
-  mcp.tool("list_membership_drive_grants", "Lista o ledger de grants de Drive de membros (#1376): quem recebeu acesso 'writer' a qual pasta de iniciativa, com status (granted/failed/already_present) e erro do Google. Authority: manage_platform (GP).", {
+  mcp.registerTool("list_membership_drive_grants", { description: "Lista o ledger de grants de Drive de membros (#1376): quem recebeu acesso 'writer' a qual pasta de iniciativa, com status (granted/failed/already_present) e erro do Google. Authority: manage_platform (GP).", inputSchema: z.object({
     status: z.string().optional().describe("Filtrar por status: granted|failed|already_present|pending_grant|skipped"),
     initiative_id: z.string().optional().describe("Filtrar por iniciativa (UUID)"),
     limit: z.number().optional().describe("Default 50, máx 200"),
     offset: z.number().optional().describe("Default 0")
-  }, async (params: { status?: string; initiative_id?: string; limit?: number; offset?: number }) => {
+  }) }, async (params: { status?: string; initiative_id?: string; limit?: number; offset?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_membership_drive_grants", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5211,7 +5211,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_membership_drive_grant_health — #1376. GP health: ledger rollup + tribes missing a folder.
-  mcp.tool("get_membership_drive_grant_health", "Saúde do auto-grant de Drive (#1376): rollup do ledger por status, total concedido/falho, último reconcile, links de workspace ativos, e a lista de tribos/workgroups ativos AINDA sem pasta de workspace (a fila do provision_initiative_drive). Authority: manage_platform (GP).", {}, async () => {
+  mcp.registerTool("get_membership_drive_grant_health", { description: "Saúde do auto-grant de Drive (#1376): rollup do ledger por status, total concedido/falho, último reconcile, links de workspace ativos, e a lista de tribos/workgroups ativos AINDA sem pasta de workspace (a fila do provision_initiative_drive). Authority: manage_platform (GP).", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_membership_drive_grant_health", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5223,12 +5223,12 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: create_card_comment — member B Item 01 (BUG ALTA)
-  mcp.tool("create_card_comment", "Cria comentário em board_item. Suporta thread (parent_comment_id) + @menções (notification immediate aos mencionados). Authority: rls_is_member OR write_board OR comms team em board domain='communication'. Mention IDs em mentioned_member_ids[] geram notification transactional_immediate; assignee do card recebe digest_weekly.", {
+  mcp.registerTool("create_card_comment", { description: "Cria comentário em board_item. Suporta thread (parent_comment_id) + @menções (notification immediate aos mencionados). Authority: rls_is_member OR write_board OR comms team em board domain='communication'. Mention IDs em mentioned_member_ids[] geram notification transactional_immediate; assignee do card recebe digest_weekly.", inputSchema: z.object({
     board_item_id: z.string().describe("Card UUID"),
     body: z.string().describe("Comment body (markdown allowed)"),
     parent_comment_id: z.string().optional().describe("Optional parent comment UUID (thread reply)"),
     mentioned_member_ids: z.array(z.string()).optional().describe("Optional array de member UUIDs mencionados (@menção) — recebem notificação imediata")
-  }, async (params: { board_item_id: string; body: string; parent_comment_id?: string; mentioned_member_ids?: string[] }) => {
+  }) }, async (params: { board_item_id: string; body: string; parent_comment_id?: string; mentioned_member_ids?: string[] }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "create_card_comment", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5247,9 +5247,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: list_card_comments
-  mcp.tool("list_card_comments", "Lista comentários de um card (skips soft-deleted). Returns thread-flat com author info (name + photo_url). Order ascending by created_at.", {
+  mcp.registerTool("list_card_comments", { description: "Lista comentários de um card (skips soft-deleted). Returns thread-flat com author info (name + photo_url). Order ascending by created_at.", inputSchema: z.object({
     board_item_id: z.string().describe("Card UUID")
-  }, async (params: { board_item_id: string }) => {
+  }) }, async (params: { board_item_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_card_comments", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5262,10 +5262,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: update_card_comment — author edits own
-  mcp.tool("update_card_comment", "Edita corpo de comentário próprio. Apenas o autor pode editar (não admin). Marca edited_at. Body required.", {
+  mcp.registerTool("update_card_comment", { description: "Edita corpo de comentário próprio. Apenas o autor pode editar (não admin). Marca edited_at. Body required.", inputSchema: z.object({
     comment_id: z.string().describe("Comment UUID"),
     new_body: z.string().describe("New body text")
-  }, async (params: { comment_id: string; new_body: string }) => {
+  }) }, async (params: { comment_id: string; new_body: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "update_card_comment", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5278,9 +5278,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: delete_card_comment — soft delete
-  mcp.tool("delete_card_comment", "Soft-delete (deleted_at marcado). Authority: autor do comentário OR write_board OR manage_member (admin override). Conteúdo preservado para audit.", {
+  mcp.registerTool("delete_card_comment", { description: "Soft-delete (deleted_at marcado). Authority: autor do comentário OR write_board OR manage_member (admin override). Conteúdo preservado para audit.", inputSchema: z.object({
     comment_id: z.string().describe("Comment UUID")
-  }, async (params: { comment_id: string }) => {
+  }) }, async (params: { comment_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "delete_card_comment", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5293,9 +5293,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_tribe_members_with_credly — Item 5 handoff 25/Abr (TL acompanha trilha CPMAI)
-  mcp.tool("get_tribe_members_with_credly", "Lista membros ativos de uma tribo enriquecidos com status Credly: id, name, photo_url, role, designations, chapter, person_id (V4), credly_url, credly_verified_at, badges_summary {trail_count, trail_completed, cert_pmi_senior, cpmai_certified, total_badges}. Use para acompanhamento de trilha de cursos pelo TL. Authority: admin (qualquer tribo) OR tribe_leader/researcher (própria tribo).", {
+  mcp.registerTool("get_tribe_members_with_credly", { description: "Lista membros ativos de uma tribo enriquecidos com status Credly: id, name, photo_url, role, designations, chapter, person_id (V4), credly_url, credly_verified_at, badges_summary {trail_count, trail_completed, cert_pmi_senior, cpmai_certified, total_badges}. Use para acompanhamento de trilha de cursos pelo TL. Authority: admin (qualquer tribo) OR tribe_leader/researcher (própria tribo).", inputSchema: z.object({
     tribe_id: z.number().describe("Tribe id 1-8")
-  }, async (params: { tribe_id: number }) => {
+  }) }, async (params: { tribe_id: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_tribe_members_with_credly", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5307,9 +5307,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_tribe_credly_status — Item 5 dashboard agregado
-  mcp.tool("get_tribe_credly_status", "Dashboard agregado de status Credly da tribo: members_total, members_with_credly_linked, credly_link_rate, trail_completed_count + rate, cpmai_certified_count, pmi_senior_count. Use para snapshot rápido sem precisar listar membros. Authority: admin OR tribe_leader/researcher (própria tribo).", {
+  mcp.registerTool("get_tribe_credly_status", { description: "Dashboard agregado de status Credly da tribo: members_total, members_with_credly_linked, credly_link_rate, trail_completed_count + rate, cpmai_certified_count, pmi_senior_count. Use para snapshot rápido sem precisar listar membros. Authority: admin OR tribe_leader/researcher (própria tribo).", inputSchema: z.object({
     tribe_id: z.number().describe("Tribe id 1-8")
-  }, async (params: { tribe_id: number }) => {
+  }) }, async (params: { tribe_id: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_tribe_credly_status", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5321,7 +5321,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: list_initiative_events — Item 9 handoff 25/Abr (líder consulta eventos passados)
-  mcp.tool("list_initiative_events", "Lista eventos passados/futuros de uma tribo ou iniciativa. Resolve 8+ workflows do líder bloqueados antes (encontrar event_id histórico, filtrar fantasmas sem attendance, atas pendentes, gravações, action items abertos). Filtros: tribe_id (1-8) ou initiative_id (UUID), types[] ('tribo','geral','lideranca','workshop','kickoff'), date_from/date_to (default últimos 90d), has_minutes/has_recording/has_attendance (true/false flags). Permission: admin (all), TL (own tribe + general), researcher (own tribe), sponsor/liaison (general). Retorna {total_count, events:[{id, date, time_start, type, title, attendance_count, has_minutes, action_items_open, ...}]} paginado (limit max 200).", {
+  mcp.registerTool("list_initiative_events", { description: "Lista eventos passados/futuros de uma tribo ou iniciativa. Resolve 8+ workflows do líder bloqueados antes (encontrar event_id histórico, filtrar fantasmas sem attendance, atas pendentes, gravações, action items abertos). Filtros: tribe_id (1-8) ou initiative_id (UUID), types[] ('tribo','geral','lideranca','workshop','kickoff'), date_from/date_to (default últimos 90d), has_minutes/has_recording/has_attendance (true/false flags). Permission: admin (all), TL (own tribe + general), researcher (own tribe), sponsor/liaison (general). Retorna {total_count, events:[{id, date, time_start, type, title, attendance_count, has_minutes, action_items_open, ...}]} paginado (limit max 200).", inputSchema: z.object({
     tribe_id: z.number().optional().describe("Tribe id 1-8 (filter)"),
     initiative_id: z.string().optional().describe("Initiative UUID (filter alternativo a tribe_id)"),
     types: z.array(z.string()).optional().describe("Event types filter ['tribo','geral','lideranca','workshop','kickoff','comms','entrevista']"),
@@ -5332,7 +5332,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
     has_attendance: z.boolean().optional().describe("Filter: true=≥1 attendance registrado, false=fantasma (sem registro)"),
     limit: z.number().optional().describe("Max items (default 50, cap 200)"),
     offset: z.number().optional().describe("Pagination offset (default 0)")
-  }, async (params: { tribe_id?: number; initiative_id?: string; types?: string[]; date_from?: string; date_to?: string; has_minutes?: boolean; has_recording?: boolean; has_attendance?: boolean; limit?: number; offset?: number }) => {
+  }) }, async (params: { tribe_id?: number; initiative_id?: string; types?: string[]; date_from?: string; date_to?: string; has_minutes?: boolean; has_recording?: boolean; has_attendance?: boolean; limit?: number; offset?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_initiative_events", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5359,7 +5359,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: check_code_schema_drift — Issue #81 #4 admin diagnostic
-  mcp.tool("check_code_schema_drift", "Returns code-vs-schema drift findings: pg_proc / pg_view / pg_policy references to known-dropped columns. Strips line + block comments before regex match (no false positives from `-- ADR doc references`). Auto-verifies dropped state via information_schema. Empty result = no drift detected. Authority: view_internal_analytics. Use after DROP COLUMN deploys to verify cleanup, or as periodic audit.", {}, async () => {
+  mcp.registerTool("check_code_schema_drift", { description: "Returns code-vs-schema drift findings: pg_proc / pg_view / pg_policy references to known-dropped columns. Strips line + block comments before regex match (no false positives from `-- ADR doc references`). Auto-verifies dropped state via information_schema. Empty result = no drift detected. Authority: view_internal_analytics. Use after DROP COLUMN deploys to verify cleanup, or as periodic audit.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "check_code_schema_drift", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5370,7 +5370,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_lgpd_cron_health — admin observability for LGPD retention crons (ADR-0061 W8 / Pattern 43 reuse; #905 premember, #1819 retention sweep)
-  mcp.tool("get_lgpd_cron_health", "Returns LGPD compliance cron health snapshot: 4 monthly crons (lgpd-anonymize-inactive-monthly, v4-anonymize-by-kind-monthly, log-retention-monthly, lgpd-anonymize-premember-monthly) plus the DAILY data-retention-sweep-daily, each with last_run_at + last_status + days_since_last_run + failed_runs_last_90d. Plus pending_anonymization_inactive_5y (members 5y+ inactive not yet anonymized), premember_anonymization (dormant until legal ratifies the #905 window), and data_retention: how many declared data_retention_policy rows have a working executor, with the reason for each uncovered one. Coverage is INFORMATIONAL — declared gaps are tracked in issues and locked by a CI ratchet, not by this signal. Health signal: green (monthly crons <=35d and the daily sweep not silent), yellow (newly registered / not yet fired / no pending work), red (pending anonymization + monthly cron silent >35d, OR the daily sweep active and silent >2d — never-ran is not red). max_days_since_any_job_ran stays about the MONTHLY jobs only. Authority: view_internal_analytics. Use to audit 'are LGPD obligations being met?'", {}, async () => {
+  mcp.registerTool("get_lgpd_cron_health", { description: "Returns LGPD compliance cron health snapshot: 4 monthly crons (lgpd-anonymize-inactive-monthly, v4-anonymize-by-kind-monthly, log-retention-monthly, lgpd-anonymize-premember-monthly) plus the DAILY data-retention-sweep-daily, each with last_run_at + last_status + days_since_last_run + failed_runs_last_90d. Plus pending_anonymization_inactive_5y (members 5y+ inactive not yet anonymized), premember_anonymization (dormant until legal ratifies the #905 window), and data_retention: how many declared data_retention_policy rows have a working executor, with the reason for each uncovered one. Coverage is INFORMATIONAL — declared gaps are tracked in issues and locked by a CI ratchet, not by this signal. Health signal: green (monthly crons <=35d and the daily sweep not silent), yellow (newly registered / not yet fired / no pending work), red (pending anonymization + monthly cron silent >35d, OR the daily sweep active and silent >2d — never-ran is not red). max_days_since_any_job_ran stays about the MONTHLY jobs only. Authority: view_internal_analytics. Use to audit 'are LGPD obligations being met?'", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_lgpd_cron_health", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5383,7 +5383,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
 
   // TOOL: get_ots_pipeline_health — #569 Slice 3 (ADR-0101). OTS stamping pipeline observability,
   // get_lgpd_cron_health mould. RPC gates on view_internal_analytics; aggregates only (no PII).
-  mcp.tool("get_ots_pipeline_health", "Returns the OpenTimestamps PI-exclusion pipeline health snapshot (#569/ADR-0101): pi_exclusion declarations/assets counts by status, retry-exhausted assets (stamp_attempts >= 5 — these silently fall OUT of the stamping claim and need intervention), claim-eligible backlog, oldest unstamped/pending ages, and the 3 cron jobs (ots-stamp-daily 02:10 UTC, ots-upgrade-daily 02:40 UTC, ots-retention-monthly) with last_run/failed_runs. Health signal: green (work draining, jobs fresh), yellow (newly scheduled / nothing to do / pending un-anchored >7d), red (exhausted work, failed runs, or backlog with stale daily jobs). Eficácia probatória plena (doc7 Cl.4.1) = 'confirmed', not 'pending'. Authority: view_internal_analytics. NOTE: pg_cron 'succeeded' does not imply the EF call returned 200 (#618) — cross-check net._http_response (TTL ~6h) when investigating.", {}, async () => {
+  mcp.registerTool("get_ots_pipeline_health", { description: "Returns the OpenTimestamps PI-exclusion pipeline health snapshot (#569/ADR-0101): pi_exclusion declarations/assets counts by status, retry-exhausted assets (stamp_attempts >= 5 — these silently fall OUT of the stamping claim and need intervention), claim-eligible backlog, oldest unstamped/pending ages, and the 3 cron jobs (ots-stamp-daily 02:10 UTC, ots-upgrade-daily 02:40 UTC, ots-retention-monthly) with last_run/failed_runs. Health signal: green (work draining, jobs fresh), yellow (newly scheduled / nothing to do / pending un-anchored >7d), red (exhausted work, failed runs, or backlog with stale daily jobs). Eficácia probatória plena (doc7 Cl.4.1) = 'confirmed', not 'pending'. Authority: view_internal_analytics. NOTE: pg_cron 'succeeded' does not imply the EF call returned 200 (#618) — cross-check net._http_response (TTL ~6h) when investigating.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_ots_pipeline_health", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5399,7 +5399,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // export_anexo_i additionally allows org-fenced view_pii fiscalization (logged to pii_access_log).
   // Digest-only registry: the work NEVER leaves the Núcleo — only its SHA-256 + the .ots proof.
 
-  mcp.tool("list_my_exclusion_declarations", "Lists the caller's PI-exclusion declarations (doc7 — Declaração de Exclusão de PI e Autoria Independente) with per-declaration asset counts. Statuses: draft/active (accepting assets) | revoked (terminal). #569/ADR-0101.", {}, async () => {
+  mcp.registerTool("list_my_exclusion_declarations", { description: "Lists the caller's PI-exclusion declarations (doc7 — Declaração de Exclusão de PI e Autoria Independente) with per-declaration asset counts. Statuses: draft/active (accepting assets) | revoked (terminal). #569/ADR-0101.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_my_exclusion_declarations", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5409,9 +5409,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  mcp.tool("get_exclusion_declaration", "Returns one of the caller's PI-exclusion declarations with its full Anexo I asset list (sha256, OTS status per asset: unstamped → pending → confirmed; eficácia probatória plena = ALL confirmed, doc7 Cl.4.1). Declarant-only read. #569/ADR-0101.", {
+  mcp.registerTool("get_exclusion_declaration", { description: "Returns one of the caller's PI-exclusion declarations with its full Anexo I asset list (sha256, OTS status per asset: unstamped → pending → confirmed; eficácia probatória plena = ALL confirmed, doc7 Cl.4.1). Declarant-only read. #569/ADR-0101.", inputSchema: z.object({
     declaration_id: z.string().describe("Declaration UUID (from list_my_exclusion_declarations)")
-  }, async (params: { declaration_id: string }) => {
+  }) }, async (params: { declaration_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_exclusion_declaration", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5421,9 +5421,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  mcp.tool("create_exclusion_declaration", "Creates a new PI-exclusion declaration (doc7 instance) for the caller. Returns the declaration UUID — then add Anexo I rows with register_exclusion_asset. Lifecycle is audited (admin_audit_log). #569/ADR-0101.", {
+  mcp.registerTool("create_exclusion_declaration", { description: "Creates a new PI-exclusion declaration (doc7 instance) for the caller. Returns the declaration UUID — then add Anexo I rows with register_exclusion_asset. Lifecycle is audited (admin_audit_log). #569/ADR-0101.", inputSchema: z.object({
     title: z.string().optional().describe("Declaration title (e.g. 'Tese de doutorado — obras pré-existentes'). Optional.")
-  }, async (params: { title?: string }) => {
+  }) }, async (params: { title?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "create_exclusion_declaration", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5433,7 +5433,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok({ declaration_id: data });
   });
 
-  mcp.tool("register_exclusion_asset", "Adds an Anexo I row (a pre-existing work) to one of the caller's draft/active PI-exclusion declarations. DIGEST-ONLY: pass the SHA-256 of the work — the file itself never leaves the Núcleo (compute locally, e.g. `sha256sum file`). The asset enters the OTS pipeline as 'unstamped'; the daily cron stamps it (pending) and later anchors it on Bitcoin (confirmed). #569/ADR-0101.", {
+  mcp.registerTool("register_exclusion_asset", { description: "Adds an Anexo I row (a pre-existing work) to one of the caller's draft/active PI-exclusion declarations. DIGEST-ONLY: pass the SHA-256 of the work — the file itself never leaves the Núcleo (compute locally, e.g. `sha256sum file`). The asset enters the OTS pipeline as 'unstamped'; the daily cron stamps it (pending) and later anchors it on Bitcoin (confirmed). #569/ADR-0101.", inputSchema: z.object({
     declaration_id: z.string().describe("Target declaration UUID (must be draft/active and owned by the caller)"),
     title: z.string().describe("Work title (Anexo I 'titulo')"),
     sha256: z.string().regex(/^[0-9a-fA-F]{64}$/, "sha256 must be 64 hex characters").describe("SHA-256 hex digest of the work (64 hex chars; compute locally, e.g. `sha256sum file`)"),
@@ -5442,7 +5442,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
     work_created_on: z.string().optional().describe("Work creation date (YYYY-MM-DD). Optional."),
     source_ref: z.string().optional().describe("Path/URL reference of the work. Optional."),
     reinforcement: z.string().optional().describe("Optional reinforcement note (ata notarial / ICP-Brasil / INPI — manual, out of platform scope).")
-  }, async (params: { declaration_id: string; title: string; sha256: string; nature?: string; author_label?: string; work_created_on?: string; source_ref?: string; reinforcement?: string }) => {
+  }) }, async (params: { declaration_id: string; title: string; sha256: string; nature?: string; author_label?: string; work_created_on?: string; source_ref?: string; reinforcement?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "register_exclusion_asset", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5461,10 +5461,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  mcp.tool("revoke_exclusion_declaration", "Revokes one of the caller's PI-exclusion declarations (TERMINAL — cannot be undone; register_exclusion_asset rejects revoked declarations). Assets and .ots proofs are KEPT through the retention window (eliminated 5y post-revocation by ots-retention-monthly — LGPD Art. 7º IX, exceção ao Art. 18 VI) and the revocation is audited. Declarant-only — a view_pii admin can fetch the PREVIEW (the read is logged to pii_access_log) but the confirm step is denied. #569/ADR-0101.", {
+  mcp.registerTool("revoke_exclusion_declaration", { description: "Revokes one of the caller's PI-exclusion declarations (TERMINAL — cannot be undone; register_exclusion_asset rejects revoked declarations). Assets and .ots proofs are KEPT through the retention window (eliminated 5y post-revocation by ots-retention-monthly — LGPD Art. 7º IX, exceção ao Art. 18 VI) and the revocation is audited. Declarant-only — a view_pii admin can fetch the PREVIEW (the read is logged to pii_access_log) but the confirm step is denied. #569/ADR-0101.", inputSchema: z.object({
     declaration_id: z.string().describe("Declaration UUID to revoke (must be owned by the caller)"),
     confirm: z.boolean().optional().describe("Pass confirm=true to execute. When omitted/false, returns a preview payload with the declaration's current status + asset count (ADR-0018 W1 cross-MCP injection mitigation).")
-  }, async (params: { declaration_id: string; confirm?: boolean }) => {
+  }) }, async (params: { declaration_id: string; confirm?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "revoke_exclusion_declaration", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5486,9 +5486,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  mcp.tool("export_anexo_i", "Exports the filled Anexo I of a PI-exclusion declaration (doc7): per-asset rows (titulo, natureza, sha256, OTS status, Bitcoin anchor block+UTC when confirmed) + the all_confirmed flag (eficácia probatória plena requires ALL assets confirmed — 'pending' is NOT yet anchored, doc7 Cl.4.1) + the digest-only legal notice. Art. 18 II LGPD: this is the portability path for the PROOF ARTIFACTS — complements export_my_data's pi_exclusion section (metadata only). Declarant self-service; admins with view_pii read org-fenced (access logged to pii_access_log, LGPD Art. 37). #569/ADR-0101 Slice 4.", {
+  mcp.registerTool("export_anexo_i", { description: "Exports the filled Anexo I of a PI-exclusion declaration (doc7): per-asset rows (titulo, natureza, sha256, OTS status, Bitcoin anchor block+UTC when confirmed) + the all_confirmed flag (eficácia probatória plena requires ALL assets confirmed — 'pending' is NOT yet anchored, doc7 Cl.4.1) + the digest-only legal notice. Art. 18 II LGPD: this is the portability path for the PROOF ARTIFACTS — complements export_my_data's pi_exclusion section (metadata only). Declarant self-service; admins with view_pii read org-fenced (access logged to pii_access_log, LGPD Art. 37). #569/ADR-0101 Slice 4.", inputSchema: z.object({
     declaration_id: z.string().describe("Declaration UUID (from list_my_exclusion_declarations or get_exclusion_declaration)")
-  }, async (params: { declaration_id: string }) => {
+  }) }, async (params: { declaration_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "export_anexo_i", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5501,13 +5501,13 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // TOOL: lgpd_record_retroactive_notification (p239b #332 W3 — anchors retroactive Art. 18 §IV dispatch in pii_access_log)
   // RPC body already gates on can_by_member('manage_member'); JS layer adds defense-in-depth canV4 check
   // (convention match with analyze_application_video p199-a). Audit-row insert only — no confirm gate (ADR-0018 scope is destructive mutations).
-  mcp.tool("lgpd_record_retroactive_notification", "Records a retroactive Art. 18 §IV notification dispatch in pii_access_log (context='lgpd_art_18_retroactive_notification'). Use AFTER PM dispatches the notification email via official channel to anchor the audit chain. PM-only (manage_member). The RPC does NOT send the email — it logs the dispatch event. p_dispatched_at lets PM backdate to the actual send timestamp; defaults to now() if omitted. Returns pii_access_log_id of the created row + target_member_id resolved from applicant email. Pairs with notification template at docs/audit/lgpd-art11-remediation/ (interim_v1 PM-approved; angeline_v1 pending sibling #334).", {
+  mcp.registerTool("lgpd_record_retroactive_notification", { description: "Records a retroactive Art. 18 §IV notification dispatch in pii_access_log (context='lgpd_art_18_retroactive_notification'). Use AFTER PM dispatches the notification email via official channel to anchor the audit chain. PM-only (manage_member). The RPC does NOT send the email — it logs the dispatch event. p_dispatched_at lets PM backdate to the actual send timestamp; defaults to now() if omitted. Returns pii_access_log_id of the created row + target_member_id resolved from applicant email. Pairs with notification template at docs/audit/lgpd-art11-remediation/ (interim_v1 PM-approved; angeline_v1 pending sibling #334).", inputSchema: z.object({
     p_application_id: z.string().describe("UUID of selection_applications row for the affected candidate"),
     p_template_version: z.string().describe("Template version label (e.g. 'interim_v1', 'angeline_v1'). Required, non-empty."),
     p_lang: z.string().describe("Language tag of the dispatched message (e.g. 'pt-BR', 'en-US'). Required, non-empty."),
     p_notification_method: z.enum(["email","whatsapp","in_person","other"]).optional().describe("Channel of dispatch. Default: 'email'."),
     p_dispatched_at: z.string().optional().describe("ISO timestamp of the actual send (e.g. '2026-05-24T15:30:00-03:00'). Optional — defaults to now() if omitted. Pass the real send moment to keep the audit timestamp accurate.")
-  }, async (params: { p_application_id: string; p_template_version: string; p_lang: string; p_notification_method?: string; p_dispatched_at?: string }) => {
+  }) }, async (params: { p_application_id: string; p_template_version: string; p_lang: string; p_notification_method?: string; p_dispatched_at?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "lgpd_record_retroactive_notification", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5529,13 +5529,13 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // TOOL: lgpd_execute_retroactive_deletion (p239b #332 W3 — atomic deletion of transcription + audit row, ADR-0018 W1 destructive)
   // RPC body gates on can_by_member('manage_member') + validates video belongs to application + rejects idempotent no-op.
   // JS layer adds canV4 defense-in-depth + ADR-0018 confirm gate (preview default; confirm=true required to execute).
-  mcp.tool("lgpd_execute_retroactive_deletion", "Atomically clears pmi_video_screenings.transcription for a specific video row and writes a pii_access_log row (context='lgpd_art_18_deletion_executed') with full deletion_artifacts jsonb evidence. PM-only (manage_member). Use IF the candidate requests Art. 18 §IV deletion within the response window. Validates video_id belongs to application_id + rejects idempotent no-op (already-NULL transcription) to keep audit clean. Drive file removal is a SEPARATE operator step — pass p_drive_deletion_ref (trash confirmation URL or Workspace audit ref) once you've deleted the Drive asset, so the chain stays complete. Destructive — returns a preview payload unless confirm=true is passed (ADR-0018 W1).", {
+  mcp.registerTool("lgpd_execute_retroactive_deletion", { description: "Atomically clears pmi_video_screenings.transcription for a specific video row and writes a pii_access_log row (context='lgpd_art_18_deletion_executed') with full deletion_artifacts jsonb evidence. PM-only (manage_member). Use IF the candidate requests Art. 18 §IV deletion within the response window. Validates video_id belongs to application_id + rejects idempotent no-op (already-NULL transcription) to keep audit clean. Drive file removal is a SEPARATE operator step — pass p_drive_deletion_ref (trash confirmation URL or Workspace audit ref) once you've deleted the Drive asset, so the chain stays complete. Destructive — returns a preview payload unless confirm=true is passed (ADR-0018 W1).", inputSchema: z.object({
     p_application_id: z.string().describe("UUID of selection_applications row for the affected candidate"),
     p_video_id: z.string().describe("UUID of pmi_video_screenings row whose transcription must be cleared"),
     p_deletion_reason: z.string().describe("Required free-text reason (>= 8 chars). E.g. 'o candidato afetado (#332) requested Art. 18 §IV deletion via email 2026-05-30'. Persisted to pii_access_log.reason + deletion_artifacts.deletion_reason."),
     p_drive_deletion_ref: z.string().optional().describe("Optional Drive deletion reference (trash URL, Workspace audit message-id, or operator note). Captured in deletion_artifacts but NOT used to call the Drive API — operator deletes the Drive asset manually first."),
     confirm: z.boolean().optional().describe("Pass confirm=true to execute. When omitted/false, returns a preview payload showing target row + transcription length + cross-app validation (ADR-0018 W1 cross-MCP injection mitigation).")
-  }, async (params: { p_application_id: string; p_video_id: string; p_deletion_reason: string; p_drive_deletion_ref?: string; confirm?: boolean }) => {
+  }) }, async (params: { p_application_id: string; p_video_id: string; p_deletion_reason: string; p_drive_deletion_ref?: string; confirm?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "lgpd_execute_retroactive_deletion", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5595,10 +5595,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: list_initiative_engagements — owner/admin-detail listing (ADR-0061 W5)
-  mcp.tool("list_initiative_engagements", "List engagements (active + lifecycle history) of an initiative with granted_by / source / motivation context. Complements get_initiative_members by exposing audit detail. Authority: admin (manage_member or view_pii on initiative) OR active member of the initiative. Motivation field gated to admin only. Use status_filter to scope: 'active' (default), 'all', 'revoked' (encerrados — as linhas vêm com status='offboarded'), 'onboarding' (linhas com status='pending'). Os dois últimos ficaram inertes até #1809.", {
+  mcp.registerTool("list_initiative_engagements", { description: "List engagements (active + lifecycle history) of an initiative with granted_by / source / motivation context. Complements get_initiative_members by exposing audit detail. Authority: admin (manage_member or view_pii on initiative) OR active member of the initiative. Motivation field gated to admin only. Use status_filter to scope: 'active' (default), 'all', 'revoked' (encerrados — as linhas vêm com status='offboarded'), 'onboarding' (linhas com status='pending'). Os dois últimos ficaram inertes até #1809.", inputSchema: z.object({
     initiative_id: z.string().describe("Initiative UUID"),
     status_filter: z.string().optional().describe("Filter: 'active' | 'all' | 'revoked' | 'onboarding'. Default: 'active'.")
-  }, async (params: { initiative_id: string; status_filter?: string }) => {
+  }) }, async (params: { initiative_id: string; status_filter?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_initiative_engagements", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5619,12 +5619,12 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: list_initiative_engagements_by_kind — cross-initiative audit (ADR-0061 W6)
-  mcp.tool("list_initiative_engagements_by_kind", "Org-wide audit RPC. Lists engagements across ALL initiatives filtered by engagement_kind (e.g. 'study_group_owner') and/or initiative_kind (e.g. 'workgroup'). Use cases: 'who are all study_group_owners across the org?', 'list every member of every workgroup', 'show all volunteers'. At least one filter required (avoids unbounded scan). Authority: view_internal_analytics (PMI-Latam admin / coordenadores nacionais / sponsors with audit clearance). LGPD: PII access logged per distinct target member. status_filter: active|all|revoked|onboarding. Default limit 100 (max 500); response.truncated=true if total reached limit.", {
+  mcp.registerTool("list_initiative_engagements_by_kind", { description: "Org-wide audit RPC. Lists engagements across ALL initiatives filtered by engagement_kind (e.g. 'study_group_owner') and/or initiative_kind (e.g. 'workgroup'). Use cases: 'who are all study_group_owners across the org?', 'list every member of every workgroup', 'show all volunteers'. At least one filter required (avoids unbounded scan). Authority: view_internal_analytics (PMI-Latam admin / coordenadores nacionais / sponsors with audit clearance). LGPD: PII access logged per distinct target member. status_filter: active|all|revoked|onboarding. Default limit 100 (max 500); response.truncated=true if total reached limit.", inputSchema: z.object({
     engagement_kind: z.string().optional().describe("Filter by engagement.kind slug (e.g. 'study_group_owner', 'volunteer', 'committee_member', 'committee_coordinator', 'workgroup_member', 'workgroup_coordinator', 'ambassador', 'speaker', 'sponsor', 'chapter_board'). See engagement_kinds catalog. At least one of engagement_kind/initiative_kind must be provided."),
     initiative_kind: z.string().optional().describe("Filter by initiative.kind (e.g. 'workgroup', 'study_group', 'research_tribe', 'congress', 'committee'). At least one of engagement_kind/initiative_kind must be provided."),
     status_filter: z.string().optional().describe("Filter: 'active' | 'all' | 'revoked' | 'onboarding'. Default: 'active'."),
     limit: z.number().optional().describe("Max rows (clamped to [1, 500]). Default: 100. response.truncated=true if total >= limit.")
-  }, async (params: { engagement_kind?: string; initiative_kind?: string; status_filter?: string; limit?: number }) => {
+  }) }, async (params: { engagement_kind?: string; initiative_kind?: string; status_filter?: string; limit?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_initiative_engagements_by_kind", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5650,11 +5650,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: withdraw_from_initiative — self-service exit (ADR-0061 W5 + ADR-0018 confirm gate)
-  mcp.tool("withdraw_from_initiative", "Self-service exit from an initiative. Caller's active engagement is revoked with reason logged. Reason MUST be at least 10 characters (audit trail). BLOCKED if you are the only active holder of a required engagement kind for this initiative (e.g. sole study_group_owner) — transfer the role first via an admin/coordinator. Returns a preview payload unless confirm=true (ADR-0018 W1). Irreversible after confirm.", {
+  mcp.registerTool("withdraw_from_initiative", { description: "Self-service exit from an initiative. Caller's active engagement is revoked with reason logged. Reason MUST be at least 10 characters (audit trail). BLOCKED if you are the only active holder of a required engagement kind for this initiative (e.g. sole study_group_owner) — transfer the role first via an admin/coordinator. Returns a preview payload unless confirm=true (ADR-0018 W1). Irreversible after confirm.", inputSchema: z.object({
     initiative_id: z.string().describe("Initiative UUID to leave"),
     reason: z.string().describe("Reason for leaving (minimum 10 characters — recorded in engagement.revoke_reason + metadata for audit)"),
     confirm: z.boolean().optional().describe("Pass confirm=true to execute. When omitted/false, returns a preview payload with the engagement that would be revoked + sole-owner check (ADR-0018 W1 cross-MCP injection mitigation).")
-  }, async (params: { initiative_id: string; reason: string; confirm?: boolean }) => {
+  }) }, async (params: { initiative_id: string; reason: string; confirm?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "withdraw_from_initiative", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5699,9 +5699,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // Read tools wrapping existing SECDEF RPCs. No new SQL. (Jornadas fatia D: get_pre_onboarding_leaderboard saiu com a pré-jornada.)
 
   // TOOL: get_tribe_gamification (any authenticated — internal tribe ranking)
-  mcp.tool("get_tribe_gamification", "Returns the gamification ranking inside a specific tribe (1-8): members sorted by total XP for the current cycle, with breakdown by category (attendance, badges, showcases). Internal view for tribe leaders and members tracking team momentum.", {
+  mcp.registerTool("get_tribe_gamification", { description: "Returns the gamification ranking inside a specific tribe (1-8): members sorted by total XP for the current cycle, with breakdown by category (attendance, badges, showcases). Internal view for tribe leaders and members tracking team momentum.", inputSchema: z.object({
     tribe_id: z.number().describe("Tribe ID (1-8)")
-  }, async (params: { tribe_id: number }) => {
+  }) }, async (params: { tribe_id: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_tribe_gamification", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5714,9 +5714,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // TOOL: get_initiative_gamification (initiative-scoped since #600: caller must hold an active
   // engagement on the initiative OR view_internal_analytics; tribe-backed ids delegate to
   // get_tribe_gamification, which runs its own gate)
-  mcp.tool("get_initiative_gamification", "Returns the gamification ranking for a standalone initiative (workgroup, study_group, committee, etc.) by initiative UUID. Caller must be an active participant of the initiative (any role) or hold the view_internal_analytics capability — otherwise returns {error: 'Unauthorized'} (#600 fail-closed gate). Tribe-backed initiatives delegate to get_tribe_gamification (own gate). Use list_initiatives to find UUIDs; for tribes prefer get_tribe_gamification with the tribe_id.", {
+  mcp.registerTool("get_initiative_gamification", { description: "Returns the gamification ranking for a standalone initiative (workgroup, study_group, committee, etc.) by initiative UUID. Caller must be an active participant of the initiative (any role) or hold the view_internal_analytics capability — otherwise returns {error: 'Unauthorized'} (#600 fail-closed gate). Tribe-backed initiatives delegate to get_tribe_gamification (own gate). Use list_initiatives to find UUIDs; for tribes prefer get_tribe_gamification with the tribe_id.", inputSchema: z.object({
     initiative_id: z.string().describe("Initiative UUID")
-  }, async (params: { initiative_id: string }) => {
+  }) }, async (params: { initiative_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_initiative_gamification", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5728,7 +5728,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_public_trail_ranking (public/auth — learning trail leaderboard)
-  mcp.tool("get_public_trail_ranking", "Returns the public ranking of learning trails (CPMAI + future): members ordered by completion percentage and recent activity. Public-readable for transparency on community learning progress.", {}, async () => {
+  mcp.registerTool("get_public_trail_ranking", { description: "Returns the public ranking of learning trails (CPMAI + future): members ordered by completion percentage and recent activity. Public-readable for transparency on community learning progress.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     const { data, error } = await sb.rpc("get_public_trail_ranking");
@@ -5738,7 +5738,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_current_cycle (public — cycle metadata utility)
-  mcp.tool("get_current_cycle", "Returns metadata of the current operational cycle: cycle_code, label, start/end dates, sort_order. Foundational utility — many other tools (XP, dashboards) implicitly depend on the current cycle. Use this to know what 'current' means before calling cycle-scoped tools.", {}, async () => {
+  mcp.registerTool("get_current_cycle", { description: "Returns metadata of the current operational cycle: cycle_code, label, start/end dates, sort_order. Foundational utility — many other tools (XP, dashboards) implicitly depend on the current cycle. Use this to know what 'current' means before calling cycle-scoped tools.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     const { data, error } = await sb.rpc("get_current_cycle");
@@ -5748,7 +5748,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: list_cycles (any authenticated — direct table query, no SECDEF needed; cycles is widely readable)
-  mcp.tool("list_cycles", "Returns all cycles (current + past + future) with metadata: cycle_code, label, start/end, is_current, color. Use to navigate historical data or schedule cycle-scoped operations.", {}, async () => {
+  mcp.registerTool("list_cycles", { description: "Returns all cycles (current + past + future) with metadata: cycle_code, label, start/end, is_current, color. Use to navigate historical data or schedule cycle-scoped operations.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_cycles", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5759,7 +5759,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_cycle_evolution (any authenticated — cross-cycle KPI evolution)
-  mcp.tool("get_cycle_evolution", "Returns evolution metrics across cycles: member growth, XP totals, retention deltas, attendance averages. Useful for cycle-over-cycle comparison and historical platform health.", {}, async () => {
+  mcp.registerTool("get_cycle_evolution", { description: "Returns evolution metrics across cycles: member growth, XP totals, retention deltas, attendance averages. Useful for cycle-over-cycle comparison and historical platform health.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_cycle_evolution", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5774,9 +5774,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // 4 new RPCs (get_card_detail, add/update/delete_checklist_item) + 4 wraps existentes.
 
   // TOOL: get_card_detail — rich payload (card + checklist + assignments + timeline)
-  mcp.tool("get_card_detail", "Returns rich card detail: card fields + checklist items + multi-assignees + last 10 timeline events. Single call instead of multiple — use for card investigation/LLM context.", {
+  mcp.registerTool("get_card_detail", { description: "Returns rich card detail: card fields + checklist items + multi-assignees + last 10 timeline events. Single call instead of multiple — use for card investigation/LLM context.", inputSchema: z.object({
     card_id: z.string().describe("UUID of the board_items card")
-  }, async (params: { card_id: string }) => {
+  }) }, async (params: { card_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_card_detail", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5788,9 +5788,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: list_card_checklist — flat list (MCP tool uses direct SELECT — RLS allows any authenticated member)
-  mcp.tool("list_card_checklist", "Returns the checklist (activities) for a card, ordered by position. Lightweight read — for full card context use get_card_detail.", {
+  mcp.registerTool("list_card_checklist", { description: "Returns the checklist (activities) for a card, ordered by position. Lightweight read — for full card context use get_card_detail.", inputSchema: z.object({
     card_id: z.string().describe("UUID of the board_items card")
-  }, async (params: { card_id: string }) => {
+  }) }, async (params: { card_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_card_checklist", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5805,7 +5805,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: update_card_fields — partial update via RPC update_board_item(jsonb)
-  mcp.tool("update_card_fields", "Update one or more card fields partially: title, description, assignee_id, due_date, tags (array), labels (jsonb), reviewer_id, baseline_date, forecast_date, is_portfolio_item. RPC checks field-level permissions (e.g., only Leader/GP can change assignee).", {
+  mcp.registerTool("update_card_fields", { description: "Update one or more card fields partially: title, description, assignee_id, due_date, tags (array), labels (jsonb), reviewer_id, baseline_date, forecast_date, is_portfolio_item. RPC checks field-level permissions (e.g., only Leader/GP can change assignee).", inputSchema: z.object({
     card_id: z.string().describe("UUID of the card"),
     title: z.string().optional().describe("New title"),
     description: z.string().optional().describe("New description"),
@@ -5817,7 +5817,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
     forecast_date: z.string().optional().describe("YYYY-MM-DD"),
     is_portfolio_item: z.boolean().optional().describe("Mark as portfolio deliverable — Leader/GP only"),
     reason: z.string().optional().describe("Required when changing a locked baseline")
-  }, async (params: any) => {
+  }) }, async (params: any) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "update_card_fields", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5842,13 +5842,13 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: add_checklist_item — new RPC
-  mcp.tool("add_checklist_item", "Add a checklist activity to a card. Optionally assign it to a member with target date. Auto-assigns position (end of list) if omitted.", {
+  mcp.registerTool("add_checklist_item", { description: "Add a checklist activity to a card. Optionally assign it to a member with target date. Auto-assigns position (end of list) if omitted.", inputSchema: z.object({
     card_id: z.string().describe("UUID of the parent card (board_items)"),
     text: z.string().describe("Activity description"),
     position: z.number().optional().describe("Optional position (defaults to end of list)"),
     assigned_to: z.string().optional().describe("Member UUID to assign"),
     target_date: z.string().optional().describe("YYYY-MM-DD target date")
-  }, async (params: any) => {
+  }) }, async (params: any) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "add_checklist_item", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5867,12 +5867,12 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: update_checklist_item — new RPC
-  mcp.tool("update_checklist_item", "Update a checklist item: text, position, target_date. Use assign_checklist_item to change assignee or complete_checklist_item to toggle done.", {
+  mcp.registerTool("update_checklist_item", { description: "Update a checklist item: text, position, target_date. Use assign_checklist_item to change assignee or complete_checklist_item to toggle done.", inputSchema: z.object({
     checklist_item_id: z.string().describe("UUID of the checklist item"),
     text: z.string().optional().describe("New activity description"),
     position: z.number().optional().describe("New position (reorder)"),
     target_date: z.string().optional().describe("YYYY-MM-DD")
-  }, async (params: any) => {
+  }) }, async (params: any) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "update_checklist_item", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5890,11 +5890,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: assign_checklist_item — wrap existing RPC
-  mcp.tool("assign_checklist_item", "Assign a checklist activity to a member with an optional target date. Wraps RPC that already validates leader/GP/card-owner authority.", {
+  mcp.registerTool("assign_checklist_item", { description: "Assign a checklist activity to a member with an optional target date. Wraps RPC that already validates leader/GP/card-owner authority.", inputSchema: z.object({
     checklist_item_id: z.string().describe("UUID of the checklist item"),
     assigned_to: z.string().describe("Member UUID to assign"),
     target_date: z.string().optional().describe("YYYY-MM-DD")
-  }, async (params: any) => {
+  }) }, async (params: any) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "assign_checklist_item", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5911,10 +5911,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: complete_checklist_item — wrap existing RPC
-  mcp.tool("complete_checklist_item", "Toggle a checklist activity as completed (or reopen). RPC allows the activity owner (assigned_to) and also leader/GP/card owner.", {
+  mcp.registerTool("complete_checklist_item", { description: "Toggle a checklist activity as completed (or reopen). RPC allows the activity owner (assigned_to) and also leader/GP/card owner.", inputSchema: z.object({
     checklist_item_id: z.string().describe("UUID of the checklist item"),
     completed: z.boolean().optional().describe("True to mark done (default), false to reopen")
-  }, async (params: any) => {
+  }) }, async (params: any) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "complete_checklist_item", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5930,10 +5930,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: delete_checklist_item — new RPC
-  mcp.tool("delete_checklist_item", "Deletes a checklist item permanently. Optional reason is recorded in the card timeline.", {
+  mcp.registerTool("delete_checklist_item", { description: "Deletes a checklist item permanently. Optional reason is recorded in the card timeline.", inputSchema: z.object({
     checklist_item_id: z.string().describe("UUID of the checklist item"),
     reason: z.string().optional().describe("Optional reason for deletion (audit)")
-  }, async (params: any) => {
+  }) }, async (params: any) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "delete_checklist_item", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5953,12 +5953,12 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // move_card / delete_card / duplicate_card / move_card_to_board / get_card_timeline / list_board_cards / get_board_detail.
 
   // TOOL: move_card — wrap move_board_item (status + position + reason). Superset of update_card_status.
-  mcp.tool("move_card", "Move a card to a different status column, optionally setting position within the column and a reason for audit trail. Richer than update_card_status (which only changes status). Use this when you need to record why a card moved.", {
+  mcp.registerTool("move_card", { description: "Move a card to a different status column, optionally setting position within the column and a reason for audit trail. Richer than update_card_status (which only changes status). Use this when you need to record why a card moved.", inputSchema: z.object({
     card_id: z.string().describe("UUID of the card"),
     new_status: z.string().describe("Target status column (e.g., backlog|in_progress|review|done|archived)"),
     new_position: z.number().optional().describe("Optional 0-based position within the target column. Defaults to 0 (top)."),
     reason: z.string().optional().describe("Optional reason recorded in card timeline (audit).")
-  }, async (params: { card_id: string; new_status: string; new_position?: number; reason?: string }) => {
+  }) }, async (params: { card_id: string; new_status: string; new_position?: number; reason?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "move_card", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -5976,11 +5976,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: delete_card — wrap delete_board_item. Reason required (audit). ADR-0018 W1: confirm=true required to execute.
-  mcp.tool("delete_card", "Deletes a card and its checklist/assignments permanently. Reason is required for audit. Prefer archive_card for non-destructive soft-delete. Destructive — returns a preview payload unless confirm=true is passed (ADR-0018 W1).", {
+  mcp.registerTool("delete_card", { description: "Deletes a card and its checklist/assignments permanently. Reason is required for audit. Prefer archive_card for non-destructive soft-delete. Destructive — returns a preview payload unless confirm=true is passed (ADR-0018 W1).", inputSchema: z.object({
     card_id: z.string().describe("UUID of the card to delete"),
     reason: z.string().describe("Required reason — recorded in audit log."),
     confirm: z.boolean().optional().describe("Pass confirm=true to execute. When omitted/false, returns a preview payload with card title + board context (ADR-0018 W1 cross-MCP injection mitigation).")
-  }, async (params: { card_id: string; reason: string; confirm?: boolean }) => {
+  }) }, async (params: { card_id: string; reason: string; confirm?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "delete_card", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6009,10 +6009,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: duplicate_card — wrap duplicate_board_item. target_board optional (defaults to same board).
-  mcp.tool("duplicate_card", "Duplicate a card (copy title/description/tags/labels/due_date into a new card). Optionally place the copy on a different board. Checklist and assignments are NOT copied by default (RPC behavior).", {
+  mcp.registerTool("duplicate_card", { description: "Duplicate a card (copy title/description/tags/labels/due_date into a new card). Optionally place the copy on a different board. Checklist and assignments are NOT copied by default (RPC behavior).", inputSchema: z.object({
     card_id: z.string().describe("UUID of the source card"),
     target_board_id: z.string().optional().describe("Optional UUID of a different target board. If omitted, copy lands on the same board as the source.")
-  }, async (params: { card_id: string; target_board_id?: string }) => {
+  }) }, async (params: { card_id: string; target_board_id?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "duplicate_card", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6029,10 +6029,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: move_card_to_board — wrap move_item_to_board. No reason param at RPC layer.
-  mcp.tool("move_card_to_board", "Move a card from its current board to a different board. Preserves card content and checklist; reassigns board_id. Requires write_board on both source and target boards (enforced by RPC).", {
+  mcp.registerTool("move_card_to_board", { description: "Move a card from its current board to a different board. Preserves card content and checklist; reassigns board_id. Requires write_board on both source and target boards (enforced by RPC).", inputSchema: z.object({
     card_id: z.string().describe("UUID of the card to move"),
     target_board_id: z.string().describe("UUID of the destination board")
-  }, async (params: { card_id: string; target_board_id: string }) => {
+  }) }, async (params: { card_id: string; target_board_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "move_card_to_board", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6049,10 +6049,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_card_timeline — wrap get_card_timeline. Read-only, no canV4 gate (RLS via authenticated).
-  mcp.tool("get_card_timeline", "Returns the full audit timeline for a card: status transitions, reviews, SLA events, with actor and reason. Ordered oldest → newest. Use to explain history to members or audit decisions.", {
+  mcp.registerTool("get_card_timeline", { description: "Returns the full audit timeline for a card: status transitions, reviews, SLA events, with actor and reason. Ordered oldest → newest. Use to explain history to members or audit decisions.", inputSchema: z.object({
     card_id: z.string().describe("UUID of the card"),
     limit: z.number().optional().describe("Optional cap on events returned (applied client-side; omit for full history).")
-  }, async (params: { card_id: string; limit?: number }) => {
+  }) }, async (params: { card_id: string; limit?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_card_timeline", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6066,10 +6066,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: list_board_cards — wrap list_board_items. Cross-board read (complements get_my_board_status).
-  mcp.tool("list_board_cards", "List all cards on a specific board, optionally filtered by status. Cross-board read (any board the caller can see via RLS). For the caller's own tribe board use get_my_board_status instead.", {
+  mcp.registerTool("list_board_cards", { description: "List all cards on a specific board, optionally filtered by status. Cross-board read (any board the caller can see via RLS). For the caller's own tribe board use get_my_board_status instead.", inputSchema: z.object({
     board_id: z.string().describe("UUID of the board"),
     status: z.string().optional().describe("Optional status filter (e.g., backlog|in_progress|review|done|archived). Omit for all statuses.")
-  }, async (params: { board_id: string; status?: string }) => {
+  }) }, async (params: { board_id: string; status?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_board_cards", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6084,9 +6084,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: get_board_detail — compose get_board + get_board_members + get_board_tags.
-  mcp.tool("get_board_detail", "Returns rich board detail: board fields (columns, scope, initiative, SLA config) + members with roles + available tags. Single call — use for board investigation/LLM context before operating on cards.", {
+  mcp.registerTool("get_board_detail", { description: "Returns rich board detail: board fields (columns, scope, initiative, SLA config) + members with roles + available tags. Single call — use for board investigation/LLM context before operating on cards.", inputSchema: z.object({
     board_id: z.string().describe("UUID of the board")
-  }, async (params: { board_id: string }) => {
+  }) }, async (params: { board_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_board_detail", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6116,11 +6116,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // (admin_*, portfolio forecast edits typically require Leader/GP or higher).
 
   // TOOL: archive_card — wrap admin_archive_board_item. Soft-delete with audit. ADR-0018 W1: confirm=true required to execute.
-  mcp.tool("archive_card", "Archives a card (soft delete, status='archived') with audit reason. Preserves the row — use delete_card for permanent deletion. RPC performs the admin/leader authority check. Returns a preview payload unless confirm=true is passed (ADR-0018 W1).", {
+  mcp.registerTool("archive_card", { description: "Archives a card (soft delete, status='archived') with audit reason. Preserves the row — use delete_card for permanent deletion. RPC performs the admin/leader authority check. Returns a preview payload unless confirm=true is passed (ADR-0018 W1).", inputSchema: z.object({
     card_id: z.string().describe("UUID of the card to archive"),
     reason: z.string().optional().describe("Optional audit reason (recommended)"),
     confirm: z.boolean().optional().describe("Pass confirm=true to execute. When omitted/false, returns a preview payload with card title + board context (ADR-0018 W1 cross-MCP injection mitigation). Use restore_card to reverse the archive.")
-  }, async (params: { card_id: string; reason?: string; confirm?: boolean }) => {
+  }) }, async (params: { card_id: string; reason?: string; confirm?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "archive_card", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6148,11 +6148,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: restore_card — wrap admin_restore_board_item. Reverse of archive.
-  mcp.tool("restore_card", "Restore an archived card back to an active column. Default target status is 'backlog'. RPC performs the admin/leader authority check.", {
+  mcp.registerTool("restore_card", { description: "Restore an archived card back to an active column. Default target status is 'backlog'. RPC performs the admin/leader authority check.", inputSchema: z.object({
     card_id: z.string().describe("UUID of the archived card"),
     restore_status: z.string().optional().describe("Target status column (default: 'backlog'). Use any valid board column: backlog|in_progress|review|done."),
     reason: z.string().optional().describe("Optional audit reason")
-  }, async (params: { card_id: string; restore_status?: string; reason?: string }) => {
+  }) }, async (params: { card_id: string; restore_status?: string; reason?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "restore_card", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6177,12 +6177,12 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // Tool count: 304 -> 303.
 
   // TOOL: create_mirror_card — wrap create_mirror_card. Cross-board visibility copy.
-  mcp.tool("create_mirror_card", "Create a mirror of a card on a different board. The mirror is a linked copy for cross-board visibility (e.g., portfolio mirror of a tribe card). RPC enforces write access to the target board.", {
+  mcp.registerTool("create_mirror_card", { description: "Create a mirror of a card on a different board. The mirror is a linked copy for cross-board visibility (e.g., portfolio mirror of a tribe card). RPC enforces write access to the target board.", inputSchema: z.object({
     source_card_id: z.string().describe("UUID of the source card"),
     target_board_id: z.string().describe("UUID of the board to mirror into"),
     target_status: z.string().optional().describe("Initial status of the mirror card (default: 'backlog')"),
     notes: z.string().optional().describe("Optional notes to attach to the mirror copy")
-  }, async (params: { source_card_id: string; target_board_id: string; target_status?: string; notes?: string }) => {
+  }) }, async (params: { source_card_id: string; target_board_id: string; target_status?: string; notes?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "create_mirror_card", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6201,11 +6201,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: update_card_forecast — wrap update_card_forecast. Portfolio forecast edit with justification.
-  mcp.tool("update_card_forecast", "Update the forecast_date of a card with a mandatory justification. Used to renegotiate a portfolio-tracked deadline. RPC typically requires Leader/GP authority and records the justification in the timeline.", {
+  mcp.registerTool("update_card_forecast", { description: "Update the forecast_date of a card with a mandatory justification. Used to renegotiate a portfolio-tracked deadline. RPC typically requires Leader/GP authority and records the justification in the timeline.", inputSchema: z.object({
     card_id: z.string().describe("UUID of the card (board_items)"),
     new_forecast_date: z.string().describe("New forecast date in YYYY-MM-DD format"),
     justification: z.string().describe("Required justification — recorded in card timeline")
-  }, async (params: { card_id: string; new_forecast_date: string; justification: string }) => {
+  }) }, async (params: { card_id: string; new_forecast_date: string; justification: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "update_card_forecast", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6228,7 +6228,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
 
   // get_audit_log — unified admin audit reader (members + boards + settings + partnerships)
   // Gate: RPC internal (is_superadmin OR can_by_member('manage_platform'))
-  mcp.tool("get_audit_log", "Unified audit log: member status/role transitions, board lifecycle, platform settings, partnership interactions. Admin only (manage_platform). Supports filters by actor, target, action keyword, date range.", {
+  mcp.registerTool("get_audit_log", { description: "Unified audit log: member status/role transitions, board lifecycle, platform settings, partnership interactions. Admin only (manage_platform). Supports filters by actor, target, action keyword, date range.", inputSchema: z.object({
     actor_id: z.string().optional().describe("UUID of actor to filter by"),
     target_id: z.string().optional().describe("UUID of target to filter by"),
     action: z.string().optional().describe("Substring match on action/category/name"),
@@ -6236,7 +6236,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
     date_to: z.string().optional().describe("ISO timestamp — include entries before this"),
     limit: z.number().optional().describe("Max rows to return. Default 50, max 500"),
     offset: z.number().optional().describe("Pagination offset. Default 0")
-  }, async (params: { actor_id?: string; target_id?: string; action?: string; date_from?: string; date_to?: string; limit?: number; offset?: number }) => {
+  }) }, async (params: { actor_id?: string; target_id?: string; action?: string; date_from?: string; date_to?: string; limit?: number; offset?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_audit_log", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6255,9 +6255,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // get_my_pii_access_log — LGPD Art. 18 direct-subject access to who read their PII
-  mcp.tool("get_my_pii_access_log", "Returns a log of who accessed YOUR personally-identifiable data (name/email/phone/etc.), with accessor name/role, fields accessed, context, and timestamp. LGPD Art. 18 compliance surface.", {
+  mcp.registerTool("get_my_pii_access_log", { description: "Returns a log of who accessed YOUR personally-identifiable data (name/email/phone/etc.), with accessor name/role, fields accessed, context, and timestamp. LGPD Art. 18 compliance surface.", inputSchema: z.object({
     limit: z.number().optional().describe("Max rows to return. Default 50, max 500")
-  }, async (params: { limit?: number }) => {
+  }) }, async (params: { limit?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_my_pii_access_log", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6271,12 +6271,12 @@ function registerTools(mcp: McpServer, sb: Sb) {
 
   // get_pii_access_log_admin — DPO/manager-level PII access reader
   // Gate: RPC internal (is_superadmin OR manager OR deputy_manager)
-  mcp.tool("get_pii_access_log_admin", "DPO view: PII access log across the platform with accessor/target/fields. Admin only. Filters by target_member_id, accessor_id, days window.", {
+  mcp.registerTool("get_pii_access_log_admin", { description: "DPO view: PII access log across the platform with accessor/target/fields. Admin only. Filters by target_member_id, accessor_id, days window.", inputSchema: z.object({
     target_member_id: z.string().optional().describe("Filter by specific member whose PII was accessed"),
     accessor_id: z.string().optional().describe("Filter by specific accessor"),
     days: z.number().optional().describe("Lookback window in days. Default 30"),
     limit: z.number().optional().describe("Max rows. Default 500, capped at 2000")
-  }, async (params: { target_member_id?: string; accessor_id?: string; days?: number; limit?: number }) => {
+  }) }, async (params: { target_member_id?: string; accessor_id?: string; days?: number; limit?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_pii_access_log_admin", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6293,11 +6293,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
 
   // export_audit_log_csv — DPO-facing CSV export for compliance audits
   // Gate: RPC internal
-  mcp.tool("export_audit_log_csv", "DPO compliance export: audit log entries as CSV text. Filters by category (all/members/boards/settings/partnerships) and date range.", {
+  mcp.registerTool("export_audit_log_csv", { description: "DPO compliance export: audit log entries as CSV text. Filters by category (all/members/boards/settings/partnerships) and date range.", inputSchema: z.object({
     category: z.string().optional().describe("Category filter: 'all' | 'members' | 'boards' | 'settings' | 'partnerships'. Default 'all'"),
     start_date: z.string().optional().describe("Start date YYYY-MM-DD"),
     end_date: z.string().optional().describe("End date YYYY-MM-DD")
-  }, async (params: { category?: string; start_date?: string; end_date?: string }) => {
+  }) }, async (params: { category?: string; start_date?: string; end_date?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "export_audit_log_csv", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6312,9 +6312,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // get_chain_audit_report — governance approval chain audit trail (ADR-0016)
-  mcp.tool("get_chain_audit_report", "Returns the full audit trail for an IP ratification / cooperation agreement approval chain: signoff timeline + integrity summary. For governance review.", {
+  mcp.registerTool("get_chain_audit_report", { description: "Returns the full audit trail for an IP ratification / cooperation agreement approval chain: signoff timeline + integrity summary. For governance review.", inputSchema: z.object({
     chain_id: z.string().describe("UUID of the approval_chains row")
-  }, async (params: { chain_id: string }) => {
+  }) }, async (params: { chain_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_chain_audit_report", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6327,11 +6327,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
 
   // list_orphan_card_assignments — #91 G7 surface: board_taxonomy_alerts of offboard orphans
   // Gate: RPC internal (can_by_member 'manage_member')
-  mcp.tool("list_orphan_card_assignments", "Lists unresolved board cards still assigned to offboarded/inactive/observer members. Admin triage for reassignment. Filters by chapter or tribe_id.", {
+  mcp.registerTool("list_orphan_card_assignments", { description: "Lists unresolved board cards still assigned to offboarded/inactive/observer members. Admin triage for reassignment. Filters by chapter or tribe_id.", inputSchema: z.object({
     tribe_id: z.number().optional().describe("Filter by tribe ID"),
     chapter: z.string().optional().describe("Filter by chapter code (e.g. 'PMI-GO')"),
     limit: z.number().optional().describe("Max cards to return. Default 100, max 500")
-  }, async (params: { tribe_id?: number; chapter?: string; limit?: number }) => {
+  }) }, async (params: { tribe_id?: number; chapter?: string; limit?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_orphan_card_assignments", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6352,14 +6352,14 @@ function registerTools(mcp: McpServer, sb: Sb) {
 
   // sign_ratification_gate — sign a gate on an IP ratification / cooperation approval chain
   // Gate: RPC internal (validates gate_kind role eligibility + UE consent when required)
-  mcp.tool("sign_ratification_gate", "Sign a gate on an IP ratification or cooperation agreement approval chain (ADR-0016). signoff_type can be 'approval' or 'rejection'. Optional sections_verified jsonb and comment. UE consent flag required for external_signer gates.", {
+  mcp.registerTool("sign_ratification_gate", { description: "Sign a gate on an IP ratification or cooperation agreement approval chain (ADR-0016). signoff_type can be 'approval' or 'rejection'. Optional sections_verified jsonb and comment. UE consent flag required for external_signer gates.", inputSchema: z.object({
     chain_id: z.string().describe("UUID of approval_chains row"),
     gate_kind: z.string().describe("Gate kind (e.g. 'curator', 'leader_awareness', 'submitter_acceptance', 'chapter_witness', 'president_go', 'cert_director_go', 'member_ratification')"),
     signoff_type: z.string().optional().describe("'approval' (default) or 'rejection'"),
     sections_verified: z.string().optional().describe("JSON string listing which sections the signer verified"),
     comment_body: z.string().optional().describe("Optional comment posted alongside the signoff"),
     ue_consent_49_1_a: z.boolean().optional().describe("GDPR/LGPD Art. 49.1.a explicit consent (required for external_signer gates)")
-  }, async (params: { chain_id: string; gate_kind: string; signoff_type?: string; sections_verified?: string; comment_body?: string; ue_consent_49_1_a?: boolean }) => {
+  }) }, async (params: { chain_id: string; gate_kind: string; signoff_type?: string; sections_verified?: string; comment_body?: string; ue_consent_49_1_a?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "sign_ratification_gate", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6383,13 +6383,13 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // add_document_comment — post a clause-anchored comment on a document version
-  mcp.tool("add_document_comment", "Post a comment on a document version. Anchor to a clause identifier (e.g. '§2.5', 'Art. 4'). Visibility: 'curator_only' | 'submitter_only' | 'change_notes' (validated by create_document_comment; the legacy 'public'/'signers_only'/'private' were rejected on every call). Optional parent_id for threaded replies. Prefer the semantic document_comment tool.", {
+  mcp.registerTool("add_document_comment", { description: "Post a comment on a document version. Anchor to a clause identifier (e.g. '§2.5', 'Art. 4'). Visibility: 'curator_only' | 'submitter_only' | 'change_notes' (validated by create_document_comment; the legacy 'public'/'signers_only'/'private' were rejected on every call). Optional parent_id for threaded replies. Prefer the semantic document_comment tool.", inputSchema: z.object({
     version_id: z.string().describe("UUID of document_versions row"),
     clause_anchor: z.string().describe("Clause/section anchor (e.g. '§2.5', 'Art. 4', 'preamble')"),
     body: z.string().describe("Comment body text"),
     visibility: z.enum(["curator_only", "submitter_only", "change_notes"]).describe("'curator_only' | 'submitter_only' | 'change_notes'"),
     parent_id: z.string().optional().describe("UUID of parent comment for threaded reply")
-  }, async (params: { version_id: string; clause_anchor: string; body: string; visibility: string; parent_id?: string }) => {
+  }) }, async (params: { version_id: string; clause_anchor: string; body: string; visibility: string; parent_id?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "add_document_comment", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6408,10 +6408,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // list_document_comments — read thread of comments on a document version
-  mcp.tool("list_document_comments", "List comments on a document version. Returns threaded structure with clause_anchor + body + author + resolution state. By default excludes resolved comments.", {
+  mcp.registerTool("list_document_comments", { description: "List comments on a document version. Returns threaded structure with clause_anchor + body + author + resolution state. By default excludes resolved comments.", inputSchema: z.object({
     version_id: z.string().describe("UUID of document_versions row"),
     include_resolved: z.boolean().optional().describe("If true, also return resolved comments. Default false")
-  }, async (params: { version_id: string; include_resolved?: boolean }) => {
+  }) }, async (params: { version_id: string; include_resolved?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_document_comments", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6426,10 +6426,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // resolve_document_comment — mark a comment (and descendants) as resolved
-  mcp.tool("resolve_document_comment", "Mark a document comment as resolved, with optional resolution note. Permission: original commenter OR document curator OR approval chain signer.", {
+  mcp.registerTool("resolve_document_comment", { description: "Mark a document comment as resolved, with optional resolution note. Permission: original commenter OR document curator OR approval chain signer.", inputSchema: z.object({
     comment_id: z.string().describe("UUID of document_comments row"),
     resolution_note: z.string().optional().describe("Optional note explaining how the comment was addressed")
-  }, async (params: { comment_id: string; resolution_note?: string }) => {
+  }) }, async (params: { comment_id: string; resolution_note?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "resolve_document_comment", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6444,7 +6444,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // submit_change_request — create a new change_request (CR) targeting Manual sections / GCs
-  mcp.tool("submit_change_request", "Submit a change request (CR) proposing edits to Manual sections or GC overrides. cr_type: 'editorial' | 'operational' | 'structural' | 'emergency' (RPC-validated; the legacy 'manual_edit'/'gc_override'/'policy_update' were rejected on every call). impact_level: 'low' | 'medium' | 'high' | 'critical'. Routes to review queue per type. Prefer the semantic change_request tool.", {
+  mcp.registerTool("submit_change_request", { description: "Submit a change request (CR) proposing edits to Manual sections or GC overrides. cr_type: 'editorial' | 'operational' | 'structural' | 'emergency' (RPC-validated; the legacy 'manual_edit'/'gc_override'/'policy_update' were rejected on every call). impact_level: 'low' | 'medium' | 'high' | 'critical'. Routes to review queue per type. Prefer the semantic change_request tool.", inputSchema: z.object({
     title: z.string().describe("Short title"),
     description: z.string().describe("Detailed description of the change"),
     cr_type: z.enum(["editorial", "operational", "structural", "emergency"]).describe("'editorial' | 'operational' | 'structural' | 'emergency'"),
@@ -6453,7 +6453,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
     impact_level: z.enum(["low", "medium", "high", "critical"]).optional().describe("'low' | 'medium' (default) | 'high' | 'critical'"),
     impact_description: z.string().optional().describe("Describe who/what is affected"),
     justification: z.string().optional().describe("Why this change is necessary")
-  }, async (params: { title: string; description: string; cr_type: string; manual_section_ids?: string[]; gc_references?: string[]; impact_level?: string; impact_description?: string; justification?: string }) => {
+  }) }, async (params: { title: string; description: string; cr_type: string; manual_section_ids?: string[]; gc_references?: string[]; impact_level?: string; impact_description?: string; justification?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "submit_change_request", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6475,11 +6475,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // approve_change_request — sponsor-quorum signoff on a CR, recorded with signature hash.
   // Prefer the semantic tool change_request action='approve'. Only sponsor×sponsor approvals count
   // toward quorum (#1397). Raw tool kept for additive/never-break; behaviour is pass-through.
-  mcp.tool("approve_change_request", "Record your sponsor-quorum signoff on a change request. action: 'approved' | 'rejected' | 'abstained'. Signature hash + timestamp captured for audit. Authority: participate_in_governance_review (only sponsor×sponsor approvals count toward quorum). Prefer semantic tool change_request action='approve'.", {
+  mcp.registerTool("approve_change_request", { description: "Record your sponsor-quorum signoff on a change request. action: 'approved' | 'rejected' | 'abstained'. Signature hash + timestamp captured for audit. Authority: participate_in_governance_review (only sponsor×sponsor approvals count toward quorum). Prefer semantic tool change_request action='approve'.", inputSchema: z.object({
     cr_id: z.string().describe("UUID of change_requests row"),
     action: z.string().describe("'approved' | 'rejected' | 'abstained'"),
     comment: z.string().optional().describe("Optional comment posted with the signoff")
-  }, async (params: { cr_id: string; action: string; comment?: string }) => {
+  }) }, async (params: { cr_id: string; action: string; comment?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "approve_change_request", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6497,11 +6497,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // review_change_request — CR review lifecycle. Prefer semantic tool change_request action='review'.
   // #1397: the unilateral 'implement' action was retired (approved→implemented is 2-of-N only,
   // ADR-0044). Raw tool kept for additive/never-break; behaviour is pass-through.
-  mcp.tool("review_change_request", "Advance a CR through its review lifecycle. action: 'approve' | 'reject' | 'request_changes' | 'withdraw' | 'resubmit' ('implement' is retired — publish a Manual version via the 2-of-N flow instead). Authority: manage_platform / curate_content / sponsor / chapter_liaison. Prefer semantic tool change_request action='review'.", {
+  mcp.registerTool("review_change_request", { description: "Advance a CR through its review lifecycle. action: 'approve' | 'reject' | 'request_changes' | 'withdraw' | 'resubmit' ('implement' is retired — publish a Manual version via the 2-of-N flow instead). Authority: manage_platform / curate_content / sponsor / chapter_liaison. Prefer semantic tool change_request action='review'.", inputSchema: z.object({
     cr_id: z.string().describe("UUID of change_requests row"),
     action: z.string().describe("'approve' | 'reject' | 'request_changes' | 'withdraw' | 'resubmit'"),
     notes: z.string().describe("Review notes body")
-  }, async (params: { cr_id: string; action: string; notes: string }) => {
+  }) }, async (params: { cr_id: string; action: string; notes: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "review_change_request", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6517,10 +6517,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // list_change_requests — list CRs filterable by status / type
-  mcp.tool("list_change_requests", "List change requests with optional status/type filters. Status: 'draft' | 'under_review' | 'approved' | 'rejected' | 'withdrawn'.", {
+  mcp.registerTool("list_change_requests", { description: "List change requests with optional status/type filters. Status: 'draft' | 'under_review' | 'approved' | 'rejected' | 'withdrawn'.", inputSchema: z.object({
     status: z.string().optional().describe("Filter by status"),
     cr_type: z.string().optional().describe("Filter by CR type")
-  }, async (params: { status?: string; cr_type?: string }) => {
+  }) }, async (params: { status?: string; cr_type?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_change_requests", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6538,10 +6538,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // ───────────────────────────────────────────────────────────────
 
   // propose_manual_version — phase 1 of 2-of-N flow (creates pending row + notifies signers)
-  mcp.tool("propose_manual_version", "Propose a new Manual de Governança version. Phase 1 of 2-of-N approval (ADR-0044). Creates a pending proposal that must be confirmed by a DIFFERENT manage_platform holder within 24h. Validates approved CRs exist and version_label is unused. Notifies all OTHER manage_platform holders for 2nd signoff. Use confirm_manual_version to publish or cancel_manual_version_proposal to retract.", {
+  mcp.registerTool("propose_manual_version", { description: "Propose a new Manual de Governança version. Phase 1 of 2-of-N approval (ADR-0044). Creates a pending proposal that must be confirmed by a DIFFERENT manage_platform holder within 24h. Validates approved CRs exist and version_label is unused. Notifies all OTHER manage_platform holders for 2nd signoff. Use confirm_manual_version to publish or cancel_manual_version_proposal to retract.", inputSchema: z.object({
     version_label: z.string().describe("New manual version label (e.g. 'R3', 'R4-2026')"),
     notes: z.string().optional().describe("Optional notes describing the changes incorporated")
-  }, async (params: { version_label: string; notes?: string }) => {
+  }) }, async (params: { version_label: string; notes?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "propose_manual_version", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6559,10 +6559,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // confirm_manual_version — phase 2 of 2-of-N flow (different signer required + 24h window)
-  mcp.tool("confirm_manual_version", "Confirm and publish a pending Manual version proposal. Phase 2 of 2-of-N approval (ADR-0044). Requires: (1) signer must be DIFFERENT from proposer (2-of-N enforcement), (2) within 24h window from proposal, (3) approved CRs still exist, (4) version_label still unused. On success: marks current Manual as superseded, creates new doc, marks all approved CRs as implemented, notifies chapter board + sponsors, drafts announcement.", {
+  mcp.registerTool("confirm_manual_version", { description: "Confirm and publish a pending Manual version proposal. Phase 2 of 2-of-N approval (ADR-0044). Requires: (1) signer must be DIFFERENT from proposer (2-of-N enforcement), (2) within 24h window from proposal, (3) approved CRs still exist, (4) version_label still unused. On success: marks current Manual as superseded, creates new doc, marks all approved CRs as implemented, notifies chapter board + sponsors, drafts announcement.", inputSchema: z.object({
     proposal_id: z.string().describe("UUID of pending_manual_version_approvals row"),
     confirm: z.boolean().optional().describe("Pass true to actually execute. Default false returns a preview of what would happen.")
-  }, async (params: { proposal_id: string; confirm?: boolean }) => {
+  }) }, async (params: { proposal_id: string; confirm?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "confirm_manual_version", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6591,10 +6591,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // cancel_manual_version_proposal — retract pending proposal before confirmation
-  mcp.tool("cancel_manual_version_proposal", "Cancel a pending Manual version proposal before it gets confirmed. Use case: typo in version_label, contentious CR detected, etc. Logs the cancellation reason in admin_audit_log. Per ADR-0044, only manage_platform holders can cancel.", {
+  mcp.registerTool("cancel_manual_version_proposal", { description: "Cancel a pending Manual version proposal before it gets confirmed. Use case: typo in version_label, contentious CR detected, etc. Logs the cancellation reason in admin_audit_log. Per ADR-0044, only manage_platform holders can cancel.", inputSchema: z.object({
     proposal_id: z.string().describe("UUID of pending_manual_version_approvals row"),
     reason: z.string().optional().describe("Optional reason for cancellation (logged in audit)")
-  }, async (params: { proposal_id: string; reason?: string }) => {
+  }) }, async (params: { proposal_id: string; reason?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "cancel_manual_version_proposal", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6618,7 +6618,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // board_item_event_links). Structured action items replace markdown-only.
   // ───────────────────────────────────────────────────────────────
 
-  mcp.tool("create_action_item", "Create a structured meeting action item. Replaces markdown-only action items from meeting_minutes action='write'. Optional FKs link to a board card or checklist item, enabling card↔meeting traceability (ADR-0045/0046, #84 Onda 1+2). kind: 'action' | 'decision' | 'followup' | 'general'. Decisions auto-mark status='completed'. Requires manage_event.", {
+  mcp.registerTool("create_action_item", { description: "Create a structured meeting action item. Replaces markdown-only action items from meeting_minutes action='write'. Optional FKs link to a board card or checklist item, enabling card↔meeting traceability (ADR-0045/0046, #84 Onda 1+2). kind: 'action' | 'decision' | 'followup' | 'general'. Decisions auto-mark status='completed'. Requires manage_event.", inputSchema: z.object({
     event_id: z.string().describe("UUID of the event this action item belongs to"),
     description: z.string().describe("Action item text (e.g. 'Maria atualizar card-xyz até 2026-04-30')"),
     assignee_id: z.string().optional().describe("UUID of assignee member (optional)"),
@@ -6626,7 +6626,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
     board_item_id: z.string().optional().describe("UUID of related board card (creates board_item_event_links entry)"),
     checklist_item_id: z.string().optional().describe("UUID of related checklist item (sub-card-level)"),
     kind: z.string().optional().describe("'action' (default) | 'decision' | 'followup' | 'general'")
-  }, async (params: { event_id: string; description: string; assignee_id?: string; due_date?: string; board_item_id?: string; checklist_item_id?: string; kind?: string }) => {
+  }) }, async (params: { event_id: string; description: string; assignee_id?: string; due_date?: string; board_item_id?: string; checklist_item_id?: string; kind?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "create_action_item", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6652,11 +6652,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  mcp.tool("resolve_action_item", "Resolve a meeting action item. Optionally carry-forward to a future event (creates a new linked action item there). Resolution_note recommended for audit trail. Requires manage_event (ADR-0046, #84 Onda 2 partial).", {
+  mcp.registerTool("resolve_action_item", { description: "Resolve a meeting action item. Optionally carry-forward to a future event (creates a new linked action item there). Resolution_note recommended for audit trail. Requires manage_event (ADR-0046, #84 Onda 2 partial).", inputSchema: z.object({
     action_item_id: z.string().describe("UUID of meeting_action_items row"),
     resolution_note: z.string().optional().describe("Free-text resolution explanation"),
     carry_to_event_id: z.string().optional().describe("UUID of event to carry forward to (creates new linked action item there + sets status='carried_forward')")
-  }, async (params: { action_item_id: string; resolution_note?: string; carry_to_event_id?: string }) => {
+  }) }, async (params: { action_item_id: string; resolution_note?: string; carry_to_event_id?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "resolve_action_item", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6676,13 +6676,13 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  mcp.tool("list_meeting_action_items", "List meeting action items with filters. Use cases: 'my open actions', 'unresolved actions for event X', 'all decisions in cycle 3', etc. Returns enriched data with event/board_item titles + assignee/resolver names. Limit 200 rows. ADR-0046 (#84 Onda 2 partial). Authenticated members can see all (privacy via event RLS at frontend join time).", {
+  mcp.registerTool("list_meeting_action_items", { description: "List meeting action items with filters. Use cases: 'my open actions', 'unresolved actions for event X', 'all decisions in cycle 3', etc. Returns enriched data with event/board_item titles + assignee/resolver names. Limit 200 rows. ADR-0046 (#84 Onda 2 partial). Authenticated members can see all (privacy via event RLS at frontend join time).", inputSchema: z.object({
     event_id: z.string().optional().describe("Filter by event UUID"),
     status: z.string().optional().describe("Filter by status: open | completed | carried_forward"),
     assignee_id: z.string().optional().describe("Filter by assignee member UUID"),
     kind: z.string().optional().describe("Filter by kind: action | decision | followup | general"),
     unresolved_only: z.boolean().optional().describe("If true, only items with resolved_at IS NULL")
-  }, async (params: { event_id?: string; status?: string; assignee_id?: string; kind?: string; unresolved_only?: boolean }) => {
+  }) }, async (params: { event_id?: string; status?: string; assignee_id?: string; kind?: string; unresolved_only?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_meeting_action_items", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6704,9 +6704,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // CARD HISTORY + DECISIONS + ACTION CONVERSION — ADR-0047 (#84 Onda 2 cont., p72)
   // ───────────────────────────────────────────────────────────────
 
-  mcp.tool("get_card_full_history", "Returns 360° timeline for a board card: lifecycle events, meeting links, action items, showcases, curation reviews. Closes #84 GAP 4 — answers 'quais reuniões discutiram este card?', 'quais decisions impactaram?', 'quem apresentou em showcase?'. Authenticated only.", {
+  mcp.registerTool("get_card_full_history", { description: "Returns 360° timeline for a board card: lifecycle events, meeting links, action items, showcases, curation reviews. Closes #84 GAP 4 — answers 'quais reuniões discutiram este card?', 'quais decisions impactaram?', 'quem apresentou em showcase?'. Authenticated only.", inputSchema: z.object({
     card_id: z.string().describe("UUID of the board_items row")
-  }, async (params: { card_id: string }) => {
+  }) }, async (params: { card_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_card_full_history", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6717,14 +6717,14 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  mcp.tool("convert_action_to_card", "Atomic flow: convert an open action item into a new board card. Creates the card in target board, links action_item.board_item_id, and inserts board_item_event_links (link_type='action_emerged') to preserve trail. Defaults: title from action description (first 80 chars), assignee + due_date inherited. Requires write_board (ADR-0047, #84 Onda 2).", {
+  mcp.registerTool("convert_action_to_card", { description: "Atomic flow: convert an open action item into a new board card. Creates the card in target board, links action_item.board_item_id, and inserts board_item_event_links (link_type='action_emerged') to preserve trail. Defaults: title from action description (first 80 chars), assignee + due_date inherited. Requires write_board (ADR-0047, #84 Onda 2).", inputSchema: z.object({
     action_item_id: z.string().describe("UUID of meeting_action_items row to convert"),
     board_id: z.string().describe("UUID of target project_boards row"),
     title: z.string().optional().describe("Optional override (default: first 80 chars of action description)"),
     description: z.string().optional().describe("Optional description override"),
     status: z.string().optional().describe("Initial card status (default: 'todo')"),
     due_date: z.string().optional().describe("Optional due date YYYY-MM-DD (default: action's due_date)")
-  }, async (params: { action_item_id: string; board_id: string; title?: string; description?: string; status?: string; due_date?: string }) => {
+  }) }, async (params: { action_item_id: string; board_id: string; title?: string; description?: string; status?: string; due_date?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "convert_action_to_card", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6747,12 +6747,12 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  mcp.tool("register_decision", "Register a meeting decision (semantic kind='decision' with multi-card link fanout). Decisions are auto-completed (status='completed') and resolved immediately. Optional related_card_ids[] creates board_item_event_links of link_type='decision' to each card. Requires manage_event (ADR-0047, #84 Onda 2). Distinct from create_action_item with kind='decision' in that this RPC's signature is decision-first (title required) and supports card fanout.", {
+  mcp.registerTool("register_decision", { description: "Register a meeting decision (semantic kind='decision' with multi-card link fanout). Decisions are auto-completed (status='completed') and resolved immediately. Optional related_card_ids[] creates board_item_event_links of link_type='decision' to each card. Requires manage_event (ADR-0047, #84 Onda 2). Distinct from create_action_item with kind='decision' in that this RPC's signature is decision-first (title required) and supports card fanout.", inputSchema: z.object({
     event_id: z.string().describe("UUID of the event where decision was made"),
     title: z.string().describe("Short decision title (e.g. 'Aprovar publicação do artigo X em Q3')"),
     description: z.string().optional().describe("Optional detailed context/rationale"),
     related_card_ids: z.array(z.string()).optional().describe("Array of board_items UUIDs impacted by this decision (creates link_type='decision' entries)")
-  }, async (params: { event_id: string; title: string; description?: string; related_card_ids?: string[] }) => {
+  }) }, async (params: { event_id: string; title: string; description?: string; related_card_ids?: string[] }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "register_decision", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6783,13 +6783,13 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // returned successfully. Its use case is covered by the semantic `meeting_minutes
   // action='prepare'` (→ get_meeting_preparation, fixed in migration 20260805000456).
 
-  mcp.tool("update_card_during_meeting", "Atomic card mutation during a meeting. Three modes: (a) status change via new_status; (b) field updates via fields_json string; (c) discussion-only (both omitted, just creates a 'discussed' link). Wraps move_board_item + update_board_item (existing auth + lifecycle events preserved). Requires write_board. ADR-0049 (#84 Onda 2).", {
+  mcp.registerTool("update_card_during_meeting", { description: "Atomic card mutation during a meeting. Three modes: (a) status change via new_status; (b) field updates via fields_json string; (c) discussion-only (both omitted, just creates a 'discussed' link). Wraps move_board_item + update_board_item (existing auth + lifecycle events preserved). Requires write_board. ADR-0049 (#84 Onda 2).", inputSchema: z.object({
     card_id: z.string().describe("UUID of the board card to update"),
     event_id: z.string().describe("UUID of the meeting event"),
     new_status: z.string().optional().describe("Optional new status (e.g. backlog|in_progress|review|done|archived). Triggers status_changed link."),
     fields_json: z.string().optional().describe("Optional JSON string com card fields to update (title, description, due_date, assignee_id, tags, etc.). Same shape as update_board_item p_fields."),
     note: z.string().optional().describe("Optional note for the link entry (overrides auto-generated text)")
-  }, async (params: { card_id: string; event_id: string; new_status?: string; fields_json?: string; note?: string }) => {
+  }) }, async (params: { card_id: string; event_id: string; new_status?: string; fields_json?: string; note?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "update_card_during_meeting", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6816,10 +6816,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  mcp.tool("get_tribe_housekeeping", "Returns initiative-scoped KPI rollup. Sections: initiative metadata, current_cycle (best-effort), kpis_contributed[] (annual KPIs the initiative serves via tribe_kpi_contributions, with attainment_pct + status_color), cards_linked_to_kpis[] (board cards whose tags overlap any contributed KPI key — heuristic v1, with matched_kpi_keys[] per card), cycle_deliverables[] (tribe_deliverables for current cycle), rollup (counters: kpis_total/red/yellow + deliverables_total/done). Closes #84 GAP 7. Authenticated. ADR-0049. Use case: 'Mostra contribuições da Tribo Y aos KPIs anuais'.", {
+  mcp.registerTool("get_tribe_housekeeping", { description: "Returns initiative-scoped KPI rollup. Sections: initiative metadata, current_cycle (best-effort), kpis_contributed[] (annual KPIs the initiative serves via tribe_kpi_contributions, with attainment_pct + status_color), cards_linked_to_kpis[] (board cards whose tags overlap any contributed KPI key — heuristic v1, with matched_kpi_keys[] per card), cycle_deliverables[] (tribe_deliverables for current cycle), rollup (counters: kpis_total/red/yellow + deliverables_total/done). Closes #84 GAP 7. Authenticated. ADR-0049. Use case: 'Mostra contribuições da Tribo Y aos KPIs anuais'.", inputSchema: z.object({
     initiative_id: z.string().optional().describe("UUID of the initiative (preferred). If omitted, use legacy_tribe_id."),
     legacy_tribe_id: z.number().optional().describe("Legacy tribe id (1-8). Fallback if initiative_id is unavailable.")
-  }, async (params: { initiative_id?: string; legacy_tribe_id?: number }) => {
+  }) }, async (params: { initiative_id?: string; legacy_tribe_id?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_tribe_housekeeping", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6839,7 +6839,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // ───────────────────────────────────────────────────────────────
 
   // log_partner_interaction — record a meeting/call/email with a partner entity
-  mcp.tool("log_partner_interaction", "Log an interaction (meeting/call/email/doc) with a partner entity. Optional outcome + next_action + follow_up_date for pipeline tracking.", {
+  mcp.registerTool("log_partner_interaction", { description: "Log an interaction (meeting/call/email/doc) with a partner entity. Optional outcome + next_action + follow_up_date for pipeline tracking.", inputSchema: z.object({
     partner_id: z.string().describe("UUID of partner_entities row"),
     interaction_type: z.enum(["email", "whatsapp", "linkedin", "call", "meeting", "note", "status_change"]).describe("Interaction type (live CHECK): email | whatsapp | linkedin | call | meeting | note | status_change"),
     summary: z.string().describe("Short summary of the interaction"),
@@ -6847,7 +6847,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
     outcome: z.string().optional().describe("Outcome or decision"),
     next_action: z.string().optional().describe("Planned next step"),
     follow_up_date: z.string().optional().describe("Follow-up date YYYY-MM-DD")
-  }, async (params: { partner_id: string; interaction_type: string; summary: string; details?: string; outcome?: string; next_action?: string; follow_up_date?: string }) => {
+  }) }, async (params: { partner_id: string; interaction_type: string; summary: string; details?: string; outcome?: string; next_action?: string; follow_up_date?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "log_partner_interaction", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6867,9 +6867,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // list_partner_interactions — chronological feed of a partner's interactions
-  mcp.tool("list_partner_interactions", "List all interactions for a partner entity, newest first.", {
+  mcp.registerTool("list_partner_interactions", { description: "List all interactions for a partner entity, newest first.", inputSchema: z.object({
     partner_id: z.string().describe("UUID of partner_entities row")
-  }, async (params: { partner_id: string }) => {
+  }) }, async (params: { partner_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_partner_interactions", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6881,9 +6881,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // list_partner_attachments — attachments linked to a partner entity
-  mcp.tool("list_partner_attachments", "List attachments (proposals, MoUs, draft contracts, meeting notes) filed against a partner entity.", {
+  mcp.registerTool("list_partner_attachments", { description: "List attachments (proposals, MoUs, draft contracts, meeting notes) filed against a partner entity.", inputSchema: z.object({
     partner_id: z.string().describe("UUID of partner_entities row")
-  }, async (params: { partner_id: string }) => {
+  }) }, async (params: { partner_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_partner_attachments", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6895,7 +6895,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // get_partner_followups — upcoming/overdue follow-ups across all partnerships
-  mcp.tool("get_partner_followups", "Lists upcoming and overdue follow-ups across all partner entities (from partner_interactions.follow_up_date). Useful for 'what partner calls are due this week?'.", {}, async () => {
+  mcp.registerTool("get_partner_followups", { description: "Lists upcoming and overdue follow-ups across all partner entities (from partner_interactions.follow_up_date). Useful for 'what partner calls are due this week?'.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_partner_followups", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6906,9 +6906,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // list_my_signatures — LGPD Art. 18 self-service signature history
-  mcp.tool("list_my_signatures", "Returns YOUR signature history (approval chain gates + document ratifications). Includes document title, version, chain status, signed timestamp, certificate id. LGPD Art. 18 compliance surface.", {
+  mcp.registerTool("list_my_signatures", { description: "Returns YOUR signature history (approval chain gates + document ratifications). Includes document title, version, chain status, signed timestamp, certificate id. LGPD Art. 18 compliance surface.", inputSchema: z.object({
     include_superseded: z.boolean().optional().describe("If true, include ratifications that were superseded by a later version. Default false (current only).")
-  }, async (params: { include_superseded?: boolean }) => {
+  }) }, async (params: { include_superseded?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_my_signatures", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6921,9 +6921,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // list_document_versions — full version history of a governance document
-  mcp.tool("list_document_versions", "Returns version history of a governance document (newest first). Each row has version_number, label, authored_by, locked_at, is_current, content_html_length, comments_total + comments_unresolved. Use for review UX and version diff setup.", {
+  mcp.registerTool("list_document_versions", { description: "Returns version history of a governance document (newest first). Each row has version_number, label, authored_by, locked_at, is_current, content_html_length, comments_total + comments_unresolved. Use for review UX and version diff setup.", inputSchema: z.object({
     document_id: z.string().describe("UUID of governance_documents row")
-  }, async (params: { document_id: string }) => {
+  }) }, async (params: { document_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_document_versions", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6935,11 +6935,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // get_version_diff — side-by-side content pair for two versions of the same document
-  mcp.tool("get_version_diff", "Compare two document versions. Returns pre_computed_diff (chars_delta, lines_added/removed — auto-populated via trigger), version metadata, and optionally full content. Set include_content=false for lightweight response (~5% of full size) when you only need stats. Validates both versions belong to same document.", {
+  mcp.registerTool("get_version_diff", { description: "Compare two document versions. Returns pre_computed_diff (chars_delta, lines_added/removed — auto-populated via trigger), version metadata, and optionally full content. Set include_content=false for lightweight response (~5% of full size) when you only need stats. Validates both versions belong to same document.", inputSchema: z.object({
     version_a: z.string().describe("UUID of first document_versions row"),
     version_b: z.string().describe("UUID of second document_versions row"),
     include_content: z.boolean().optional().describe("If true (default), include content_html + content_markdown in response. Set false for stats-only (~95% smaller payload for large docs).")
-  }, async (params: { version_a: string; version_b: string; include_content?: boolean }) => {
+  }) }, async (params: { version_a: string; version_b: string; include_content?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_version_diff", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6955,9 +6955,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // get_document_detail — composite read (doc + current version + active chain + signoffs + comments)
-  mcp.tool("get_document_detail", "Composite read: governance_document + current_version summary + active approval_chain (with signed_gates and pending_gates_for_me) + draft_versions list + comments_total/unresolved. Single round-trip for review UX. Use to pull everything about a document.", {
+  mcp.registerTool("get_document_detail", { description: "Composite read: governance_document + current_version summary + active approval_chain (with signed_gates and pending_gates_for_me) + draft_versions list + comments_total/unresolved. Single round-trip for review UX. Use to pull everything about a document.", inputSchema: z.object({
     document_id: z.string().describe("UUID of governance_documents row")
-  }, async (params: { document_id: string }) => {
+  }) }, async (params: { document_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_document_detail", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -6977,9 +6977,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // reinforced response_summary logging, no-legal-advice disclaimer in the description.
   // Tool name ↔ RPC name divergence (intentional; see .claude/rules/mcp.md alias map):
   //   tool get_governance_document_body → RPC get_governance_document_reader.
-  mcp.tool("get_governance_document_body", "Read the full normative body (clauses) of a governance document — the current published version — as sanitized HTML AND server-rendered Markdown, plus section_anchors for clause citation (e.g. 'Cláusula 12', 'Art. 1'). Use to ground summaries, minutes, e-mails or derived instruments in the actual text. Mirrors the same visibility authority as the platform's governance reader. Content is for informational and drafting-assistance purposes only and does NOT constitute legal advice; documents in 'under_review' status are subject to change.", {
+  mcp.registerTool("get_governance_document_body", { description: "Read the full normative body (clauses) of a governance document — the current published version — as sanitized HTML AND server-rendered Markdown, plus section_anchors for clause citation (e.g. 'Cláusula 12', 'Art. 1'). Use to ground summaries, minutes, e-mails or derived instruments in the actual text. Mirrors the same visibility authority as the platform's governance reader. Content is for informational and drafting-assistance purposes only and does NOT constitute legal advice; documents in 'under_review' status are subject to change.", inputSchema: z.object({
     document_id: z.string().describe("UUID of the governance_documents row")
-  }, async (params: { document_id: string }) => {
+  }) }, async (params: { document_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_governance_document_body", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7044,13 +7044,13 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // propose_new_version — create a new draft version of a governance document
-  mcp.tool("propose_new_version", "Create a new DRAFT version of a governance document. version_number auto-incremented. Requires manage_member authority. Returns version_id + version_number + version_label. Does NOT start approval chain — use lock_document_version after content is final.", {
+  mcp.registerTool("propose_new_version", { description: "Create a new DRAFT version of a governance document. version_number auto-incremented. Requires manage_member authority. Returns version_id + version_number + version_label. Does NOT start approval chain — use lock_document_version after content is final.", inputSchema: z.object({
     document_id: z.string().describe("UUID of governance_documents row"),
     content_html: z.string().describe("Full version content in HTML (required, non-empty)"),
     content_markdown: z.string().optional().describe("Optional Markdown source"),
     version_label: z.string().optional().describe("Optional label (e.g., 'v2.2'). Default: auto-generated 'Rascunho vN'"),
     notes: z.string().optional().describe("Optional change notes / rationale for this version")
-  }, async (params: { document_id: string; content_html: string; content_markdown?: string; version_label?: string; notes?: string }) => {
+  }) }, async (params: { document_id: string; content_html: string; content_markdown?: string; version_label?: string; notes?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "propose_new_version", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7070,13 +7070,13 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // edit_document_version_draft — update content of an unlocked draft
-  mcp.tool("edit_document_version_draft", "Update content of an EXISTING unlocked draft version. Fails if version is locked (immutability). Preserves version_number; optionally updates label/markdown/notes. Requires manage_member authority.", {
+  mcp.registerTool("edit_document_version_draft", { description: "Update content of an EXISTING unlocked draft version. Fails if version is locked (immutability). Preserves version_number; optionally updates label/markdown/notes. Requires manage_member authority.", inputSchema: z.object({
     version_id: z.string().describe("UUID of document_versions row to update"),
     content_html: z.string().describe("Updated HTML content (required, non-empty)"),
     content_markdown: z.string().optional().describe("Optional updated Markdown source"),
     version_label: z.string().optional().describe("Optional new label"),
     notes: z.string().optional().describe("Optional change notes")
-  }, async (params: { version_id: string; content_html: string; content_markdown?: string; version_label?: string; notes?: string }) => {
+  }) }, async (params: { version_id: string; content_html: string; content_markdown?: string; version_label?: string; notes?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "edit_document_version_draft", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7098,7 +7098,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // lock_document_version — freeze a draft + open approval chain
-  mcp.tool("lock_document_version", "LOCK a draft version (becomes immutable) + open an approval_chain with the provided gates. Sets governance_documents.current_version_id. Fails if version is already locked or if a chain exists. Enqueues gate notifications. Requires manage_member authority. #571 Camada 5: optionally classify the version as 'material' or 'editorial' (change_class) — Material change drives re-acceptance (Termo 15.4.4); change_class is frozen once locked.", {
+  mcp.registerTool("lock_document_version", { description: "LOCK a draft version (becomes immutable) + open an approval_chain with the provided gates. Sets governance_documents.current_version_id. Fails if version is already locked or if a chain exists. Enqueues gate notifications. Requires manage_member authority. #571 Camada 5: optionally classify the version as 'material' or 'editorial' (change_class) — Material change drives re-acceptance (Termo 15.4.4); change_class is frozen once locked.", inputSchema: z.object({
     version_id: z.string().describe("UUID of document_versions row to lock"),
     gates: z.array(z.object({
       kind: z.string().describe("gate kind: curator | leader_awareness | submitter_acceptance | chapter_witness | president_go | president_others | cert_director_go | member_ratification | external_signer"),
@@ -7106,7 +7106,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
       threshold: z.union([z.string(), z.number()]).describe("'all' or integer N (minimum signatures required)")
     })).describe("Ordered gate sequence for this approval chain"),
     change_class: z.enum(["editorial", "material"]).optional().describe("#571 Camada 5: Material vs Editorial classification (Política 12.2 5-prong). Resolved at lock and frozen thereafter. Omit to leave unclassified (treated as non-material downstream).")
-  }, async (params: { version_id: string; gates: Array<{ kind: string; order: number; threshold: string | number }>; change_class?: "editorial" | "material" }) => {
+  }) }, async (params: { version_id: string; gates: Array<{ kind: string; order: number; threshold: string | number }>; change_class?: "editorial" | "material" }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "lock_document_version", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7124,11 +7124,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // recirculate_governance_doc — workflow: lock pending draft + supersede current chain + email curators (#122)
-  mcp.tool("recirculate_governance_doc", "Re-circulação de documento governance pós-redraft (Material change). Locks pending draft, supersedes current approval_chain, creates new chain with same gates, and emails recipients via parametrized template. Use dry_run=true para preview (default). Default recipients = all members eligible to sign first gate (curators for most docs); pass recipient_emails para override explicito. Requires manage_member authority. Sediment p88 ADR-0068 Round 5 (#122).", {
+  mcp.registerTool("recirculate_governance_doc", { description: "Re-circulação de documento governance pós-redraft (Material change). Locks pending draft, supersedes current approval_chain, creates new chain with same gates, and emails recipients via parametrized template. Use dry_run=true para preview (default). Default recipients = all members eligible to sign first gate (curators for most docs); pass recipient_emails para override explicito. Requires manage_member authority. Sediment p88 ADR-0068 Round 5 (#122).", inputSchema: z.object({
     chain_id: z.string().describe("UUID of current approval_chain to supersede (status must be review or active)"),
     dry_run: z.boolean().optional().describe("Preview without execution. Default: true"),
     recipient_emails: z.array(z.string()).optional().describe("Explicit recipient email list. If null/omitted, auto-computed from members eligible to sign first gate")
-  }, async (params: { chain_id: string; dry_run?: boolean; recipient_emails?: string[] }) => {
+  }) }, async (params: { chain_id: string; dry_run?: boolean; recipient_emails?: string[] }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "recirculate_governance_doc", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7145,9 +7145,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // delete_document_version_draft — remove an unlocked draft (emits audit log)
-  mcp.tool("delete_document_version_draft", "DELETE an unlocked draft version permanently. Fails if the version is locked (locked versions are immutable). Records the deletion in admin_audit_log. Requires manage_member authority.", {
+  mcp.registerTool("delete_document_version_draft", { description: "DELETE an unlocked draft version permanently. Fails if the version is locked (locked versions are immutable). Records the deletion in admin_audit_log. Requires manage_member authority.", inputSchema: z.object({
     version_id: z.string().describe("UUID of document_versions row to delete")
-  }, async (params: { version_id: string }) => {
+  }) }, async (params: { version_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "delete_document_version_draft", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7160,11 +7160,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // get_governance_change_log — unified compliance timeline
-  mcp.tool("get_governance_change_log", "Unified chronological feed across 6 governance sources (change_requests, document_versions, approval_chains, approval_signoffs, pii_access_log, admin_audit_log). Privileged callers (view_pii) see all events; non-privileged see only their own actor/target scope. Use for LGPD Art. 37 audit and compliance reviews. Set include_payload=false for lightweight timeline (saves ~60% bandwidth).", {
+  mcp.registerTool("get_governance_change_log", { description: "Unified chronological feed across 6 governance sources (change_requests, document_versions, approval_chains, approval_signoffs, pii_access_log, admin_audit_log). Privileged callers (view_pii) see all events; non-privileged see only their own actor/target scope. Use for LGPD Art. 37 audit and compliance reviews. Set include_payload=false for lightweight timeline (saves ~60% bandwidth).", inputSchema: z.object({
     since: z.string().optional().describe("ISO-8601 timestamp cutoff. Default: 90 days ago"),
     limit: z.number().optional().describe("Max rows. Default 200, cap 1000"),
     include_payload: z.boolean().optional().describe("Include per-event payload jsonb (changes/metadata/etc). Default true. Set false for lightweight timeline (skeleton only).")
-  }, async (params: { since?: string; limit?: number; include_payload?: boolean }) => {
+  }) }, async (params: { since?: string; limit?: number; include_payload?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_governance_change_log", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7179,12 +7179,12 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // link_partner_to_card — UPSERT link between partner_entity and board_item
-  mcp.tool("link_partner_to_card", "Link a partner entity to a board card (UPSERT — updates link_role+notes if link already exists). link_role must be one of: general | pipeline | deliverable | follow_up | contract | onboarding. Requires manage_partner authority.", {
+  mcp.registerTool("link_partner_to_card", { description: "Link a partner entity to a board card (UPSERT — updates link_role+notes if link already exists). link_role must be one of: general | pipeline | deliverable | follow_up | contract | onboarding. Requires manage_partner authority.", inputSchema: z.object({
     partner_entity_id: z.string().describe("UUID of partner_entities row"),
     board_item_id: z.string().describe("UUID of board_items row"),
     link_role: z.string().optional().describe("general | pipeline | deliverable | follow_up | contract | onboarding. Default 'general'"),
     notes: z.string().optional().describe("Optional link context/notes")
-  }, async (params: { partner_entity_id: string; board_item_id: string; link_role?: string; notes?: string }) => {
+  }) }, async (params: { partner_entity_id: string; board_item_id: string; link_role?: string; notes?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "link_partner_to_card", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7202,10 +7202,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // unlink_partner_from_card — remove link
-  mcp.tool("unlink_partner_from_card", "Remove a partner↔card link. Idempotent (returns success=false if no row matched). Requires manage_partner authority.", {
+  mcp.registerTool("unlink_partner_from_card", { description: "Remove a partner↔card link. Idempotent (returns success=false if no row matched). Requires manage_partner authority.", inputSchema: z.object({
     partner_entity_id: z.string().describe("UUID of partner_entities row"),
     board_item_id: z.string().describe("UUID of board_items row")
-  }, async (params: { partner_entity_id: string; board_item_id: string }) => {
+  }) }, async (params: { partner_entity_id: string; board_item_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "unlink_partner_from_card", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7221,9 +7221,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // list_partner_cards — board cards linked to a partner
-  mcp.tool("list_partner_cards", "List all board cards linked to a partner entity. Returns link_role, board_item (title, status, due_date, assignee_name), board_name, partner_name, linked_by_name. Use to answer 'which cards is PMI-CE driving?' or 'what's the backlog for Partner X?'.", {
+  mcp.registerTool("list_partner_cards", { description: "List all board cards linked to a partner entity. Returns link_role, board_item (title, status, due_date, assignee_name), board_name, partner_name, linked_by_name. Use to answer 'which cards is PMI-CE driving?' or 'what's the backlog for Partner X?'.", inputSchema: z.object({
     partner_entity_id: z.string().describe("UUID of partner_entities row")
-  }, async (params: { partner_entity_id: string }) => {
+  }) }, async (params: { partner_entity_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_partner_cards", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7235,9 +7235,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // list_card_partners — inverse: partners linked to a card
-  mcp.tool("list_card_partners", "Inverse of list_partner_cards. Returns all partners linked to a given board card — useful for opening a card and understanding which partners are stakeholders. Returns link_role, partner_name, chapter, entity_type, status, contact_name, linked_by_name.", {
+  mcp.registerTool("list_card_partners", { description: "Inverse of list_partner_cards. Returns all partners linked to a given board card — useful for opening a card and understanding which partners are stakeholders. Returns link_role, partner_name, chapter, entity_type, status, contact_name, linked_by_name.", inputSchema: z.object({
     board_item_id: z.string().describe("UUID of board_items row")
-  }, async (params: { board_item_id: string }) => {
+  }) }, async (params: { board_item_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_card_partners", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7249,12 +7249,12 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // search_partner_cards — cross-partner admin view with filters
-  mcp.tool("search_partner_cards", "Cross-partner search of partner↔card links with optional filters. Use for queries like 'all deliverable cards across partners' or 'contract cards for PMI-CE chapter'. Returns full join: partner + card + board + assignee + linker.", {
+  mcp.registerTool("search_partner_cards", { description: "Cross-partner search of partner↔card links with optional filters. Use for queries like 'all deliverable cards across partners' or 'contract cards for PMI-CE chapter'. Returns full join: partner + card + board + assignee + linker.", inputSchema: z.object({
     link_role: z.string().optional().describe("Filter by link_role: general | pipeline | deliverable | follow_up | contract | onboarding"),
     card_status: z.string().optional().describe("Filter by board_item status"),
     chapter: z.string().optional().describe("Filter by partner.chapter (e.g., 'PMI-CE')"),
     limit: z.number().optional().describe("Max rows. Default 100, cap 500")
-  }, async (params: { link_role?: string; card_status?: string; chapter?: string; limit?: number }) => {
+  }) }, async (params: { link_role?: string; card_status?: string; chapter?: string; limit?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "search_partner_cards", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7270,11 +7270,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // ─── p95 #128 (Frente 1 portfolio MCP wrappers — 4 tools) ──────────────────────────────
-  mcp.tool("get_portfolio_items", "List portfolio items (board_items where is_portfolio_item=true). Optional filters by tribe_id, status, cycle_code. Returns id, title, status, baseline_date, forecast_date, due_date, portfolio_kpi_refs, cycle_code. Gated by view_internal_analytics OR view_chapter_dashboards. Use for executive portfolio overview.", {
+  mcp.registerTool("get_portfolio_items", { description: "List portfolio items (board_items where is_portfolio_item=true). Optional filters by tribe_id, status, cycle_code. Returns id, title, status, baseline_date, forecast_date, due_date, portfolio_kpi_refs, cycle_code. Gated by view_internal_analytics OR view_chapter_dashboards. Use for executive portfolio overview.", inputSchema: z.object({
     tribe_id: z.number().optional().describe("Filter by tribe (legacy_tribe_id integer)"),
     status: z.string().optional().describe("Filter by board_item status"),
     cycle_code: z.string().optional().describe("Filter by project_board cycle_code")
-  }, async (params: { tribe_id?: number; status?: string; cycle_code?: string }) => {
+  }) }, async (params: { tribe_id?: number; status?: string; cycle_code?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_portfolio_items", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7288,7 +7288,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  mcp.tool("get_portfolio_timeline", "Timeline view of portfolio items by month. Returns aggregated counts (planned/in_progress/done) grouped by due_date month. Used for executive trend analysis. Gated by internal RPC auth.", {}, async () => {
+  mcp.registerTool("get_portfolio_timeline", { description: "Timeline view of portfolio items by month. Returns aggregated counts (planned/in_progress/done) grouped by due_date month. Used for executive trend analysis. Gated by internal RPC auth.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_portfolio_timeline", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7298,9 +7298,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  mcp.tool("get_portfolio_planned_vs_actual", "Compare baseline_date vs actual completion date for portfolio items in a cycle. Returns variance metrics (early/on_time/late). Used for delivery quality analysis.", {
+  mcp.registerTool("get_portfolio_planned_vs_actual", { description: "Compare baseline_date vs actual completion date for portfolio items in a cycle. Returns variance metrics (early/on_time/late). Used for delivery quality analysis.", inputSchema: z.object({
     cycle: z.number().optional().describe("Cycle number. Default: the current cycle.")
-  }, async (params: { cycle?: number }) => {
+  }) }, async (params: { cycle?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_portfolio_planned_vs_actual", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7310,9 +7310,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  mcp.tool("exec_portfolio_board_summary", "Executive summary by project_board: counts by status, portfolio item ratio, recent activity. Used for cross-board executive view (GP/sponsor read).", {
+  mcp.registerTool("exec_portfolio_board_summary", { description: "Executive summary by project_board: counts by status, portfolio item ratio, recent activity. Used for cross-board executive view (GP/sponsor read).", inputSchema: z.object({
     include_inactive: z.boolean().optional().describe("Include archived/inactive boards. Default false.")
-  }, async (params: { include_inactive?: boolean }) => {
+  }) }, async (params: { include_inactive?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "exec_portfolio_board_summary", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7323,7 +7323,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // ─── p95 #104 — Event attendance health monitor (Pattern 43) ─────────────────────
-  mcp.tool("get_event_attendance_health", "Health monitor for stale events with zero attendance marked. Returns count + sample of events past 24h-14d that have NO attendance row. Used by GP/deputy to spot meetings that didn't happen (líder forgot to cancel) OR meetings where attendance forgot. Pattern 43 reuse.", {}, async () => {
+  mcp.registerTool("get_event_attendance_health", { description: "Health monitor for stale events with zero attendance marked. Returns count + sample of events past 24h-14d that have NO attendance row. Used by GP/deputy to spot meetings that didn't happen (líder forgot to cancel) OR meetings where attendance forgot. Pattern 43 reuse.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_event_attendance_health", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7334,7 +7334,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // ─── p95 #90 — Integração Nacional dashboard ────────────────────────────────────
-  mcp.tool("get_in_dashboard", "Integração Nacional consolidated view. Returns chapter count grouped by mou_stage (prospecting/agreed/mou_drafted/mou_sent/mou_signed/active) + per-chapter detail (next_action, follow_up_date, last_interaction_at). Use to track 14+ PMI BR chapters MOU lifecycle. Gated by view_internal_analytics OR manage_partner.", {}, async () => {
+  mcp.registerTool("get_in_dashboard", { description: "Integração Nacional consolidated view. Returns chapter count grouped by mou_stage (prospecting/agreed/mou_drafted/mou_sent/mou_signed/active) + per-chapter detail (next_action, follow_up_date, last_interaction_at). Use to track 14+ PMI BR chapters MOU lifecycle. Gated by view_internal_analytics OR manage_partner.", inputSchema: z.object({}) }, async () => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_in_dashboard", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7345,9 +7345,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // ─── p95 #106 — Chapter-facing dashboard for Diretores Voluntariado ────────────
-  mcp.tool("get_chapter_dashboard", "Chapter-facing dashboard returning 8 blocks: people (by_role/by_status) + output (cards completed + publications) + attendance (rate + hub participation) + hours (PDU equivalent) + certifications (PMP/CPMAI/total) + partnerships + gamification (top contributors) + members detailed list. Pass chapter_code (e.g., 'PMI-GO') OR omit to get caller's own chapter. Gated: chapter_board sees own chapter; manage_member sees any.", {
+  mcp.registerTool("get_chapter_dashboard", { description: "Chapter-facing dashboard returning 8 blocks: people (by_role/by_status) + output (cards completed + publications) + attendance (rate + hub participation) + hours (PDU equivalent) + certifications (PMP/CPMAI/total) + partnerships + gamification (top contributors) + members detailed list. Pass chapter_code (e.g., 'PMI-GO') OR omit to get caller's own chapter. Gated: chapter_board sees own chapter; manage_member sees any.", inputSchema: z.object({
     chapter: z.string().optional().describe("Chapter code (e.g., 'PMI-GO'). Omit for caller's own chapter.")
-  }, async (params: { chapter?: string }) => {
+  }) }, async (params: { chapter?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_chapter_dashboard", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7361,10 +7361,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // p108 ARM-9 Features (6 tools): re-engagement pipeline + inactivity detection
   // ═════════════════════════════════════════════════════════════════
 
-  mcp.tool("stage_alumni_for_re_engagement", "Stage an alumni member into the re-engagement pipeline for a specific cycle. Admin manual curation step (cron auto-stages on cycle open). Returns existing pipeline_id if already staged (idempotent).", {
+  mcp.registerTool("stage_alumni_for_re_engagement", { description: "Stage an alumni member into the re-engagement pipeline for a specific cycle. Admin manual curation step (cron auto-stages on cycle open). Returns existing pipeline_id if already staged (idempotent).", inputSchema: z.object({
     member_id: z.string().describe("UUID of the alumni member"),
     cycle_code: z.string().describe("Target cycle code (e.g., 'cycle_3')")
-  }, async (params: { member_id: string; cycle_code: string }) => {
+  }) }, async (params: { member_id: string; cycle_code: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "stage_alumni_for_re_engagement", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7376,10 +7376,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  mcp.tool("list_re_engagement_pipeline", "List re-engagement pipeline entries with member info, staged/invited/responded/cancelled metadata. Filter by state and/or cycle_code. Admin only (manage_member).", {
+  mcp.registerTool("list_re_engagement_pipeline", { description: "List re-engagement pipeline entries with member info, staged/invited/responded/cancelled metadata. Filter by state and/or cycle_code. Admin only (manage_member).", inputSchema: z.object({
     state: z.string().optional().describe("Filter: staged/invited/declined/accepted/cancelled"),
     cycle_code: z.string().optional().describe("Filter by cycle code")
-  }, async (params: { state?: string; cycle_code?: string }) => {
+  }) }, async (params: { state?: string; cycle_code?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_re_engagement_pipeline", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7391,10 +7391,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  mcp.tool("invite_alumni_to_re_engage", "Move pipeline entry from staged → invited. Sends notification to alumni with optional custom message. Admin only.", {
+  mcp.registerTool("invite_alumni_to_re_engage", { description: "Move pipeline entry from staged → invited. Sends notification to alumni with optional custom message. Admin only.", inputSchema: z.object({
     pipeline_id: z.string().describe("UUID of the re_engagement_pipeline entry"),
     message: z.string().optional().describe("Optional custom invitation message")
-  }, async (params: { pipeline_id: string; message?: string }) => {
+  }) }, async (params: { pipeline_id: string; message?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "invite_alumni_to_re_engage", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7406,11 +7406,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  mcp.tool("respond_re_engagement", "Alumni self-action: accept or decline a re-engagement invitation. Only the invited member can respond.", {
+  mcp.registerTool("respond_re_engagement", { description: "Alumni self-action: accept or decline a re-engagement invitation. Only the invited member can respond.", inputSchema: z.object({
     pipeline_id: z.string().describe("UUID of the re_engagement_pipeline entry"),
     response: z.enum(["accepted", "declined"]).describe("accepted or declined"),
     note: z.string().optional().describe("Optional response note")
-  }, async (params: { pipeline_id: string; response: "accepted" | "declined"; note?: string }) => {
+  }) }, async (params: { pipeline_id: string; response: "accepted" | "declined"; note?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "respond_re_engagement", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7422,10 +7422,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  mcp.tool("cancel_re_engagement", "Admin cancellation: void a pipeline entry pre-response. Cannot cancel from terminal states (accepted/declined/already-cancelled).", {
+  mcp.registerTool("cancel_re_engagement", { description: "Admin cancellation: void a pipeline entry pre-response. Cannot cancel from terminal states (accepted/declined/already-cancelled).", inputSchema: z.object({
     pipeline_id: z.string().describe("UUID of the re_engagement_pipeline entry"),
     reason: z.string().optional().describe("Optional cancellation reason")
-  }, async (params: { pipeline_id: string; reason?: string }) => {
+  }) }, async (params: { pipeline_id: string; reason?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "cancel_re_engagement", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7437,9 +7437,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  mcp.tool("detect_inactive_members", "Find active members with no attendance in inactivity_threshold_days (default 180, configurable via site_config). Returns candidates list. Set dry_run=false to notify managers proposing inactive transition. Admin only.", {
+  mcp.registerTool("detect_inactive_members", { description: "Find active members with no attendance in inactivity_threshold_days (default 180, configurable via site_config). Returns candidates list. Set dry_run=false to notify managers proposing inactive transition. Admin only.", inputSchema: z.object({
     dry_run: z.boolean().optional().describe("If true (default), returns candidates without notifying managers. If false, sends manager notifications.")
-  }, async (params: { dry_run?: boolean }) => {
+  }) }, async (params: { dry_run?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "detect_inactive_members", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7453,9 +7453,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // p108 ARM-1 Captação (5 tools): visitor_leads pipeline + funnel stats
   // ═════════════════════════════════════════════════════════════════
 
-  mcp.tool("capture_visitor_lead", "Capture a public visitor lead (name, email, optional phone/chapter/role/message). LGPD: lgpd_consent must be true. Idempotent on same email + status=new. Public anon-callable from external forms (CRM integrations, landing pages).", {
+  mcp.registerTool("capture_visitor_lead", { description: "Capture a public visitor lead (name, email, optional phone/chapter/role/message). LGPD: lgpd_consent must be true. Idempotent on same email + status=new. Public anon-callable from external forms (CRM integrations, landing pages).", inputSchema: z.object({
     payload: z.record(z.string(), z.unknown()).describe("Lead payload: { name (req), email (req), lgpd_consent (req=true), phone, chapter_interest, role_interest, message, source, utm_data, referrer_member_id }")
-  }, async (params: { payload: Record<string, unknown> }) => {
+  }) }, async (params: { payload: Record<string, unknown> }) => {
     const start = Date.now();
     const member = await getMember(sb);
     const { data, error } = await sb.rpc("capture_visitor_lead", { p_payload: params.payload });
@@ -7464,11 +7464,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  mcp.tool("list_visitor_leads", "List visitor leads with referrer/promoted/dismissed metadata. Filter by status (new/contacted/promoted/dismissed) and/or chapter_interest. Admin only (manage_member).", {
+  mcp.registerTool("list_visitor_leads", { description: "List visitor leads with referrer/promoted/dismissed metadata. Filter by status (new/contacted/promoted/dismissed) and/or chapter_interest. Admin only (manage_member).", inputSchema: z.object({
     status: z.string().optional().describe("Filter status"),
     chapter: z.string().optional().describe("Filter by chapter_interest"),
     limit: z.number().optional().describe("Max rows (default 200)")
-  }, async (params: { status?: string; chapter?: string; limit?: number }) => {
+  }) }, async (params: { status?: string; chapter?: string; limit?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_visitor_leads", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7480,11 +7480,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  mcp.tool("promote_lead_to_application", "Promote a visitor_lead into a selection_application for a specific cycle. Cycle must be 'open'. Lead must not already be promoted/dismissed. Admin only.", {
+  mcp.registerTool("promote_lead_to_application", { description: "Promote a visitor_lead into a selection_application for a specific cycle. Cycle must be 'open'. Lead must not already be promoted/dismissed. Admin only.", inputSchema: z.object({
     lead_id: z.string().describe("UUID of the visitor_lead"),
     cycle_id: z.string().describe("UUID of the target selection_cycle (status must be 'open')"),
     pmi_id: z.string().optional().describe("Optional PMI member ID to link to selection_application")
-  }, async (params: { lead_id: string; cycle_id: string; pmi_id?: string }) => {
+  }) }, async (params: { lead_id: string; cycle_id: string; pmi_id?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "promote_lead_to_application", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7496,10 +7496,10 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  mcp.tool("dismiss_visitor_lead", "Mark a visitor_lead as dismissed (admin discard). Cannot dismiss from terminal states (already promoted/dismissed). Admin only.", {
+  mcp.registerTool("dismiss_visitor_lead", { description: "Mark a visitor_lead as dismissed (admin discard). Cannot dismiss from terminal states (already promoted/dismissed). Admin only.", inputSchema: z.object({
     lead_id: z.string().describe("UUID of the visitor_lead"),
     reason: z.string().optional().describe("Optional dismissal reason")
-  }, async (params: { lead_id: string; reason?: string }) => {
+  }) }, async (params: { lead_id: string; reason?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "dismiss_visitor_lead", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7511,9 +7511,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  mcp.tool("get_volunteer_funnel_stats", "ARM-1 funnel breakdown: lead status counts + selection_application status counts (for cycle) + lead by_source (UTM-aware) + by_chapter. Pass cycle_id OR omit to use current open cycle. Admin only.", {
+  mcp.registerTool("get_volunteer_funnel_stats", { description: "ARM-1 funnel breakdown: lead status counts + selection_application status counts (for cycle) + lead by_source (UTM-aware) + by_chapter. Pass cycle_id OR omit to use current open cycle. Admin only.", inputSchema: z.object({
     cycle_id: z.string().optional().describe("UUID of selection_cycle. Omit for current open cycle.")
-  }, async (params: { cycle_id?: string }) => {
+  }) }, async (params: { cycle_id?: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "get_volunteer_funnel_stats", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7526,9 +7526,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // ===== ARM Onda 3 AI Build (ADR-0074) — analyze_application + generate_interview_briefing + list_ai_processing_log =====
 
   // TOOL: analyze_application — invoke pmi-ai-triage EF (Sonnet 4.6 + cached rubric)
-  mcp.tool("analyze_application", "ARM-3 Onda 3 (ADR-0074): triggers AI triage scoring (Claude Sonnet 4.6 + cached rubric) for a selection_application. Updates ai_triage_score (0-10) + ai_triage_reasoning + ai_triage_confidence. NON-BINDING per LGPD Art. 20 §1 — decisão humana é autoritária. Requires consent_ai_analysis_at NOT NULL on the application. Admin only (manage_member). Logs to ai_processing_log.", {
+  mcp.registerTool("analyze_application", { description: "ARM-3 Onda 3 (ADR-0074): triggers AI triage scoring (Claude Sonnet 4.6 + cached rubric) for a selection_application. Updates ai_triage_score (0-10) + ai_triage_reasoning + ai_triage_confidence. NON-BINDING per LGPD Art. 20 §1 — decisão humana é autoritária. Requires consent_ai_analysis_at NOT NULL on the application. Admin only (manage_member). Logs to ai_processing_log.", inputSchema: z.object({
     application_id: z.string().describe("Selection application UUID")
-  }, async (params: { application_id: string }) => {
+  }) }, async (params: { application_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "analyze_application", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7554,11 +7554,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: analyze_application_video — Phase 4 D1 (p197d, ADR-0086 successor for video pillar)
-  mcp.tool("analyze_application_video", "Triggers transcription of the uploaded videos of an application (OpenAI Whisper); the text is stored on pmi_video_screenings. Transcription only: no score, no suggestion and no image analysis is produced. Videos that already have a transcription are not reprocessed. Auth: committee membership of cycle OR manage_member (gated at JS via view_pii + at RPC via cycle-scoped committee check). Returns dispatch envelope {dispatched, application_id, pillar, force, dispatch_id}; the work runs async.", {
+  mcp.registerTool("analyze_application_video", { description: "Triggers transcription of the uploaded videos of an application (OpenAI Whisper); the text is stored on pmi_video_screenings. Transcription only: no score, no suggestion and no image analysis is produced. Videos that already have a transcription are not reprocessed. Auth: committee membership of cycle OR manage_member (gated at JS via view_pii + at RPC via cycle-scoped committee check). Returns dispatch envelope {dispatched, application_id, pillar, force, dispatch_id}; the work runs async.", inputSchema: z.object({
     application_id: z.string().describe("Application UUID"),
     pillar: z.enum(["background","communication","culture_alignment","proactivity","teamwork"]).optional().describe("Optional pillar filter — default: all 5 pillars"),
     force: z.boolean().optional().describe("Passed to the dispatch RPC. Default: false.")
-  }, async (params: { application_id: string; pillar?: string; force?: boolean }) => {
+  }) }, async (params: { application_id: string; pillar?: string; force?: boolean }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "analyze_application_video", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7576,9 +7576,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
   });
 
   // TOOL: generate_interview_briefing — Anthropic Haiku 4.5 inline
-  mcp.tool("generate_interview_briefing", "ARM-5 Onda 3 (ADR-0074): generates 3 personalized interview questions + áreas de atenção for a candidate via Claude Haiku 4.5. Uses application data + ai_analysis snapshot (Gemini qualitative) + ai_triage_* if present. Sync, latency ~1-3s. Auth: view_pii (committee + admin). Logs to ai_processing_log. NOT persisted — generated on-demand per click.", {
+  mcp.registerTool("generate_interview_briefing", { description: "ARM-5 Onda 3 (ADR-0074): generates 3 personalized interview questions + áreas de atenção for a candidate via Claude Haiku 4.5. Uses application data + ai_analysis snapshot (Gemini qualitative) + ai_triage_* if present. Sync, latency ~1-3s. Auth: view_pii (committee + admin). Logs to ai_processing_log. NOT persisted — generated on-demand per click.", inputSchema: z.object({
     application_id: z.string().describe("Selection application UUID")
-  }, async (params: { application_id: string }) => {
+  }) }, async (params: { application_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "generate_interview_briefing", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7753,12 +7753,12 @@ Retorne APENAS JSON válido conforme schema. Idioma: português brasileiro.`;
   });
 
   // TOOL: list_ai_processing_log — admin observability (LGPD Art. 37)
-  mcp.tool("list_ai_processing_log", "ARM Onda 3 (ADR-0074): admin observability over ai_processing_log (LGPD Art. 37 audit). Filter by application_id, purpose (triage|briefing|qualitative|enrichment|other), status (running|completed|failed), limit 1-200. Returns rows with hashes truncated (12 chars). Auth: view_internal_analytics.", {
+  mcp.registerTool("list_ai_processing_log", { description: "ARM Onda 3 (ADR-0074): admin observability over ai_processing_log (LGPD Art. 37 audit). Filter by application_id, purpose (triage|briefing|qualitative|enrichment|other), status (running|completed|failed), limit 1-200. Returns rows with hashes truncated (12 chars). Auth: view_internal_analytics.", inputSchema: z.object({
     application_id: z.string().optional().describe("Filter by application UUID"),
     purpose: z.string().optional().describe("Filter by purpose: triage|briefing|qualitative|enrichment|other"),
     status: z.string().optional().describe("Filter by status: running|completed|failed"),
     limit: z.number().optional().describe("Max rows (default 50, max 200)")
-  }, async (params: { application_id?: string; purpose?: string; status?: string; limit?: number }) => {
+  }) }, async (params: { application_id?: string; purpose?: string; status?: string; limit?: number }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "list_ai_processing_log", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -7779,9 +7779,9 @@ Retorne APENAS JSON válido conforme schema. Idioma: português brasileiro.`;
   });
 
   // TOOL: member_resolve_email
-  mcp.tool("member_resolve_email", "ADR-0095: Resolve a member ID by their email (primary or alternate). Auth: authenticated.", {
+  mcp.registerTool("member_resolve_email", { description: "ADR-0095: Resolve a member ID by their email (primary or alternate). Auth: authenticated.", inputSchema: z.object({
     email: z.string().describe("The email address to resolve")
-  }, async (params: { email: string }) => {
+  }) }, async (params: { email: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) {
@@ -7800,9 +7800,9 @@ Retorne APENAS JSON válido conforme schema. Idioma: português brasileiro.`;
   });
 
   // TOOL: member_list_emails
-  mcp.tool("member_list_emails", "ADR-0095: List all emails (primary and alternate) associated with a member. Auth: self, manage_member, or view_pii.", {
+  mcp.registerTool("member_list_emails", { description: "ADR-0095: List all emails (primary and alternate) associated with a member. Auth: self, manage_member, or view_pii.", inputSchema: z.object({
     member_id: z.string().describe("The member UUID")
-  }, async (params: { member_id: string }) => {
+  }) }, async (params: { member_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) {
@@ -7825,11 +7825,11 @@ Retorne APENAS JSON válido conforme schema. Idioma: português brasileiro.`;
   });
 
   // TOOL: member_add_alternate_email
-  mcp.tool("member_add_alternate_email", "ADR-0095: Add an alternate email address to a member. Auth: self or manage_member.", {
+  mcp.registerTool("member_add_alternate_email", { description: "ADR-0095: Add an alternate email address to a member. Auth: self or manage_member.", inputSchema: z.object({
     member_id: z.string().describe("The member UUID"),
     email: z.string().describe("The alternate email address to add"),
     kind: z.enum(["personal", "institutional", "chapter", "other"]).describe("The kind of alternate email")
-  }, async (params: { member_id: string; email: string; kind: "personal" | "institutional" | "chapter" | "other" }) => {
+  }) }, async (params: { member_id: string; email: string; kind: "personal" | "institutional" | "chapter" | "other" }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) {
@@ -7854,10 +7854,10 @@ Retorne APENAS JSON válido conforme schema. Idioma: português brasileiro.`;
   });
 
   // TOOL: member_remove_alternate_email (ADR-0095 GAP-205.D)
-  mcp.tool("member_remove_alternate_email", "ADR-0095 GAP-205.D: Remove an alternate email from a member. Rejects primary (use member_set_primary_email to promote a different alternate first). Returns true if removed, false if email not registered for member. Auth: self or manage_member.", {
+  mcp.registerTool("member_remove_alternate_email", { description: "ADR-0095 GAP-205.D: Remove an alternate email from a member. Rejects primary (use member_set_primary_email to promote a different alternate first). Returns true if removed, false if email not registered for member. Auth: self or manage_member.", inputSchema: z.object({
     member_id: z.string().describe("The member UUID"),
     email: z.string().describe("The alternate email address to remove")
-  }, async (params: { member_id: string; email: string }) => {
+  }) }, async (params: { member_id: string; email: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) {
@@ -7881,10 +7881,10 @@ Retorne APENAS JSON válido conforme schema. Idioma: português brasileiro.`;
   });
 
   // TOOL: member_set_primary_email (ADR-0095 GAP-205.D)
-  mcp.tool("member_set_primary_email", "ADR-0095 GAP-205.D: Promote a registered alternate to primary via UPDATE members.email (fires sync trigger; preserves alt kind). Idempotent on already-primary. Raises if email not registered for member. Auth: self or manage_member.", {
+  mcp.registerTool("member_set_primary_email", { description: "ADR-0095 GAP-205.D: Promote a registered alternate to primary via UPDATE members.email (fires sync trigger; preserves alt kind). Idempotent on already-primary. Raises if email not registered for member. Auth: self or manage_member.", inputSchema: z.object({
     member_id: z.string().describe("The member UUID"),
     email: z.string().describe("The email address to set as primary (must already be registered as primary or alternate for this member)")
-  }, async (params: { member_id: string; email: string }) => {
+  }) }, async (params: { member_id: string; email: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) {
@@ -7908,11 +7908,11 @@ Retorne APENAS JSON válido conforme schema. Idioma: português brasileiro.`;
   });
 
   // TOOL: member_update_alternate_email_kind (ADR-0095 GAP-205.D)
-  mcp.tool("member_update_alternate_email_kind", "ADR-0095 GAP-205.D: Change kind on an alternate email. Rejects primary (kind follows backfill convention). Returns true if updated, false if email not registered for member. Auth: self or manage_member.", {
+  mcp.registerTool("member_update_alternate_email_kind", { description: "ADR-0095 GAP-205.D: Change kind on an alternate email. Rejects primary (kind follows backfill convention). Returns true if updated, false if email not registered for member. Auth: self or manage_member.", inputSchema: z.object({
     member_id: z.string().describe("The member UUID"),
     email: z.string().describe("The alternate email address whose kind to change"),
     new_kind: z.enum(["personal", "institutional", "chapter", "other"]).describe("The new kind value")
-  }, async (params: { member_id: string; email: string; new_kind: "personal" | "institutional" | "chapter" | "other" }) => {
+  }) }, async (params: { member_id: string; email: string; new_kind: "personal" | "institutional" | "chapter" | "other" }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) {
@@ -8205,16 +8205,16 @@ const SEMANTIC_TOOL_ANNOTATIONS: Record<string, SemanticAnnotation> = {
   attendance_seal: SEM_DESTRUCTIVE,
 };
 
-// Wrap mcp.tool so every /semantic registration attaches its MCP annotation hints via
+// Wrap mcp.registerTool so every /semantic registration attaches its MCP annotation hints via
 // RegisteredTool.update({annotations}) — a merge-only update (leaves inputSchema/handler/description
-// intact, SDK mcp.js#640) applied right after the normal registration. Mirrors filterToAllowlist's
+// intact; SDK v2 McpServer._createRegisteredTool → update) applied right after the normal registration. Mirrors filterToAllowlist's
 // in-place mutation of the sole McpServer method registerSemanticTools uses. Safe under the
-// countRegisteredTools() shim (its .tool() returns undefined → the `typeof reg.update` guard no-ops,
+// countRegisteredTools() shim (its .registerTool() returns undefined → the `typeof reg.update` guard no-ops,
 // so the count is unaffected) and composes with any other tool wrapper. A registered tool with no
 // map entry warns loudly and the parity guard fails CI.
 function applySemanticAnnotations(mcp: McpServer): void {
-  const orig = mcp.tool.bind(mcp) as (...args: unknown[]) => { update?: (u: { annotations: SemanticAnnotation }) => void } | undefined;
-  (mcp as unknown as { tool: (...a: unknown[]) => unknown }).tool = (...args: unknown[]) => {
+  const orig = mcp.registerTool.bind(mcp) as (...args: unknown[]) => { update?: (u: { annotations: SemanticAnnotation }) => void } | undefined;
+  (mcp as unknown as { registerTool: (...a: unknown[]) => unknown }).registerTool = (...args: unknown[]) => {
     const name = args[0] as string;
     const reg = orig(...args);
     const ann = SEMANTIC_TOOL_ANNOTATIONS[name];
@@ -8264,14 +8264,15 @@ function classifyRawTool(name: string): SemanticAnnotation {
   return SEM_WRITE;
 }
 
-// Wrap mcp.tool so every registerTools registration attaches its classified annotation via
+// Wrap mcp.registerTool so every registerTools registration attaches its classified annotation via
 // RegisteredTool.update({annotations}) (merge-only — leaves inputSchema/handler/description intact,
-// SDK mcp.js#640). Composes with filterToAllowlist (/actions wraps first → this wraps its FILTERED
-// tool; a filtered-out name returns undefined so the `typeof reg.update` guard no-ops) and with the
-// countRegisteredTools() shim (its .tool() returns undefined → same guard no-ops → count unaffected).
+// SDK v2 McpServer._createRegisteredTool → update). Composes with filterToAllowlist (/actions wraps
+// first → this wraps its FILTERED registerTool; a filtered-out name returns undefined so the
+// `typeof reg.update` guard no-ops) and with the countRegisteredTools() shim (its .registerTool()
+// returns undefined → same guard no-ops → count unaffected).
 function applyRawAnnotations(mcp: McpServer): void {
-  const orig = mcp.tool.bind(mcp) as (...args: unknown[]) => { update?: (u: { annotations: SemanticAnnotation }) => void } | undefined;
-  (mcp as unknown as { tool: (...a: unknown[]) => unknown }).tool = (...args: unknown[]) => {
+  const orig = mcp.registerTool.bind(mcp) as (...args: unknown[]) => { update?: (u: { annotations: SemanticAnnotation }) => void } | undefined;
+  (mcp as unknown as { registerTool: (...a: unknown[]) => unknown }).registerTool = (...args: unknown[]) => {
     const name = args[0] as string;
     const reg = orig(...args);
     if (reg && typeof reg.update === "function") reg.update({ annotations: classifyRawTool(name) });
@@ -8283,13 +8284,13 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   applySemanticAnnotations(mcp); // #1402 — attach MCP annotation hints to every tool below
 
   // ── SEMANTIC TOOL 1/3: get_my_context ──────────────────────────────────────
-  mcp.tool(
+  mcp.registerTool(
     "get_my_context",
-    "Returns a compact personal operating context for the authenticated user (profile, current cycle, gamification streak + cycle points, next-7-day events, recent certificates, and unread notification count). Self-scope only. Read-only. LGPD-clean — omits raw PII (email/phone/address) by default. Stable envelope {ok,data,summary,warnings,next_actions,audit}.",
-    {
+    { description: "Returns a compact personal operating context for the authenticated user (profile, current cycle, gamification streak + cycle points, next-7-day events, recent certificates, and unread notification count). Self-scope only. Read-only. LGPD-clean — omits raw PII (email/phone/address) by default. Stable envelope {ok,data,summary,warnings,next_actions,audit}.",
+    inputSchema: z.object({
       detail_level: z.enum(["summary", "standard"]).optional().describe("'summary' = profile + cycle + unread count. 'standard' = adds gamification + ranking + 3 upcoming events + 5 recent certs. Default: 'standard'."),
       include_notifications: z.boolean().optional().describe("Include up to 5 unread notifications (LGPD: kept off by default to minimize PII surface). Default: false."),
-    },
+    }) },
     async (params: { detail_level?: "summary" | "standard"; include_notifications?: boolean }) => {
       const start = Date.now();
       const member = await getMember(sb);
@@ -8400,17 +8401,17 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── SEMANTIC TOOL 2/3: search_nucleo_knowledge ─────────────────────────────
-  mcp.tool(
+  mcp.registerTool(
     "search_nucleo_knowledge",
-    "The unified knowledge_search intent (W6b): search + page fetch + latest assets across Núcleo knowledge. `mode`='search' (default) does bounded multi-source full-text search over hub resources (247+ items), wiki pages (governance/ADRs/research/narrative), and knowledge_assets (synced wiki + external research), returning ranked snippets with citations. `mode`='page' fetches one wiki page in full by `path` (get_wiki_page). `mode`='latest' lists the most recent knowledge_assets (optional `asset_source` filter). Wiki content is narrative only (ADR-0010). Read-only, PII-clean (knowledge content is non-personal). Stable envelope.",
-    {
+    { description: "The unified knowledge_search intent (W6b): search + page fetch + latest assets across Núcleo knowledge. `mode`='search' (default) does bounded multi-source full-text search over hub resources (247+ items), wiki pages (governance/ADRs/research/narrative), and knowledge_assets (synced wiki + external research), returning ranked snippets with citations. `mode`='page' fetches one wiki page in full by `path` (get_wiki_page). `mode`='latest' lists the most recent knowledge_assets (optional `asset_source` filter). Wiki content is narrative only (ADR-0010). Read-only, PII-clean (knowledge content is non-personal). Stable envelope.",
+    inputSchema: z.object({
       mode: z.enum(["search", "page", "latest"]).optional().describe("'search' (default) full-text search; 'page' fetch a wiki page by path; 'latest' most-recent knowledge_assets."),
       query: z.string().max(200).optional().describe("mode='search' — query, Portuguese or English (2-200 chars). Required for search."),
       sources: z.array(z.enum(["hub", "wiki", "knowledge_assets"])).optional().describe("mode='search' — which sources. Default: all 3."),
       limit_per_source: z.number().int().min(1).max(50).optional().describe("mode='search'/'latest' — max results (search: default 5, cap 10; latest: default 25, cap 50)."),
       path: z.string().optional().describe("mode='page' — full wiki page path (e.g. 'governance/ADR-0010')."),
       asset_source: z.string().optional().describe("mode='latest' — optional source filter for knowledge_assets."),
-    },
+    }) },
     async (params: { mode?: "search" | "page" | "latest"; query?: string; sources?: ("hub" | "wiki" | "knowledge_assets")[]; limit_per_source?: number; path?: string; asset_source?: string }) => {
       const start = Date.now();
       const member = await getMember(sb);
@@ -8530,14 +8531,14 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── SEMANTIC TOOL 3/3: get_board_or_initiative_context ─────────────────────
-  mcp.tool(
+  mcp.registerTool(
     "get_board_or_initiative_context",
-    "Summarize an initiative/tribe/board in one call: initiative metadata, primary board (sample of 5 recent cards + status breakdown), next 3 upcoming events, last 2 meeting notes (300-char preview), and active engagement count. Pass exactly one of initiative_id (UUID) or tribe_id (1-8). Stable envelope. Read-only.",
-    {
+    { description: "Summarize an initiative/tribe/board in one call: initiative metadata, primary board (sample of 5 recent cards + status breakdown), next 3 upcoming events, last 2 meeting notes (300-char preview), and active engagement count. Pass exactly one of initiative_id (UUID) or tribe_id (1-8). Stable envelope. Read-only.",
+    inputSchema: z.object({
       initiative_id: z.string().optional().describe("Initiative UUID. Pass exactly one of initiative_id or tribe_id."),
       tribe_id: z.number().int().min(1).max(8).optional().describe("Legacy tribe ID 1-8. Pass exactly one of initiative_id or tribe_id."),
       detail_level: z.enum(["summary", "standard"]).optional().describe("'summary' = title+kind only. 'standard' = adds cards/events/notes/count. Default: 'standard'."),
-    },
+    }) },
     async (params: { initiative_id?: string; tribe_id?: number; detail_level?: "summary" | "standard" }) => {
       const start = Date.now();
       const member = await getMember(sb);
@@ -8691,13 +8692,13 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── SEMANTIC TOOL 4/4 (SPEC-280.C, wave-2): get_operational_status ─────────
-  mcp.tool(
+  mcp.registerTool(
     "get_operational_status",
-    "Returns a compact operational-health summary for the chapter (admin): active alerts by severity (incl. recurrence stockout from #415), the recurring-series resupply list, event-attendance health, and cron/sync health signals. Summary-first, read-only. PII-clean — aggregate counts + short messages only; member-specific alert details are redacted. Requires manage_platform; the stockout list and attendance health additionally need manage_event / analytics permissions and are omitted (with a warning) if the caller lacks them. Stable envelope {ok,data,summary,warnings,next_actions,audit}.",
-    {
+    { description: "Returns a compact operational-health summary for the chapter (admin): active alerts by severity (incl. recurrence stockout from #415), the recurring-series resupply list, event-attendance health, and cron/sync health signals. Summary-first, read-only. PII-clean — aggregate counts + short messages only; member-specific alert details are redacted. Requires manage_platform; the stockout list and attendance health additionally need manage_event / analytics permissions and are omitted (with a warning) if the caller lacks them. Stable envelope {ok,data,summary,warnings,next_actions,audit}.",
+    inputSchema: z.object({
       detail_level: z.enum(["summary", "standard"]).optional().describe("'summary' = alert counts by severity + cron/sync health signals + stockout count. 'standard' = adds the alert list, the recurrence-stockout resupply list, and attendance-health detail. Default: 'summary'."),
       severity_min: z.enum(["low", "medium", "high"]).optional().describe("Only return alerts at or above this severity. Default: 'low' (all)."),
-    },
+    }) },
     async (params: { detail_level?: "summary" | "standard"; severity_min?: "low" | "medium" | "high" }) => {
       const start = Date.now();
       const member = await getMember(sb);
@@ -8821,10 +8822,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   // ═══════════════════════════════════════════════════════════════════════════
 
   // ── W1 · card_checklist (W) — 345 calls/180d, the platform's #1 write path ──
-  mcp.tool(
+  mcp.registerTool(
     "card_checklist",
-    "Semantic checklist writer for a board card (absorbs add/update/complete/assign/delete_checklist_item — 345 calls/180d, the platform's #1 write path). Set `action`: 'add' (card_id + text), 'update' (checklist_item_id; text/position/target_date), 'complete' (checklist_item_id; completed default true), 'assign' (checklist_item_id + assigned_to), 'delete' (checklist_item_id). Authority: can_manage_card_checklist (#1778) — write_board OR being the card's assignee/author/contributor OR a board admin/editor OR comms team on a communication board; EXCEPT 'complete', whose RPC self-gates to the activity owner. #785 confidential-visibility (ADR-0105) enforced as a contract: the target card must be visible to you. Stable envelope {ok,data,summary,warnings,next_actions,audit}.",
-    {
+    { description: "Semantic checklist writer for a board card (absorbs add/update/complete/assign/delete_checklist_item — 345 calls/180d, the platform's #1 write path). Set `action`: 'add' (card_id + text), 'update' (checklist_item_id; text/position/target_date), 'complete' (checklist_item_id; completed default true), 'assign' (checklist_item_id + assigned_to), 'delete' (checklist_item_id). Authority: can_manage_card_checklist (#1778) — write_board OR being the card's assignee/author/contributor OR a board admin/editor OR comms team on a communication board; EXCEPT 'complete', whose RPC self-gates to the activity owner. #785 confidential-visibility (ADR-0105) enforced as a contract: the target card must be visible to you. Stable envelope {ok,data,summary,warnings,next_actions,audit}.",
+    inputSchema: z.object({
       action: z.enum(["add", "update", "complete", "assign", "delete"]).describe("Checklist operation."),
       card_id: z.string().optional().describe("Card UUID — REQUIRED for action='add'."),
       checklist_item_id: z.string().optional().describe("Checklist item UUID — REQUIRED for update/complete/assign/delete."),
@@ -8834,7 +8835,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       target_date: z.string().optional().describe("YYYY-MM-DD — add/update/assign."),
       completed: z.boolean().optional().describe("'complete': true (default) marks done, false reopens."),
       reason: z.string().optional().describe("Optional audit reason — 'delete'."),
-    },
+    }) },
     async (params: { action: "add" | "update" | "complete" | "assign" | "delete"; card_id?: string; checklist_item_id?: string; text?: string; position?: number; assigned_to?: string; target_date?: string; completed?: boolean; reason?: string }) => {
       const start = Date.now();
       const dom = "boards";
@@ -8894,10 +8895,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W1 · card_write (W) — 297 calls/180d; 10 actions over one card ──────────
-  mcp.tool(
+  mcp.registerTool(
     "card_write",
-    "Semantic card writer (absorbs create/update/move/move_to_board/archive/restore/delete/duplicate/mirror/forecast — 297 calls/180d). Set `action`: 'create' (board_id + title), 'update' (card_id + any of title/description/assignee_id/reviewer_id/due_date/tags/forecast_date/is_portfolio_item), 'move' (card_id + status; optional position/reason), 'move_to_board' (card_id + target_board_id), 'archive' (card_id; DESTRUCTIVE→confirm), 'restore' (card_id; optional restore_status), 'delete' (card_id + reason; DESTRUCTIVE→confirm), 'duplicate' (card_id; optional target_board_id), 'mirror' (card_id + target_board_id), 'forecast' (card_id + forecast_date + justification), 'assign_role' / 'unassign_role' (card_id + member_id + assignment_role author|reviewer|contributor|curation_reviewer — quem e autor/revisor/contribuidor DAQUELE card; le-se em card_get.assignments), 'submit_for_curation' (card_id; envia o card publicavel a curadoria: mover para a coluna 'review' NAO envia; devolve curation_status, curation_due_at, review_round e quantos pareceristas foram designados; quem pode enviar e o que entra decide a RPC; aceita target_venue/target_date, gravados ANTES do envio), 'set_curation_target' (card_id + target_venue and/or target_date; grava o destino da publicacao sem enviar, antes da publicacao; quem grava decide a RPC: autoria, lideranca da iniciativa ou governanca). Authority: write_board, BOARD-SCOPED via the #785 gate on the target card/board (fixes the Wave-0 resourceless-write findings for delete/duplicate/mirror). archive+delete return a preview unless confirm=true (ADR-0018). Stable envelope.",
-    {
+    { description: "Semantic card writer (absorbs create/update/move/move_to_board/archive/restore/delete/duplicate/mirror/forecast — 297 calls/180d). Set `action`: 'create' (board_id + title), 'update' (card_id + any of title/description/assignee_id/reviewer_id/due_date/tags/forecast_date/is_portfolio_item), 'move' (card_id + status; optional position/reason), 'move_to_board' (card_id + target_board_id), 'archive' (card_id; DESTRUCTIVE→confirm), 'restore' (card_id; optional restore_status), 'delete' (card_id + reason; DESTRUCTIVE→confirm), 'duplicate' (card_id; optional target_board_id), 'mirror' (card_id + target_board_id), 'forecast' (card_id + forecast_date + justification), 'assign_role' / 'unassign_role' (card_id + member_id + assignment_role author|reviewer|contributor|curation_reviewer — quem e autor/revisor/contribuidor DAQUELE card; le-se em card_get.assignments), 'submit_for_curation' (card_id; envia o card publicavel a curadoria: mover para a coluna 'review' NAO envia; devolve curation_status, curation_due_at, review_round e quantos pareceristas foram designados; quem pode enviar e o que entra decide a RPC; aceita target_venue/target_date, gravados ANTES do envio), 'set_curation_target' (card_id + target_venue and/or target_date; grava o destino da publicacao sem enviar, antes da publicacao; quem grava decide a RPC: autoria, lideranca da iniciativa ou governanca). Authority: write_board, BOARD-SCOPED via the #785 gate on the target card/board (fixes the Wave-0 resourceless-write findings for delete/duplicate/mirror). archive+delete return a preview unless confirm=true (ADR-0018). Stable envelope.",
+    inputSchema: z.object({
       action: z.enum(["create", "update", "move", "move_to_board", "archive", "restore", "delete", "duplicate", "mirror", "forecast", "assign_role", "unassign_role", "submit_for_curation", "set_curation_target"]).describe("Card operation."),
       card_id: z.string().optional().describe("Card UUID — required for every action EXCEPT 'create'."),
       board_id: z.string().optional().describe("Board UUID — required for action='create'."),
@@ -8922,7 +8923,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       confirm: z.boolean().optional().describe("archive/delete: pass confirm=true to execute; otherwise a preview is returned (ADR-0018)."),
       target_venue: z.string().nullish().describe("submit_for_curation / set_curation_target: publication destination with its own deadline (journal, event, newsletter), free text up to 200 characters. Only if the user named one; never invent it. Omit to keep the stored value; empty string or null clears it. With submit_for_curation it is recorded BEFORE submitting and kept even if the submission is refused."),
       target_date: z.string().nullish().describe("submit_for_curation / set_curation_target: target date of that destination, YYYY-MM-DD. Same keep/clear rules as target_venue."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "boards";
@@ -9082,17 +9083,17 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W1 · card_comment (W) — 22 calls/180d; #785 ADDED at semantic layer ─────
-  mcp.tool(
+  mcp.registerTool(
     "card_comment",
-    "Semantic comment writer for a board card (absorbs create/update/delete_card_comment). Set `action`: 'create' (board_item_id + body; optional parent_comment_id + mentioned_member_ids for @mentions), 'update' (comment_id + body; author only), 'delete' (comment_id; soft-delete, author OR write_board OR GP). Authority is enforced by the RPC per action; the semantic layer ADDS the #785 confidential-visibility gate on the parent card (a gap in the raw tools). Stable envelope.",
-    {
+    { description: "Semantic comment writer for a board card (absorbs create/update/delete_card_comment). Set `action`: 'create' (board_item_id + body; optional parent_comment_id + mentioned_member_ids for @mentions), 'update' (comment_id + body; author only), 'delete' (comment_id; soft-delete, author OR write_board OR GP). Authority is enforced by the RPC per action; the semantic layer ADDS the #785 confidential-visibility gate on the parent card (a gap in the raw tools). Stable envelope.",
+    inputSchema: z.object({
       action: z.enum(["create", "update", "delete"]).describe("Comment operation."),
       board_item_id: z.string().optional().describe("Card UUID — REQUIRED for action='create'."),
       comment_id: z.string().optional().describe("Comment UUID — REQUIRED for update/delete."),
       body: z.string().optional().describe("Comment text (markdown) — create/update (required)."),
       parent_comment_id: z.string().optional().describe("Parent comment UUID — 'create' thread reply."),
       mentioned_member_ids: z.array(z.string()).optional().describe("Member UUIDs to @mention — 'create'."),
-    },
+    }) },
     async (params: { action: "create" | "update" | "delete"; board_item_id?: string; comment_id?: string; body?: string; parent_comment_id?: string; mentioned_member_ids?: string[] }) => {
       const start = Date.now();
       const dom = "boards";
@@ -9135,10 +9136,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W1 · card_search (R) — 56 calls/180d; 4 lookup modes ────────────────────
-  mcp.tool(
+  mcp.registerTool(
     "card_search",
-    "Semantic card finder (absorbs list_board_cards/search_board_cards/get_my_assigned_cards/list_orphan_card_assignments). Set `mode`: 'board' (board_id; optional status), 'text' (query; tribe_id or initiative_id — defaults to your tribe), 'mine' (cards assigned to you across boards), 'orphans' (admin: cards still assigned to offboarded/inactive members; optional tribe_id/chapter). #785: 'board' and 'text' fail-fast if the target board/initiative is confidential and you are not engaged; 'mine'/'orphans' are RLS/authority-scoped. Read-only, stable envelope.",
-    {
+    { description: "Semantic card finder (absorbs list_board_cards/search_board_cards/get_my_assigned_cards/list_orphan_card_assignments). Set `mode`: 'board' (board_id; optional status), 'text' (query; tribe_id or initiative_id — defaults to your tribe), 'mine' (cards assigned to you across boards), 'orphans' (admin: cards still assigned to offboarded/inactive members; optional tribe_id/chapter). #785: 'board' and 'text' fail-fast if the target board/initiative is confidential and you are not engaged; 'mine'/'orphans' are RLS/authority-scoped. Read-only, stable envelope.",
+    inputSchema: z.object({
       mode: z.enum(["board", "text", "mine", "orphans"]).describe("Lookup mode."),
       board_id: z.string().optional().describe("Board UUID — REQUIRED for mode='board'."),
       status: z.string().optional().describe("mode='board' status filter (backlog|in_progress|review|done|archived)."),
@@ -9147,7 +9148,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       initiative_id: z.string().optional().describe("Initiative UUID — mode='text' scope alternative to tribe_id."),
       chapter: z.string().optional().describe("mode='orphans' chapter code filter (e.g. 'PMI-GO')."),
       limit: z.number().optional().describe("mode='orphans' max rows (default 100, max 500)."),
-    },
+    }) },
     async (params: { mode: "board" | "text" | "mine" | "orphans"; board_id?: string; status?: string; query?: string; tribe_id?: number; initiative_id?: string; chapter?: string; limit?: number }) => {
       const start = Date.now();
       const dom = "boards";
@@ -9190,13 +9191,13 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W1 · card_get (R) — one card 360° in a single call ──────────────────────
-  mcp.tool(
+  mcp.registerTool(
     "card_get",
-    "Semantic 360° card read (absorbs get_card_detail/get_card_timeline/get_card_full_history/list_card_comments/list_card_checklist/list_card_drive_files). `detail_level`: 'summary' = card detail only; 'standard' (default) = + checklist + comments + timeline; 'full' = + drive files + cross-entity history (meetings/decisions/showcases). #785 fail-fast: the card must be visible to you (fixes the board_item_checklists read gap). Read-only, stable envelope; partial-source failures surface in `warnings` (never masked).",
-    {
+    { description: "Semantic 360° card read (absorbs get_card_detail/get_card_timeline/get_card_full_history/list_card_comments/list_card_checklist/list_card_drive_files). `detail_level`: 'summary' = card detail only; 'standard' (default) = + checklist + comments + timeline; 'full' = + drive files + cross-entity history (meetings/decisions/showcases). #785 fail-fast: the card must be visible to you (fixes the board_item_checklists read gap). Read-only, stable envelope; partial-source failures surface in `warnings` (never masked).",
+    inputSchema: z.object({
       card_id: z.string().describe("Card UUID (board_items)."),
       detail_level: z.enum(["summary", "standard", "full"]).optional().describe("'summary' | 'standard' (default) | 'full'."),
-    },
+    }) },
     async (params: { card_id: string; detail_level?: "summary" | "standard" | "full" }) => {
       const start = Date.now();
       const dom = "boards";
@@ -9258,10 +9259,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W1 · board_overview (R) — boards list / one board / initiative context ──
-  mcp.tool(
+  mcp.registerTool(
     "board_overview",
-    "Semantic board reader (absorbs list_boards/get_board_detail/get_board_activities and folds in the get_board_or_initiative_context bridge). Set `scope`: 'list' (all boards visible to you), 'board' (board_id → fields + members + tags + recent lifecycle events), 'tasks' (board_id → every card's checklist activity in ONE call: who owns it, whether it is done, when it is due), 'initiative' (initiative_id or tribe_id → initiative + primary board + sample cards + engagement count). #785: confidential initiatives are excluded from 'list' (via RLS) and fail-fast on 'board'/'tasks'/'initiative'. Read-only, stable envelope.",
-    {
+    { description: "Semantic board reader (absorbs list_boards/get_board_detail/get_board_activities and folds in the get_board_or_initiative_context bridge). Set `scope`: 'list' (all boards visible to you), 'board' (board_id → fields + members + tags + recent lifecycle events), 'tasks' (board_id → every card's checklist activity in ONE call: who owns it, whether it is done, when it is due), 'initiative' (initiative_id or tribe_id → initiative + primary board + sample cards + engagement count). #785: confidential initiatives are excluded from 'list' (via RLS) and fail-fast on 'board'/'tasks'/'initiative'. Read-only, stable envelope.",
+    inputSchema: z.object({
       scope: z.enum(["list", "board", "tasks", "initiative"]).describe("What to summarize."),
       board_id: z.string().optional().describe("Board UUID — REQUIRED for scope='board' and scope='tasks'."),
       initiative_id: z.string().optional().describe("Initiative UUID — scope='initiative'."),
@@ -9270,7 +9271,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       assignee_id: z.string().optional().describe("scope='tasks': only this member's activities (member UUID)."),
       status: z.enum(["all", "pending", "completed"]).optional().describe("scope='tasks' status filter (default 'all')."),
       period: z.enum(["all", "overdue", "week", "month"]).optional().describe("scope='tasks' due-date window (default 'all')."),
-    },
+    }) },
     async (params: { scope: "list" | "board" | "tasks" | "initiative"; board_id?: string; initiative_id?: string; tribe_id?: number; activity_limit?: number; assignee_id?: string; status?: "all" | "pending" | "completed"; period?: "all" | "overdue" | "week" | "month" }) => {
       const start = Date.now();
       const dom = "boards";
@@ -9376,12 +9377,12 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W1 · platform_context (R) — current cycle + release + cycles list ───────
-  mcp.tool(
+  mcp.registerTool(
     "platform_context",
-    "Semantic platform-context read (absorbs get_current_cycle/get_current_release/list_cycles). Returns the current operational cycle (code/label/dates), the current platform release, and the full cycles list. Tier-1 read, no PII, no per-resource gate. Use this to know what 'current cycle' means before calling cycle-scoped tools. Stable envelope.",
-    {
+    { description: "Semantic platform-context read (absorbs get_current_cycle/get_current_release/list_cycles). Returns the current operational cycle (code/label/dates), the current platform release, and the full cycles list. Tier-1 read, no PII, no per-resource gate. Use this to know what 'current cycle' means before calling cycle-scoped tools. Stable envelope.",
+    inputSchema: z.object({
       include_all_cycles: z.boolean().optional().describe("Include the full cycles list (past + future). Default: true."),
-    },
+    }) },
     async (params: { include_all_cycles?: boolean }) => {
       const start = Date.now();
       const dom = "platform";
@@ -9418,17 +9419,17 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W1 · portfolio_report (R) — PMO rollups (admin/sponsor) ─────────────────
-  mcp.tool(
+  mcp.registerTool(
     "portfolio_report",
-    "Semantic portfolio/PMO rollup (absorbs get_portfolio_overview/get_portfolio_items/get_portfolio_health/get_portfolio_timeline/get_portfolio_planned_vs_actual/exec_portfolio_board_summary). Set `report`: 'overview' (default, executive dashboard), 'items' (portfolio-flagged cards; filters tribe_id/status/cycle_code), 'health' (quarterly KPI traffic-light; cycle_code), 'timeline' (items by month), 'planned_vs_actual' (baseline vs actual variance; cycle), 'board_summary' (per-board executive view). Authority: manage_member OR view_partner (admin/sponsor). Confidential initiatives are excluded inline by the underlying RPCs. Read-only, stable envelope.",
-    {
+    { description: "Semantic portfolio/PMO rollup (absorbs get_portfolio_overview/get_portfolio_items/get_portfolio_health/get_portfolio_timeline/get_portfolio_planned_vs_actual/exec_portfolio_board_summary). Set `report`: 'overview' (default, executive dashboard), 'items' (portfolio-flagged cards; filters tribe_id/status/cycle_code), 'health' (quarterly KPI traffic-light; cycle_code), 'timeline' (items by month), 'planned_vs_actual' (baseline vs actual variance; cycle), 'board_summary' (per-board executive view). Authority: manage_member OR view_partner (admin/sponsor). Confidential initiatives are excluded inline by the underlying RPCs. Read-only, stable envelope.",
+    inputSchema: z.object({
       report: z.enum(["overview", "items", "health", "timeline", "planned_vs_actual", "board_summary"]).optional().describe("Which rollup. Default: 'overview'."),
       tribe_id: z.number().optional().describe("report='items' tribe filter (legacy_tribe_id)."),
       status: z.string().optional().describe("report='items' board_item status filter."),
       cycle_code: z.string().optional().describe("report='items'/'health' cycle_code filter (health default 'cycle3-2026')."),
       cycle: z.number().optional().describe("report='planned_vs_actual' cycle number (default: the current cycle)."),
       include_inactive: z.boolean().optional().describe("report='board_summary' include archived/inactive boards. Default false."),
-    },
+    }) },
     async (params: { report?: "overview" | "items" | "health" | "timeline" | "planned_vs_actual" | "board_summary"; tribe_id?: number; status?: string; cycle_code?: string; cycle?: number; include_inactive?: boolean }) => {
       const start = Date.now();
       const dom = "boards";
@@ -9468,15 +9469,15 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   // ══════════════════════════════════════════════════════════════════════════
 
   // ── W2 · member_search (R) — 167 calls/180d (the #2 tool) ───────────────────
-  mcp.tool(
+  mcp.registerTool(
     "member_search",
-    "Semantic member directory search (absorbs search_members; 167 calls/180d, the #2 tool). Filter by name (`query`), `tribe_id` (1-8), `tier` (tier1|tier2|tier3), `status` (active|inactive|observer|alumni|pre_onboarding|all; default active). Authority: manage_member (admin/GP). LGPD: PII columns (email, auth_id) are REDACTED unless the caller has view_pii — audit.pii_level reflects the actual disclosure. Stable envelope.",
-    {
+    { description: "Semantic member directory search (absorbs search_members; 167 calls/180d, the #2 tool). Filter by name (`query`), `tribe_id` (1-8), `tier` (tier1|tier2|tier3), `status` (active|inactive|observer|alumni|pre_onboarding|all; default active). Authority: manage_member (admin/GP). LGPD: PII columns (email, auth_id) are REDACTED unless the caller has view_pii — audit.pii_level reflects the actual disclosure. Stable envelope.",
+    inputSchema: z.object({
       query: z.string().optional().describe("Name partial-match filter."),
       tribe_id: z.number().optional().describe("Filter by tribe (1-8)."),
       tier: z.string().optional().describe("tier1|tier2|tier3."),
       status: z.string().optional().describe("active|inactive|observer|alumni|pre_onboarding|all. Default: active."),
-    },
+    }) },
     async (params: { query?: string; tribe_id?: number; tier?: string; status?: string }) => {
       const start = Date.now();
       const dom = "members";
@@ -9502,14 +9503,14 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W2 · member_get (R) — get_person(#2 fail 17/20) + get_active_engagements ─
-  mcp.tool(
+  mcp.registerTool(
     "member_get",
-    "One person, 360° (absorbs get_person + get_active_engagements). Resolve the target by ANY of: `person_id` (persons.id), `member_id` (members.id — BOTH accepted; this fixes the raw get_person #2-failure class where a members.id returned 'Person not found', 17/20 fails/180d), or `email` (requires manage_member — closes the email-existence oracle). Omit all three for your OWN record. Returns profile + active engagements. LGPD: sensitive PII (email/phone/pmi_id/address/birth_date) only for your own record or with view_pii (+ chapter-scope), masked by the RPC; engagements of OTHERS require manage_member (surfaced in warnings if absent). Stable envelope.",
-    {
+    { description: "One person, 360° (absorbs get_person + get_active_engagements). Resolve the target by ANY of: `person_id` (persons.id), `member_id` (members.id — BOTH accepted; this fixes the raw get_person #2-failure class where a members.id returned 'Person not found', 17/20 fails/180d), or `email` (requires manage_member — closes the email-existence oracle). Omit all three for your OWN record. Returns profile + active engagements. LGPD: sensitive PII (email/phone/pmi_id/address/birth_date) only for your own record or with view_pii (+ chapter-scope), masked by the RPC; engagements of OTHERS require manage_member (surfaced in warnings if absent). Stable envelope.",
+    inputSchema: z.object({
       person_id: z.string().optional().describe("persons.id UUID."),
       member_id: z.string().optional().describe("members.id UUID (also accepted — resolved internally)."),
       email: z.string().optional().describe("Email to resolve to a person (requires manage_member — anti-enumeration)."),
-    },
+    }) },
     async (params: { person_id?: string; member_id?: string; email?: string }) => {
       const start = Date.now();
       const dom = "members";
@@ -9561,16 +9562,16 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W2 · member_emails (R/W) — resolve gains manage_member (closes the oracle) ─
-  mcp.tool(
+  mcp.registerTool(
     "member_emails",
-    "Member email identity management (absorbs member_list_emails/add/remove/set_primary/update_kind/resolve). Set `action`: 'list' (member_id), 'add' (member_id + email + kind), 'remove' (member_id + email), 'set_primary' (member_id + email), 'update_kind' (member_id + email + new_kind), 'resolve' (email → member_id). Per-record authority (self OR manage_member; +view_pii for list) is enforced by the RPCs; 'resolve' ADDS a manage_member gate here to close the email-existence oracle. kind/new_kind ∈ personal|institutional|chapter|other. PII surface. Stable envelope.",
-    {
+    { description: "Member email identity management (absorbs member_list_emails/add/remove/set_primary/update_kind/resolve). Set `action`: 'list' (member_id), 'add' (member_id + email + kind), 'remove' (member_id + email), 'set_primary' (member_id + email), 'update_kind' (member_id + email + new_kind), 'resolve' (email → member_id). Per-record authority (self OR manage_member; +view_pii for list) is enforced by the RPCs; 'resolve' ADDS a manage_member gate here to close the email-existence oracle. kind/new_kind ∈ personal|institutional|chapter|other. PII surface. Stable envelope.",
+    inputSchema: z.object({
       action: z.enum(["list", "add", "remove", "set_primary", "update_kind", "resolve"]).describe("Email operation."),
       member_id: z.string().optional().describe("members.id — required for every action except 'resolve'."),
       email: z.string().optional().describe("Email — required for add/remove/set_primary/update_kind/resolve."),
       kind: z.enum(["personal", "institutional", "chapter", "other"]).optional().describe("action='add' — alternate-email kind."),
       new_kind: z.enum(["personal", "institutional", "chapter", "other"]).optional().describe("action='update_kind' — new kind."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "members";
@@ -9618,10 +9619,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W2 · member_lifecycle (W) — GP-only (manage_member); lifecycle = GP invariant (LGPD Art.18) ─
-  mcp.tool(
+  mcp.registerTool(
     "member_lifecycle",
-    "Member lifecycle (GP-only) — onboard/offboard dashboards, offboarding, re-engagement, agreements, leader-track. Set `action`: 'offboard' (member_id + new_status + reason_category + reason_detail; DESTRUCTIVE→confirm), 'reissue_agreement' (member_id + reason; DESTRUCTIVE→confirm — WARNING: a member RE-ACCEPTING a term uses Camada-5, NEVER batch-reissue, which DEMOTES authority), 'record_offboarding' (member_id + exit-interview fields), 'get_offboarding_record' (member_id), 'list_offboarding' (filters), 'offboarding_dashboard', 'onboarding_dashboard', 'pending_agreements', 'explain_authority' (optional member_id), 'stage_alumni' (member_id + cycle_code), 'invite_alumni' (pipeline_id + message), 'respond_re_engagement' (pipeline_id + response; SELF), 'cancel_re_engagement' (pipeline_id + reason), 'list_re_engagement' (filters), 'promote_to_leader' (application_id), 'detect_inactive', 'create' (#2460: name + email [+ chapter_code, initiative_id + kind (+ role)]; creates person + member + chapter affiliation + optional initiative engagement atomically; WRITE→confirm). Authority: manage_member for admin verbs (promote→promote; respond_re_engagement/get_offboarding_record are RPC self-gated). member lifecycle = GP-only invariant (LGPD Art.18). Stable envelope.",
-    {
+    { description: "Member lifecycle (GP-only) — onboard/offboard dashboards, offboarding, re-engagement, agreements, leader-track. Set `action`: 'offboard' (member_id + new_status + reason_category + reason_detail; DESTRUCTIVE→confirm), 'reissue_agreement' (member_id + reason; DESTRUCTIVE→confirm — WARNING: a member RE-ACCEPTING a term uses Camada-5, NEVER batch-reissue, which DEMOTES authority), 'record_offboarding' (member_id + exit-interview fields), 'get_offboarding_record' (member_id), 'list_offboarding' (filters), 'offboarding_dashboard', 'onboarding_dashboard', 'pending_agreements', 'explain_authority' (optional member_id), 'stage_alumni' (member_id + cycle_code), 'invite_alumni' (pipeline_id + message), 'respond_re_engagement' (pipeline_id + response; SELF), 'cancel_re_engagement' (pipeline_id + reason), 'list_re_engagement' (filters), 'promote_to_leader' (application_id), 'detect_inactive', 'create' (#2460: name + email [+ chapter_code, initiative_id + kind (+ role)]; creates person + member + chapter affiliation + optional initiative engagement atomically; WRITE→confirm). Authority: manage_member for admin verbs (promote→promote; respond_re_engagement/get_offboarding_record are RPC self-gated). member lifecycle = GP-only invariant (LGPD Art.18). Stable envelope.",
+    inputSchema: z.object({
       action: z.enum(["offboard", "reissue_agreement", "record_offboarding", "get_offboarding_record", "list_offboarding", "offboarding_dashboard", "onboarding_dashboard", "pending_agreements", "explain_authority", "stage_alumni", "invite_alumni", "respond_re_engagement", "cancel_re_engagement", "list_re_engagement", "promote_to_leader", "detect_inactive", "create"]).describe("Lifecycle operation."),
       name: z.string().optional().describe("create — full name."),
       email: z.string().optional().describe("create — primary email (must not exist in any member/person identity)."),
@@ -9653,7 +9654,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       return_interest: z.boolean().optional().describe("record_offboarding — interested in returning."),
       lessons_learned: z.string().optional().describe("record_offboarding — retrospective feedback."),
       reason_category_code: z.string().optional().describe("record_offboarding — override reason category."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "members";
@@ -9778,10 +9779,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W2 · engagement_write (W) — engagement lifecycle; #785 on the initiative ──
-  mcp.tool(
+  mcp.registerTool(
     "engagement_write",
-    "Initiative engagement lifecycle (absorbs manage_initiative_engagement + invite/respond/request/review/withdraw). Set `action`: 'add' | 'remove' | 'update_role' (initiative_id + person_id + kind [+ role]; DESTRUCTIVE add/remove→confirm), 'invite' (initiative_id + member_ids[] + kind_scope + message≥50), 'respond_invitation' (invitation_id + response accept|decline [+ note]; SELF), 'request_join' (initiative_id + message≥50), 'review_request' (invitation_id + decision approve|decline [+ note]), 'withdraw' (initiative_id + reason≥10; DESTRUCTIVE→confirm; SELF). Authority is enforced by the RPCs (admin-of-initiative OR owner for admin verbs; caller-scoped for self verbs); the semantic layer ADDS the #785 confidential-visibility fail-fast on the target initiative. dual-write (members.tribe_id↔initiative_id) is handled server-side (#1270). Stable envelope.",
-    {
+    { description: "Initiative engagement lifecycle (absorbs manage_initiative_engagement + invite/respond/request/review/withdraw). Set `action`: 'add' | 'remove' | 'update_role' (initiative_id + person_id + kind [+ role]; DESTRUCTIVE add/remove→confirm), 'invite' (initiative_id + member_ids[] + kind_scope + message≥50), 'respond_invitation' (invitation_id + response accept|decline [+ note]; SELF), 'request_join' (initiative_id + message≥50), 'review_request' (invitation_id + decision approve|decline [+ note]), 'withdraw' (initiative_id + reason≥10; DESTRUCTIVE→confirm; SELF). Authority is enforced by the RPCs (admin-of-initiative OR owner for admin verbs; caller-scoped for self verbs); the semantic layer ADDS the #785 confidential-visibility fail-fast on the target initiative. dual-write (members.tribe_id↔initiative_id) is handled server-side (#1270). Stable envelope.",
+    inputSchema: z.object({
       action: z.enum(["add", "remove", "update_role", "invite", "respond_invitation", "request_join", "review_request", "withdraw"]).describe("Engagement operation."),
       initiative_id: z.string().optional().describe("Initiative UUID — add/remove/update_role/invite/request_join/withdraw."),
       person_id: z.string().optional().describe("Person UUID — add/remove/update_role."),
@@ -9796,7 +9797,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       note: z.string().optional().describe("Optional note — respond_invitation / review_request."),
       reason: z.string().optional().describe("withdraw — reason ≥10 chars (audit)."),
       confirm: z.boolean().optional().describe("add/remove/withdraw — pass confirm=true to execute; otherwise a preview (ADR-0018)."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "engagements";
@@ -9861,10 +9862,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W2 · initiative_roster (R) — who is engaged where; #785 on the initiative ─
-  mcp.tool(
+  mcp.registerTool(
     "initiative_roster",
-    "Who is engaged where (absorbs list_initiative_engagements(_by_kind), get_my_tribe_members, list_invitations_*). Set `scope`: 'initiative' (initiative_id [+ status_filter]) — #785-gated; 'by_kind' (engagement_kind and/or initiative_kind [+ status_filter, limit]); 'my_tribe' (tribe_id optional → your tribe); 'invitations_for_my_initiatives' ([initiative_id] [+ status_filter]); 'invitations_received' ([status_filter]); 'invitations_sent' ([initiative_id] [+ status_filter]). Confidential initiatives are excluded (#785 / RLS). Stable envelope.",
-    {
+    { description: "Who is engaged where (absorbs list_initiative_engagements(_by_kind), get_my_tribe_members, list_invitations_*). Set `scope`: 'initiative' (initiative_id [+ status_filter]) — #785-gated; 'by_kind' (engagement_kind and/or initiative_kind [+ status_filter, limit]); 'my_tribe' (tribe_id optional → your tribe); 'invitations_for_my_initiatives' ([initiative_id] [+ status_filter]); 'invitations_received' ([status_filter]); 'invitations_sent' ([initiative_id] [+ status_filter]). Confidential initiatives are excluded (#785 / RLS). Stable envelope.",
+    inputSchema: z.object({
       scope: z.enum(["initiative", "by_kind", "my_tribe", "invitations_for_my_initiatives", "invitations_received", "invitations_sent"]).describe("Roster view."),
       initiative_id: z.string().optional().describe("Initiative UUID — scope='initiative' (required) / invitations filters."),
       status_filter: z.string().optional().describe("Status filter (scope-specific; e.g. active|all|revoked|onboarding OR pending|accepted|declined|...)."),
@@ -9872,7 +9873,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       initiative_kind: z.string().optional().describe("scope='by_kind' — initiative.kind."),
       tribe_id: z.number().optional().describe("scope='my_tribe' — tribe 1-8 (default: your tribe)."),
       limit: z.number().optional().describe("scope='by_kind' — max rows (default 100)."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "initiatives";
@@ -9920,14 +9921,14 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W2 · initiative_directory (R) — list/browse; #785 excluded inline by RPC ──
-  mcp.tool(
+  mcp.registerTool(
     "initiative_directory",
-    "List/browse initiatives (absorbs list_initiatives + list_open_initiatives). Set `mode`: 'all' (optional kind/status filters) or 'open' (initiatives you can request to join). Confidential initiatives are excluded inline by the RPCs (rls_can_see_initiative, #785). Stable envelope.",
-    {
+    { description: "List/browse initiatives (absorbs list_initiatives + list_open_initiatives). Set `mode`: 'all' (optional kind/status filters) or 'open' (initiatives you can request to join). Confidential initiatives are excluded inline by the RPCs (rls_can_see_initiative, #785). Stable envelope.",
+    inputSchema: z.object({
       mode: z.enum(["all", "open"]).optional().describe("'all' (default) = every visible initiative; 'open' = joinable (request_to_join/open)."),
       kind: z.string().optional().describe("mode='all' — filter by initiative kind."),
       status: z.string().optional().describe("mode='all' — filter by status (draft|active|concluded|archived)."),
-    },
+    }) },
     async (params: { mode?: "all" | "open"; kind?: string; status?: string }) => {
       const start = Date.now();
       const dom = "initiatives";
@@ -9950,16 +9951,16 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W2 · initiative_report (R) — per-initiative dashboards; #785 mandatory ────
-  mcp.tool(
+  mcp.registerTool(
     "initiative_report",
-    "Per-initiative reporting (absorbs get_tribe_dashboard/stats_ranked/housekeeping/deliverables/credly + tribes_comparison + pilots_summary). Set `report`: 'dashboard' | 'stats' | 'housekeeping' | 'deliverables' | 'credly' | 'members_credly' (each needs tribe_id OR initiative_id — #785-gated) · 'comparison' (cross-initiative; requires manage_platform OR view_chapter_dashboards) · 'pilots' (org-wide AI pilots). Stable envelope.",
-    {
+    { description: "Per-initiative reporting (absorbs get_tribe_dashboard/stats_ranked/housekeeping/deliverables/credly + tribes_comparison + pilots_summary). Set `report`: 'dashboard' | 'stats' | 'housekeeping' | 'deliverables' | 'credly' | 'members_credly' (each needs tribe_id OR initiative_id — #785-gated) · 'comparison' (cross-initiative; requires manage_platform OR view_chapter_dashboards) · 'pilots' (org-wide AI pilots). Stable envelope.",
+    inputSchema: z.object({
       report: z.enum(["dashboard", "stats", "housekeeping", "deliverables", "credly", "members_credly", "comparison", "pilots"]).describe("Report kind."),
       tribe_id: z.number().optional().describe("Tribe 1-8 (per-initiative reports; default: your tribe for dashboard)."),
       initiative_id: z.string().optional().describe("Initiative UUID (alternative to tribe_id)."),
       cycle_code: z.string().optional().describe("report='deliverables' — cycle (default current)."),
       kind: z.string().optional().describe("report='comparison' — initiative kind filter (or 'all')."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "initiatives";
@@ -10016,12 +10017,12 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W2 · my_status (R) — "where am I?"; SELF-only, zero admin surface ─────────
-  mcp.tool(
+  mcp.registerTool(
     "my_status",
-    "\"Where am I?\" — your own status across the platform (absorbs get_my_profile/committee_assignments/board_status/application_status/notifications/onboarding/selection_result/credly). Set `scope`: 'all' (default: profile + committee + board summary + unread count) | 'profile' | 'committee' | 'board' | 'application' | 'notifications' | 'onboarding' | 'selection_result' | 'credly'. SELF-only (auth.uid → member); zero admin surface, no PII of others. Supersedes the get_my_context bridge tool. Stable envelope.",
-    {
+    { description: "\"Where am I?\" — your own status across the platform (absorbs get_my_profile/committee_assignments/board_status/application_status/notifications/onboarding/selection_result/credly). Set `scope`: 'all' (default: profile + committee + board summary + unread count) | 'profile' | 'committee' | 'board' | 'application' | 'notifications' | 'onboarding' | 'selection_result' | 'credly'. SELF-only (auth.uid → member); zero admin surface, no PII of others. Supersedes the get_my_context bridge tool. Stable envelope.",
+    inputSchema: z.object({
       scope: z.enum(["all", "profile", "committee", "board", "application", "notifications", "onboarding", "selection_result", "credly"]).optional().describe("Which self-view. Default: 'all'."),
-    },
+    }) },
     async (params: { scope?: string }) => {
       const start = Date.now();
       const dom = "personal";
@@ -10081,10 +10082,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W3 · event_search (R) — 91 calls/180d; #785 already in the source RPCs ──
-  mcp.tool(
+  mcp.registerTool(
     "event_search",
-    "Semantic event reader (absorbs list_initiative_events 41, get_event_detail 31, get_upcoming_events 12, get_near_events 7 — 91 calls/180d). Set `scope`: 'upcoming' (next 7 days, org-wide), 'near' (events inside a check-in window, self), 'initiative' (filtered list for a tribe/initiative — types/date range/has_minutes/has_recording/has_attendance + pagination), 'detail' (one event, full record — requires event_id). Read-only. Confidential initiatives (ADR-0105 / #785) are excluded by the source RPCs and, for 'detail', re-checked fail-fast at this layer. Stable envelope.",
-    {
+    { description: "Semantic event reader (absorbs list_initiative_events 41, get_event_detail 31, get_upcoming_events 12, get_near_events 7 — 91 calls/180d). Set `scope`: 'upcoming' (next 7 days, org-wide), 'near' (events inside a check-in window, self), 'initiative' (filtered list for a tribe/initiative — types/date range/has_minutes/has_recording/has_attendance + pagination), 'detail' (one event, full record — requires event_id). Read-only. Confidential initiatives (ADR-0105 / #785) are excluded by the source RPCs and, for 'detail', re-checked fail-fast at this layer. Stable envelope.",
+    inputSchema: z.object({
       scope: z.enum(["upcoming", "near", "initiative", "detail"]).optional().describe("What to read. Default: 'upcoming'."),
       event_id: z.string().optional().describe("Event UUID — REQUIRED for scope='detail'."),
       tribe_id: z.number().optional().describe("scope='initiative' — legacy tribe id (1-8); resolved to its initiative. Omit to use your own tribe."),
@@ -10098,7 +10099,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       window_hours: z.number().optional().describe("scope='near' — look-ahead window in hours. Default: RPC default."),
       limit: z.number().optional().describe("scope='initiative' — page size. Default: 50."),
       offset: z.number().optional().describe("scope='initiative' — page offset. Default: 0."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "events";
@@ -10178,10 +10179,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W3 · event_write (W) — 36 calls/180d; resource-scoped manage_event ──────
-  mcp.tool(
+  mcp.registerTool(
     "event_write",
-    "Semantic event writer (absorbs create_tribe_event, update_event_instance 29, drop_event_instance — 36 calls/180d). Set `action`: 'create' (title + date; optional type/duration/tribe_id/initiative_id/time_start/meeting_link), 'update' (event_id + any of date/time_start/duration_minutes/meeting_link/notes/agenda_text), 'drop' (event_id; DESTRUCTIVE→confirm; force_delete_attendance to remove attendance too). Authority: manage_event RESOURCE-SCOPED to the event's initiative + the #785 gate — an initiative-scoped leader can no longer edit or delete another initiative's events (the raw tools gated on a resourceless can(), fixed raw-side in migration 455 and baked as a contract here). Stable envelope.",
-    {
+    { description: "Semantic event writer (absorbs create_tribe_event, update_event_instance 29, drop_event_instance — 36 calls/180d). Set `action`: 'create' (title + date; optional type/duration/tribe_id/initiative_id/time_start/meeting_link), 'update' (event_id + any of date/time_start/duration_minutes/meeting_link/notes/agenda_text), 'drop' (event_id; DESTRUCTIVE→confirm; force_delete_attendance to remove attendance too). Authority: manage_event RESOURCE-SCOPED to the event's initiative + the #785 gate — an initiative-scoped leader can no longer edit or delete another initiative's events (the raw tools gated on a resourceless can(), fixed raw-side in migration 455 and baked as a contract here). Stable envelope.",
+    inputSchema: z.object({
       action: z.enum(["create", "update", "drop"]).describe("Event operation."),
       event_id: z.string().optional().describe("Event UUID — REQUIRED for update/drop."),
       title: z.string().optional().describe("action='create' (required)."),
@@ -10196,7 +10197,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       agenda_text: z.string().optional().describe("create/update — agenda (Markdown)."),
       force_delete_attendance: z.boolean().optional().describe("action='drop' — also delete registered attendance (otherwise the RPC refuses)."),
       confirm: z.boolean().optional().describe("action='drop': pass confirm=true to execute; otherwise a preview is returned (ADR-0018)."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "events";
@@ -10278,10 +10279,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W3 · attendance_record (W) — 166 calls/180d; register_attendance = #3 tool ──
-  mcp.tool(
+  mcp.registerTool(
     "attendance_record",
-    "Semantic attendance writer (absorbs register_attendance 132 — the #3 tool overall —, mark_member_excused, bulk_mark_excused, register_showcase 17 — 166 calls/180d). Set `action`: 'register' (event_id + member_ids — batch-capable; present=false is a no-op by design, absence is the default state), 'excuse' (event_id + member_id + reason; excused=false reverts), 'bulk_excuse' (member_id + date_from + date_to + reason — excuses a member across a date range), 'showcase' (event_id + member_id + showcase_type — awards 15-25 XP). Authority: manage_event scoped to the event's initiative + #785. Attribution: the RPC records registered_by/marked_by, which is what distinguishes self check-in from a leader's batch (#1322) — NOT checked_in_at. Stable envelope.",
-    {
+    { description: "Semantic attendance writer (absorbs register_attendance 132 — the #3 tool overall —, mark_member_excused, bulk_mark_excused, register_showcase 17 — 166 calls/180d). Set `action`: 'register' (event_id + member_ids — batch-capable; present=false is a no-op by design, absence is the default state), 'excuse' (event_id + member_id + reason; excused=false reverts), 'bulk_excuse' (member_id + date_from + date_to + reason — excuses a member across a date range), 'showcase' (event_id + member_id + showcase_type — awards 15-25 XP). Authority: manage_event scoped to the event's initiative + #785. Attribution: the RPC records registered_by/marked_by, which is what distinguishes self check-in from a leader's batch (#1322) — NOT checked_in_at. Stable envelope.",
+    inputSchema: z.object({
       action: z.enum(["register", "excuse", "bulk_excuse", "showcase"]).describe("Attendance operation."),
       event_id: z.string().optional().describe("Event UUID — REQUIRED for register/excuse/showcase."),
       member_id: z.string().optional().describe("Member UUID — REQUIRED for excuse/bulk_excuse/showcase."),
@@ -10295,7 +10296,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       title: z.string().optional().describe("action='showcase' — presentation title."),
       notes: z.string().optional().describe("action='showcase' — brief description."),
       duration_min: z.number().optional().describe("action='showcase' — duration in minutes."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "attendance";
@@ -10365,10 +10366,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W3 · attendance_report (R) — 20 calls/180d; ADDS the #785 gate ──────────
-  mcp.tool(
+  mcp.registerTool(
     "attendance_report",
-    "Semantic attendance reader (absorbs get_my_tribe_attendance, get_attendance_ranking, get_my_attendance_history, get_my_attendance_hours, get_event_attendance_health, get_cycle_attendance_overview — 20 calls/180d). Set `scope`: 'tribe' (attendance grid for a tribe/initiative), 'ranking' (members by attendance rate), 'mine' (your own history), 'hours' (your — or, with view_internal_analytics, another member's — attendance hours for a cycle), 'health' (org-wide events missing attendance), 'cycle' (per-cycle overview). Read-only. Self scopes are free; cross-member/cross-tribe reads require view_internal_analytics, and the tribe grid ADDS the #785 confidential gate that the underlying RPC lacks. Stable envelope.",
-    {
+    { description: "Semantic attendance reader (absorbs get_my_tribe_attendance, get_attendance_ranking, get_my_attendance_history, get_my_attendance_hours, get_event_attendance_health, get_cycle_attendance_overview — 20 calls/180d). Set `scope`: 'tribe' (attendance grid for a tribe/initiative), 'ranking' (members by attendance rate), 'mine' (your own history), 'hours' (your — or, with view_internal_analytics, another member's — attendance hours for a cycle), 'health' (org-wide events missing attendance), 'cycle' (per-cycle overview). Read-only. Self scopes are free; cross-member/cross-tribe reads require view_internal_analytics, and the tribe grid ADDS the #785 confidential gate that the underlying RPC lacks. Stable envelope.",
+    inputSchema: z.object({
       scope: z.enum(["tribe", "ranking", "mine", "hours", "health", "cycle"]).optional().describe("Which report. Default: 'mine'."),
       tribe_id: z.number().optional().describe("scope='tribe' — legacy tribe id (1-8). Omit to use your own tribe."),
       initiative_id: z.string().optional().describe("scope='tribe' — initiative UUID (takes precedence over tribe_id)."),
@@ -10376,7 +10377,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       cycle_code: z.string().optional().describe("scope='hours'/'cycle' — cycle code (e.g. 'C4'). Omit for the current cycle."),
       event_type: z.string().optional().describe("scope='tribe' — restrict the grid to one event type."),
       limit: z.number().optional().describe("scope='mine' — number of records. Default: 20."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "attendance";
@@ -10460,15 +10461,15 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   // do `agenda_blocks`, #1548). Absorve-lo em `attendance_record` jogaria as 166 chamadas/180d de
   // register/excuse/showcase para tras do confirm-gate do ADR-0018 sem que nenhuma delas tenha
   // ficado mais perigosa.
-  mcp.tool(
+  mcp.registerTool(
     "attendance_seal",
-    "Fecha (sela) a lista de presenca de um evento, ou reverte o selo. Selar materializa `present=false` para todo elegivel SEM registro: e escrita em massa no historico de pessoas reais, e sem selo a plataforma nao consegue afirmar que alguem faltou (#1657/#1710). Set `action`: 'list' (o ensaio completo do ciclo — por evento: coorte elegivel, quantos ja tem registro, quantas faltas seriam gravadas e o motivo de bloqueio), 'seal' (event_id), 'unseal' (event_id — remove SO as linhas criadas pelo selo e ainda intocadas; quem foi marcado presente ou justificado depois PERMANECE). Sem `confirm=true`, seal/unseal devolvem o ensaio daquele evento em vez de executar (ADR-0018 W1). Autoridade: manage_event ESCOPADO ao evento (`_can_manage_event`) + #785; um lider de tribo nao alcanca evento de outra tribo. Os dois atos ficam em admin_audit_log. Envelope estavel.",
-    {
+    { description: "Fecha (sela) a lista de presenca de um evento, ou reverte o selo. Selar materializa `present=false` para todo elegivel SEM registro: e escrita em massa no historico de pessoas reais, e sem selo a plataforma nao consegue afirmar que alguem faltou (#1657/#1710). Set `action`: 'list' (o ensaio completo do ciclo — por evento: coorte elegivel, quantos ja tem registro, quantas faltas seriam gravadas e o motivo de bloqueio), 'seal' (event_id), 'unseal' (event_id — remove SO as linhas criadas pelo selo e ainda intocadas; quem foi marcado presente ou justificado depois PERMANECE). Sem `confirm=true`, seal/unseal devolvem o ensaio daquele evento em vez de executar (ADR-0018 W1). Autoridade: manage_event ESCOPADO ao evento (`_can_manage_event`) + #785; um lider de tribo nao alcanca evento de outra tribo. Os dois atos ficam em admin_audit_log. Envelope estavel.",
+    inputSchema: z.object({
       action: z.enum(["list", "seal", "unseal"]).describe("Operacao de selagem."),
       event_id: z.string().optional().describe("Event UUID — OBRIGATORIO para seal/unseal."),
       cycle_start: z.string().optional().describe("action='list' — YYYY-MM-DD; default: inicio do ciclo corrente."),
       confirm: z.boolean().optional().describe("seal/unseal — sem confirm=true devolve o ensaio (quantas faltas seriam gravadas) em vez de executar."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "attendance";
@@ -10560,10 +10561,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W3 · meeting_minutes (R/W) — 43 calls/180d; carries the #1384 fix as contract ──
-  mcp.tool(
+  mcp.registerTool(
     "meeting_minutes",
-    "Semantic meeting-minutes tool (absorbs create_meeting_notes 38, meeting_close, get_meeting_notes, get_meeting_preparation — 43 calls/180d). Set `action`: 'read' (recent minutes for a tribe/initiative), 'prepare' (pre-meeting briefing for one event: agenda, expected attendees, pending actions, open cards, recent meetings), 'write' (event_id + content — creates/updates the minutes; decisions/action_items are appended as newline-separated lines), 'close' (event_id — posts the minutes and returns action/decision counts + drift signal; optional summary and suggested_champion_ids). Authority: 'write' follows the platform's minutes rule, the same as the screen (manage_event on the event's initiative, the leader of the event's tribe, researchers of the event's tribe within 72h of the meeting, or the event creator); 'close' needs manage_event scoped to the event's initiative (the raw meeting_close/create_meeting_notes path was resourceless before migration 444); #785 on every action. NOTE: the old get_agenda_smart was dropped (#1383 W3) — action='prepare' is its replacement. Stable envelope.",
-    {
+    { description: "Semantic meeting-minutes tool (absorbs create_meeting_notes 38, meeting_close, get_meeting_notes, get_meeting_preparation — 43 calls/180d). Set `action`: 'read' (recent minutes for a tribe/initiative), 'prepare' (pre-meeting briefing for one event: agenda, expected attendees, pending actions, open cards, recent meetings), 'write' (event_id + content — creates/updates the minutes; decisions/action_items are appended as newline-separated lines), 'close' (event_id — posts the minutes and returns action/decision counts + drift signal; optional summary and suggested_champion_ids). Authority: 'write' follows the platform's minutes rule, the same as the screen (manage_event on the event's initiative, the leader of the event's tribe, researchers of the event's tribe within 72h of the meeting, or the event creator); 'close' needs manage_event scoped to the event's initiative (the raw meeting_close/create_meeting_notes path was resourceless before migration 444); #785 on every action. NOTE: the old get_agenda_smart was dropped (#1383 W3) — action='prepare' is its replacement. Stable envelope.",
+    inputSchema: z.object({
       action: z.enum(["read", "prepare", "write", "close"]).describe("Minutes operation."),
       event_id: z.string().optional().describe("Event UUID — REQUIRED for prepare/write/close."),
       tribe_id: z.number().optional().describe("action='read' — legacy tribe id (1-8). Omit to use your own tribe."),
@@ -10575,7 +10576,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       summary: z.string().optional().describe("action='close' — a closing summary appended to the event notes."),
       suggested_champion_ids: z.string().optional().describe("action='close' — comma-separated member UUIDs suggested as champions (max 10, must be in your organization)."),
       limit: z.number().optional().describe("action='read' — how many recent minutes. Default: 5."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "meetings";
@@ -10708,10 +10709,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W3 · meeting_actions (R/W) — 37 calls/180d; carries the migration-455 fixes ──
-  mcp.tool(
+  mcp.registerTool(
     "meeting_actions",
-    "Semantic action-item + decision tool for meetings (absorbs create_action_item 21, resolve_action_item, list_meeting_action_items, convert_action_to_card, register_decision 15, get_decision_log — 37 calls/180d). Set `action`: 'create' (event_id + description; optional assignee_id/due_date/kind), 'resolve' (action_item_id; optional resolution_note, or carry_to_event_id to carry it into a later meeting), 'list' (filter by event_id/assignee_id/status/kind/unresolved_only), 'convert_to_card' (action_item_id + board_id — turns an action into a board card), 'decision' (event_id + title; optional description + related_card_ids), 'decision_log' (the governance ADR log from the wiki; optional text filter). Authority: manage_event scoped to the event's initiative (migration 455 closed the resourceless gate on create/resolve/decision); convert_to_card additionally needs write_board. Stable envelope.",
-    {
+    { description: "Semantic action-item + decision tool for meetings (absorbs create_action_item 21, resolve_action_item, list_meeting_action_items, convert_action_to_card, register_decision 15, get_decision_log — 37 calls/180d). Set `action`: 'create' (event_id + description; optional assignee_id/due_date/kind), 'resolve' (action_item_id; optional resolution_note, or carry_to_event_id to carry it into a later meeting), 'list' (filter by event_id/assignee_id/status/kind/unresolved_only), 'convert_to_card' (action_item_id + board_id — turns an action into a board card), 'decision' (event_id + title; optional description + related_card_ids), 'decision_log' (the governance ADR log from the wiki; optional text filter). Authority: manage_event scoped to the event's initiative (migration 455 closed the resourceless gate on create/resolve/decision); convert_to_card additionally needs write_board. Stable envelope.",
+    inputSchema: z.object({
       action: z.enum(["create", "resolve", "list", "convert_to_card", "decision", "decision_log"]).describe("Operation."),
       event_id: z.string().optional().describe("Event UUID — REQUIRED for create/decision; optional filter for 'list'."),
       action_item_id: z.string().optional().describe("Action item UUID — REQUIRED for resolve/convert_to_card."),
@@ -10727,7 +10728,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       title: z.string().optional().describe("action='decision' (required) — the decision. Also an optional card title override for convert_to_card."),
       related_card_ids: z.string().optional().describe("action='decision' — comma-separated card UUIDs the decision relates to."),
       filter: z.string().optional().describe("action='decision_log' — free-text search over the governance ADR log."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "meetings";
@@ -10859,10 +10860,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   // Antes desta tool, `grep -rln "agenda_block" supabase/functions/nucleo-mcp/` devolvia ZERO
   // arquivos: reservar, editar e confirmar bloco de protagonismo so existiam pela web. A onda 1
   // (#1552) fez a pendencia ficar VISIVEL no `prepare` e no `close`; esta tool a torna ACIONAVEL.
-  mcp.tool(
+  mcp.registerTool(
     "agenda_blocks",
-    "Semantic Agenda Viva de Protagonismo tool (#1548 — o dominio nao tinha superficie MCP nenhuma). Set `action`: 'list' (le a pauta: com event_id devolve os blocos daquele evento via get_meeting_preparation; sem event_id devolve a janela corrente via get_geral_agenda_viva, ultima realizada + proximas), 'reserve' (#2158 — event_id + format_slug + title + duration_min: RESERVA um bloco na pauta. A reserva e SEMPRE em nome do chamador; #2593 fatia 6: membro do Nucleo que apresenta junto (ou no lugar do chamador) vai em copresenter_member_ids (ate 3 membros ativos; cada um recebe o mesmo XP de protagonismo na confirmacao, se presente), e guest_name e SO para convidado de fora (external_guest=true; convidado externo EXIGE guest_email, dado pessoal de terceiro guardado ate 1 ano depois da reuniao, e guest_language escolhe o idioma do convite: pt-BR|en-US|es-LATAM, padrao pt-BR; o convite so sai quando o bloco for confirmado). Autoridade e reserve_agenda_block, capacidade PROPRIA, NAO manage_event), 'confirm' (block_id para um bloco OU event_id para todos os reservados do evento — CONCEDE XP ao protagonista, calculado pelo format_slug e pela faixa de duracao), 'no_show' (block_id + reason — marca nao realizado e ESTORNA o XP com pontos negativos no ledger). Authority: 'reserve' pede reserve_agenda_block; 'confirm'/'no_show' pedem manage_event (as RPCs gateiam). Confirmar e um VEREDITO HUMANO sobre quem de fato apresentou: as tres acoes de escrita devolvem preview e so executam com confirm=true (ADR-0018 W1). Stable envelope.",
-    {
+    { description: "Semantic Agenda Viva de Protagonismo tool (#1548 — o dominio nao tinha superficie MCP nenhuma). Set `action`: 'list' (le a pauta: com event_id devolve os blocos daquele evento via get_meeting_preparation; sem event_id devolve a janela corrente via get_geral_agenda_viva, ultima realizada + proximas), 'reserve' (#2158 — event_id + format_slug + title + duration_min: RESERVA um bloco na pauta. A reserva e SEMPRE em nome do chamador; #2593 fatia 6: membro do Nucleo que apresenta junto (ou no lugar do chamador) vai em copresenter_member_ids (ate 3 membros ativos; cada um recebe o mesmo XP de protagonismo na confirmacao, se presente), e guest_name e SO para convidado de fora (external_guest=true; convidado externo EXIGE guest_email, dado pessoal de terceiro guardado ate 1 ano depois da reuniao, e guest_language escolhe o idioma do convite: pt-BR|en-US|es-LATAM, padrao pt-BR; o convite so sai quando o bloco for confirmado). Autoridade e reserve_agenda_block, capacidade PROPRIA, NAO manage_event), 'confirm' (block_id para um bloco OU event_id para todos os reservados do evento — CONCEDE XP ao protagonista, calculado pelo format_slug e pela faixa de duracao), 'no_show' (block_id + reason — marca nao realizado e ESTORNA o XP com pontos negativos no ledger). Authority: 'reserve' pede reserve_agenda_block; 'confirm'/'no_show' pedem manage_event (as RPCs gateiam). Confirmar e um VEREDITO HUMANO sobre quem de fato apresentou: as tres acoes de escrita devolvem preview e so executam com confirm=true (ADR-0018 W1). Stable envelope.",
+    inputSchema: z.object({
       action: z.enum(["list", "reserve", "confirm", "no_show"]).describe("Agenda-block operation."),
       event_id: z.string().optional().describe("Event UUID. action='list' — opcional (sem ele, janela corrente). action='reserve' — REQUERIDO, e tem de ser uma das 2 proximas Reunioes Gerais. action='confirm' — confirma TODOS os blocos reservados do evento."),
       block_id: z.string().optional().describe("Block UUID. action='confirm' — um bloco so. action='no_show' — REQUERIDO."),
@@ -10877,7 +10878,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       guest_email: z.string().optional().describe("action='reserve' — #2593: e-mail do convidado externo. REQUERIDO com external_guest=true (sem ele a RPC devolve guest_email_required). Fica guardado ate 1 ano depois da reuniao; o convite com o aviso de privacidade sai na confirmacao do bloco."),
       guest_language: z.enum(["pt-BR", "en-US", "es-LATAM"]).optional().describe("action='reserve' — #2593: idioma do convite ao convidado externo. Padrao pt-BR."),
       confirm: z.boolean().optional().describe("Passe confirm=true para executar. Omitido/false devolve preview com os alvos exatos (ADR-0018 W1). Vale para confirm e no_show."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "meetings";
@@ -11094,17 +11095,17 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W4 · selection_dashboard (R) — cycle pipeline surfaces; RPCs self-gate + COI ──
-  mcp.tool(
+  mcp.registerTool(
     "selection_dashboard",
-    "Selection-cycle command surface (absorbs get_selection_dashboard/cycles/rankings/pert_cutoff_summary/evaluator_calibration_stats/selection_health/selection_pipeline_metrics/selection_committee/cutoff_dispatch_health/selection_routing_overview/get_interview_booking_funnel). Set `scope`: 'dashboard' (cycle_code), 'cycles', 'rankings' (cycle_code [+ track]), 'cutoff' (cycle_id [+ score_column]), 'calibration' (cycle_code), 'health', 'pipeline' (cycle_id [+ chapter]), 'committee' (cycle_id), 'routing' (cycle_id — #1590 onda C: quem está cadastrado para roteamento, com os três eixos separados, motivo de não-roteável e contagem de despachos; a URL crua só sai para a própria linha e para manage_member), 'funnel' (cycle_id — #1590 onda D: cada oferta de agenda com o desfecho DERIVADO na leitura; separa 'abriu a agenda e não reservou' de 'nunca abriu', que até esta onda tinham registro idêntico. Linhas anteriores à instrumentação saem como 'pre_instrumentation' e NÃO afirmam falta), 'dispatch'. Authority is enforced by each RPC (view_internal_analytics / view_aggregate_analytics; 'routing' and 'funnel' = committee-of-cycle | sponsor | manage_member | superadmin) with ADR-0109 conflict-of-interest recusal (an active candidate in the cycle is blocked). Candidate PII stays behind those gates. Stable envelope.",
-    {
+    { description: "Selection-cycle command surface (absorbs get_selection_dashboard/cycles/rankings/pert_cutoff_summary/evaluator_calibration_stats/selection_health/selection_pipeline_metrics/selection_committee/cutoff_dispatch_health/selection_routing_overview/get_interview_booking_funnel). Set `scope`: 'dashboard' (cycle_code), 'cycles', 'rankings' (cycle_code [+ track]), 'cutoff' (cycle_id [+ score_column]), 'calibration' (cycle_code), 'health', 'pipeline' (cycle_id [+ chapter]), 'committee' (cycle_id), 'routing' (cycle_id — #1590 onda C: quem está cadastrado para roteamento, com os três eixos separados, motivo de não-roteável e contagem de despachos; a URL crua só sai para a própria linha e para manage_member), 'funnel' (cycle_id — #1590 onda D: cada oferta de agenda com o desfecho DERIVADO na leitura; separa 'abriu a agenda e não reservou' de 'nunca abriu', que até esta onda tinham registro idêntico. Linhas anteriores à instrumentação saem como 'pre_instrumentation' e NÃO afirmam falta), 'dispatch'. Authority is enforced by each RPC (view_internal_analytics / view_aggregate_analytics; 'routing' and 'funnel' = committee-of-cycle | sponsor | manage_member | superadmin) with ADR-0109 conflict-of-interest recusal (an active candidate in the cycle is blocked). Candidate PII stays behind those gates. Stable envelope.",
+    inputSchema: z.object({
       scope: z.enum(["dashboard", "cycles", "rankings", "cutoff", "calibration", "health", "pipeline", "committee", "routing", "funnel", "dispatch"]).describe("Which selection surface."),
       cycle_code: z.string().optional().describe("Cycle code (e.g. 'C5') — dashboard / rankings / calibration."),
       cycle_id: z.string().optional().describe("Cycle UUID — cutoff / pipeline / committee / routing / funnel."),
       track: z.string().optional().describe("scope='rankings' — track filter (researcher|leader|all)."),
       score_column: z.string().optional().describe("scope='cutoff' — score column (default 'research_score')."),
       chapter: z.string().optional().describe("scope='pipeline' — chapter code filter."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "selection";
@@ -11164,13 +11165,13 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   // ── W4 · application_get (R) — one candidature 360°; RPCs self-gate + COI ──────
   // #3067: validade do link assinado do CV (scope 'cv').
   const CV_LINK_TTL_S = 600;
-  mcp.tool(
+  mcp.registerTool(
     "application_get",
-    "One application, 360° (absorbs get_application_score_breakdown/interviews/gate_attempts/returning_context + get_application_onboarding_pct). Set `scope`: 'scores' (score breakdown + blind-review state), 'interviews' (schedule/notes — committee-visible since #1383 W4), 'gate_attempts' (authority-gate audit trail), 'returning' (prior-cycle context), 'onboarding' (onboarding %). All require application_id. Authority enforced by each RPC: committee-of-this-cycle OR manage_member/curate_content, plus ADR-0109 COI recusal. Candidate PII (high) stays behind those gates. Stable envelope.",
-    {
+    { description: "One application, 360° (absorbs get_application_score_breakdown/interviews/gate_attempts/returning_context + get_application_onboarding_pct). Set `scope`: 'scores' (score breakdown + blind-review state), 'interviews' (schedule/notes — committee-visible since #1383 W4), 'gate_attempts' (authority-gate audit trail), 'returning' (prior-cycle context), 'onboarding' (onboarding %). All require application_id. Authority enforced by each RPC: committee-of-this-cycle OR manage_member/curate_content, plus ADR-0109 COI recusal. Candidate PII (high) stays behind those gates. Stable envelope.",
+    inputSchema: z.object({
       scope: z.enum(["scores", "interviews", "gate_attempts", "returning", "onboarding", "cv"]).describe("Which slice of the application. 'cv' (#3067): a 10-minute signed URL to the resume PDF; needs view_pii, logged in pii_access_log."),
       application_id: z.string().describe("selection_applications.id (UUID)."),
-    },
+    }) },
     async (params: { scope: string; application_id: string }) => {
       const start = Date.now();
       const dom = "selection";
@@ -11217,10 +11218,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W4 · evaluation_submit (R/W) — the evaluator loop; committee self-scoped ──
-  mcp.tool(
+  mcp.registerTool(
     "evaluation_submit",
-    "The evaluator loop (absorbs get_my_pending_evaluations + get_evaluation_form + submit_evaluation + submit_interview_scores + get_evaluation_results + get_my_evaluation_feedback). Set `mode`: 'queue' (my pending evaluations), 'form' (application_id + evaluation_type → blank scoring form), 'submit' (application_id + evaluation_type + scores{criterion:score} + notes (required, at least 30 characters) [+ criterion_notes, ai_suggestion_id] — WRITE, idempotent: a locked evaluation cannot be re-submitted), 'interview_scores' (interview_id + scores [+ theme, notes, criterion_notes] — WRITE), 'results' (application_id → consolidated results), 'feedback' (my received evaluator feedback). Authority: committee membership of the cycle (RPC-gated; manage_platform bypass). Stable envelope.",
-    {
+    { description: "The evaluator loop (absorbs get_my_pending_evaluations + get_evaluation_form + submit_evaluation + submit_interview_scores + get_evaluation_results + get_my_evaluation_feedback). Set `mode`: 'queue' (my pending evaluations), 'form' (application_id + evaluation_type → blank scoring form), 'submit' (application_id + evaluation_type + scores{criterion:score} + notes (required, at least 30 characters) [+ criterion_notes, ai_suggestion_id] — WRITE, idempotent: a locked evaluation cannot be re-submitted), 'interview_scores' (interview_id + scores [+ theme, notes, criterion_notes] — WRITE), 'results' (application_id → consolidated results), 'feedback' (my received evaluator feedback). Authority: committee membership of the cycle (RPC-gated; manage_platform bypass). Stable envelope.",
+    inputSchema: z.object({
       mode: z.enum(["queue", "form", "submit", "interview_scores", "results", "feedback"]).describe("Evaluator operation."),
       application_id: z.string().optional().describe("Application UUID — form / submit / results."),
       evaluation_type: z.enum(["objective", "interview", "leader_extra"]).optional().describe("form / submit — which rubric."),
@@ -11230,7 +11231,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       ai_suggestion_id: z.string().optional().describe("submit — ai_suggestion consumed (audit)."),
       interview_id: z.string().optional().describe("interview_scores — selection_interviews.id (UUID)."),
       theme: z.string().optional().describe("interview_scores — theme_of_interest."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "selection";
@@ -11268,10 +11269,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W4 · interview_manage (W) — schedule/mark/rescue; committee-lead/GP gated ──
-  mcp.tool(
+  mcp.registerTool(
     "interview_manage",
-    "Interview scheduling lifecycle (absorbs schedule_interview + mark_interview_status + selection_rescue_stuck_interview + grant_interview_stage_override + set/clear_interviewer_routing_block). Set `action`: 'schedule' (application_id + interviewer_ids[] + scheduled_at [+ duration_minutes, calendar_event_id, bypass_gate]), 'mark' (interview_id + status pending|completed|cancelled|noshow [+ notes]), 'rescue' (application_id — re-dispatch a stuck interview invite: candidatura JÁ AGENDADA que travou, status interview_scheduled), 'rescue_unbooked' (#1586 — application_id: o caso COMPLEMENTAR, convite emitido e NUNCA agendado, status interview_pending; conta em interview_manual_rescue_count com cap 3, separado do cap 1 do cron, e preserva o AUTOR no admin_audit_log — antes desta ação o único caminho era SQL direto por service_role, que registrava ato humano como 'cron' com actor nulo), 'stage_override' (application_id + override_reason — #1613 R1.4: authorise ONE application to enter interview_scheduled without an objective score; manage_platform, reason mandatory, audited), 'block' (#1590 onda C — cycle_id + member_id [+ starts_on, ends_on, reason]: tira o entrevistador do rodízio por PERÍODO sem apagar a agenda dele; autosserviço na própria linha, manage_member para qualquer um; starts_on nulo = hoje em America/Sao_Paulo, ends_on nulo = bloqueio aberto), 'unblock' (block_id — devolve ao rodízio; mesma autoridade). 'set_notes' (#1836 — interview_id [+ notes]: grava a nota de BRIEFING lida pelo entrevistador antes da entrevista; editável depois do agendamento e vazio apaga; mesma autoridade, audita a mudança e nunca o texto). Authority: committee lead of the cycle OR platform admin (RPC-gated; the AI-analysis gate on 'schedule' is bypassable only with manage_member + bypass_gate=true). NOTE: generate_interview_briefing (AI-generated prep) stays a raw tool (view_pii). Stable envelope.",
-    {
+    { description: "Interview scheduling lifecycle (absorbs schedule_interview + mark_interview_status + selection_rescue_stuck_interview + grant_interview_stage_override + set/clear_interviewer_routing_block). Set `action`: 'schedule' (application_id + interviewer_ids[] + scheduled_at [+ duration_minutes, calendar_event_id, bypass_gate]), 'mark' (interview_id + status pending|completed|cancelled|noshow [+ notes]), 'rescue' (application_id — re-dispatch a stuck interview invite: candidatura JÁ AGENDADA que travou, status interview_scheduled), 'rescue_unbooked' (#1586 — application_id: o caso COMPLEMENTAR, convite emitido e NUNCA agendado, status interview_pending; conta em interview_manual_rescue_count com cap 3, separado do cap 1 do cron, e preserva o AUTOR no admin_audit_log — antes desta ação o único caminho era SQL direto por service_role, que registrava ato humano como 'cron' com actor nulo), 'stage_override' (application_id + override_reason — #1613 R1.4: authorise ONE application to enter interview_scheduled without an objective score; manage_platform, reason mandatory, audited), 'block' (#1590 onda C — cycle_id + member_id [+ starts_on, ends_on, reason]: tira o entrevistador do rodízio por PERÍODO sem apagar a agenda dele; autosserviço na própria linha, manage_member para qualquer um; starts_on nulo = hoje em America/Sao_Paulo, ends_on nulo = bloqueio aberto), 'unblock' (block_id — devolve ao rodízio; mesma autoridade). 'set_notes' (#1836 — interview_id [+ notes]: grava a nota de BRIEFING lida pelo entrevistador antes da entrevista; editável depois do agendamento e vazio apaga; mesma autoridade, audita a mudança e nunca o texto). Authority: committee lead of the cycle OR platform admin (RPC-gated; the AI-analysis gate on 'schedule' is bypassable only with manage_member + bypass_gate=true). NOTE: generate_interview_briefing (AI-generated prep) stays a raw tool (view_pii). Stable envelope.",
+    inputSchema: z.object({
       action: z.enum(["schedule", "mark", "rescue", "rescue_unbooked", "stage_override", "block", "unblock", "set_notes"]).describe("Interview operation."),
       application_id: z.string().optional().describe("Application UUID — schedule / rescue / rescue_unbooked."),
       interviewer_ids: z.array(z.string()).optional().describe("schedule — interviewer member UUIDs."),
@@ -11289,7 +11290,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       ends_on: z.string().optional().describe("block — ISO date (YYYY-MM-DD). Omitir = bloqueio ABERTO, encerrado por 'unblock'."),
       reason: z.string().optional().describe("block — motivo livre, gravado no bloqueio e no audit log."),
       block_id: z.string().optional().describe("unblock — selection_interviewer_blackouts.id (UUID)."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "selection";
@@ -11362,10 +11363,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W4 · selection_decide (W) — cycle decisions; GP-heavy, RPC-gated ──────────
-  mcp.tool(
+  mcp.registerTool(
     "selection_decide",
-    "Cycle-level selection decisions (absorbs approve_selection_application + notify_selection_cutoff_approved + compute_pert_cutoff + recalculate_cycle_rankings + manage_selection_committee + update_application_contact). Set `action`: 'approve' (application_id + decision{} — DESTRUCTIVE→confirm; manage_platform), 'notify_cutoff' (application_id; committee-lead/manage_member), 'compute_cutoff' (cycle_id + role [+ filter_active_only, score_column]; manage_member), 'recalc_rankings' (cycle_id + reason — DESTRUCTIVE→confirm; manage_platform), 'committee' (cycle_id + committee_action add|remove|update + member_id [+ committee_role, interview_booking_url, can_interview]; add/remove = promote, update = própria linha OU manage_member — #1590 onda C: `interview_booking_url` é o campo que decide o rodízio de entrevistas e até esta onda só se editava por SQL direto; trocar o PAPEL exige promote e RELIGAR can_interview exige manage_member), 'update_contact' (application_id [+ phone, linkedin_url]; manage_member), 'reissue_onboarding' (application_id [+ ttl_days]; manage_member — reemite o link de onboarding de candidatura submitted OU approved, #2265: `dispatch_pending_welcomes` so alcanca `submitted` e nao havia caminho de volta para quem ja foi aprovado, nem administrativo. SEM confirm=true devolve o DRY-RUN da propria RPC, com destinatario e links ainda vivos; COM confirm=true emite token e dispara e-mail para pessoa real. Recusa reemitir por cima de link ainda valido). NOTE: raw compute_application_scores stays a service-role helper (not surfaced). Every write logs an audit block. Stable envelope.",
-    {
+    { description: "Cycle-level selection decisions (absorbs approve_selection_application + notify_selection_cutoff_approved + compute_pert_cutoff + recalculate_cycle_rankings + manage_selection_committee + update_application_contact). Set `action`: 'approve' (application_id + decision{} — DESTRUCTIVE→confirm; manage_platform), 'notify_cutoff' (application_id; committee-lead/manage_member), 'compute_cutoff' (cycle_id + role [+ filter_active_only, score_column]; manage_member), 'recalc_rankings' (cycle_id + reason — DESTRUCTIVE→confirm; manage_platform), 'committee' (cycle_id + committee_action add|remove|update + member_id [+ committee_role, interview_booking_url, can_interview]; add/remove = promote, update = própria linha OU manage_member — #1590 onda C: `interview_booking_url` é o campo que decide o rodízio de entrevistas e até esta onda só se editava por SQL direto; trocar o PAPEL exige promote e RELIGAR can_interview exige manage_member), 'update_contact' (application_id [+ phone, linkedin_url]; manage_member), 'reissue_onboarding' (application_id [+ ttl_days]; manage_member — reemite o link de onboarding de candidatura submitted OU approved, #2265: `dispatch_pending_welcomes` so alcanca `submitted` e nao havia caminho de volta para quem ja foi aprovado, nem administrativo. SEM confirm=true devolve o DRY-RUN da propria RPC, com destinatario e links ainda vivos; COM confirm=true emite token e dispara e-mail para pessoa real. Recusa reemitir por cima de link ainda valido). NOTE: raw compute_application_scores stays a service-role helper (not surfaced). Every write logs an audit block. Stable envelope.",
+    inputSchema: z.object({
       action: z.enum(["approve", "notify_cutoff", "compute_cutoff", "recalc_rankings", "committee", "update_contact", "reissue_onboarding"]).describe("Decision operation."),
       application_id: z.string().optional().describe("Application UUID — approve / notify_cutoff / update_contact."),
       decision: z.record(z.string(), z.any()).optional().describe("approve — decision payload (e.g. {notes}). approve ONLY approves: an outcome/status other than 'approved' is refused (#3292); reject via admin_update_application status='rejected'."),
@@ -11383,7 +11384,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       phone: z.string().optional().describe("update_contact — candidate phone."),
       linkedin_url: z.string().optional().describe("update_contact — candidate LinkedIn URL."),
       confirm: z.boolean().optional().describe("approve / recalc_rankings — pass confirm=true to execute; otherwise a preview (ADR-0018)."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "selection";
@@ -11488,10 +11489,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W4 · visitor_leads (R/W) — pre-consent lead triage; manage_member gated ────
-  mcp.tool(
+  mcp.registerTool(
     "visitor_leads",
-    "Visitor-lead triage for operators (absorbs list_visitor_leads + get_ghost_visitors + dismiss_visitor_lead + promote_lead_to_application). Set `action`: 'list' ([status, chapter, limit]), 'ghosts' (authenticated visitors with no member record — manage_platform), 'dismiss' (lead_id + reason), 'promote' (lead_id + cycle_id [+ pmi_id] → creates an application). Authority: manage_member (ghosts = manage_platform). Leads are pre-consent PII — LGPD-minimal. NOTE: public lead capture (capture_visitor_lead) stays raw (anon site entry, consent-gated). Stable envelope.",
-    {
+    { description: "Visitor-lead triage for operators (absorbs list_visitor_leads + get_ghost_visitors + dismiss_visitor_lead + promote_lead_to_application). Set `action`: 'list' ([status, chapter, limit]), 'ghosts' (authenticated visitors with no member record — manage_platform), 'dismiss' (lead_id + reason), 'promote' (lead_id + cycle_id [+ pmi_id] → creates an application). Authority: manage_member (ghosts = manage_platform). Leads are pre-consent PII — LGPD-minimal. NOTE: public lead capture (capture_visitor_lead) stays raw (anon site entry, consent-gated). Stable envelope.",
+    inputSchema: z.object({
       action: z.enum(["list", "ghosts", "dismiss", "promote"]).describe("Lead operation."),
       status: z.string().optional().describe("list — status filter (new|contacted|dismissed|promoted)."),
       chapter: z.string().optional().describe("list — chapter filter."),
@@ -11500,7 +11501,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       reason: z.string().optional().describe("dismiss — reason."),
       cycle_id: z.string().optional().describe("promote — target cycle UUID."),
       pmi_id: z.string().optional().describe("promote — candidate PMI id (optional)."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "selection";
@@ -11559,10 +11560,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   //     — see migration 20260805000462.
 
   // ── W5 · document_get (R) — governance document reader surfaces ──
-  mcp.tool(
+  mcp.registerTool(
     "document_get",
-    "Read governance documents (absorbs get_governance_docs + get_document_detail + get_governance_document_body + list_document_versions + get_version_diff + get_governance_change_log + get_manual_section). Set `mode`: 'list' ([doc_type]), 'detail' (document_id → doc + current version + active chain + signoffs + comment counts), 'body' (document_id → sanitized HTML + server-rendered Markdown + section_anchors of the current LOCKED version — informational, NOT legal advice), 'versions' (document_id), 'diff' (version_a + version_b [+ include_content]), 'changelog' ([since, limit, include_payload]), 'manual' ([section, lang]). Authority is enforced by each RPC: the visibility_class ceiling (public/active_members/legal_scoped) gates detail/body/diff; legal_scoped needs manage_member or a current signature. Read-only. Stable envelope.",
-    {
+    { description: "Read governance documents (absorbs get_governance_docs + get_document_detail + get_governance_document_body + list_document_versions + get_version_diff + get_governance_change_log + get_manual_section). Set `mode`: 'list' ([doc_type]), 'detail' (document_id → doc + current version + active chain + signoffs + comment counts), 'body' (document_id → sanitized HTML + server-rendered Markdown + section_anchors of the current LOCKED version — informational, NOT legal advice), 'versions' (document_id), 'diff' (version_a + version_b [+ include_content]), 'changelog' ([since, limit, include_payload]), 'manual' ([section, lang]). Authority is enforced by each RPC: the visibility_class ceiling (public/active_members/legal_scoped) gates detail/body/diff; legal_scoped needs manage_member or a current signature. Read-only. Stable envelope.",
+    inputSchema: z.object({
       mode: z.enum(["list", "detail", "body", "versions", "diff", "changelog", "manual"]).describe("Read surface."),
       document_id: z.string().optional().describe("detail / body / versions — governance_documents UUID."),
       doc_type: z.string().optional().describe("list — filter (manual|cooperation_agreement|volunteer_term_template)."),
@@ -11574,7 +11575,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       include_payload: z.boolean().optional().describe("changelog — include per-event payload (default true)."),
       section: z.string().optional().describe("manual — section number (e.g. '3.1') or keyword."),
       lang: z.string().optional().describe("manual — pt|en|es (default pt)."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "governance";
@@ -11639,10 +11640,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W5 · document_version_write (W) — draft/lock/manual-version lifecycle ──
-  mcp.tool(
+  mcp.registerTool(
     "document_version_write",
-    "Author governance document versions (absorbs propose_new_version + edit_document_version_draft → the single upsert_document_version RPC, plus delete_document_version_draft + lock_document_version + propose_manual_version + confirm_manual_version + cancel_manual_version_proposal + recirculate_governance_doc). Set `action`: 'create' (document_id + content_html [+ content_markdown, version_label, notes]), 'edit' (version_id + content_html [+ ...]), 'delete' (version_id — DESTRUCTIVE→confirm), 'lock' (version_id + gates[] [+ change_class]), 'propose_manual' (version_label [+ notes]), 'confirm_manual' (proposal_id — publishes the Manual→confirm), 'cancel_manual' (proposal_id [+ reason]), 'recirculate' (chain_id [+ dry_run(default true), recipient_emails]). Authority: manage_member for version drafts/lock/recirculate, manage_platform for the manual-version 2-of-N flow. Stable envelope.",
-    {
+    { description: "Author governance document versions (absorbs propose_new_version + edit_document_version_draft → the single upsert_document_version RPC, plus delete_document_version_draft + lock_document_version + propose_manual_version + confirm_manual_version + cancel_manual_version_proposal + recirculate_governance_doc). Set `action`: 'create' (document_id + content_html [+ content_markdown, version_label, notes]), 'edit' (version_id + content_html [+ ...]), 'delete' (version_id — DESTRUCTIVE→confirm), 'lock' (version_id + gates[] [+ change_class]), 'propose_manual' (version_label [+ notes]), 'confirm_manual' (proposal_id — publishes the Manual→confirm), 'cancel_manual' (proposal_id [+ reason]), 'recirculate' (chain_id [+ dry_run(default true), recipient_emails]). Authority: manage_member for version drafts/lock/recirculate, manage_platform for the manual-version 2-of-N flow. Stable envelope.",
+    inputSchema: z.object({
       action: z.enum(["create", "edit", "delete", "lock", "propose_manual", "confirm_manual", "cancel_manual", "recirculate"]).describe("Version operation."),
       document_id: z.string().optional().describe("create — governance_documents UUID."),
       version_id: z.string().optional().describe("edit / delete / lock — document_versions UUID."),
@@ -11658,7 +11659,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       dry_run: z.boolean().optional().describe("recirculate — preview without executing (default true)."),
       recipient_emails: z.array(z.string()).optional().describe("recirculate — explicit recipient override."),
       confirm: z.boolean().optional().describe("delete / confirm_manual — pass confirm=true to execute; otherwise a preview (ADR-0018)."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "governance";
@@ -11729,10 +11730,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W5 · document_comment (W) — clause-anchored review comments ──
-  mcp.tool(
+  mcp.registerTool(
     "document_comment",
-    "Comment on a governance document version (absorbs add_document_comment[→create_document_comment] + resolve_document_comment + list_document_comments). Set `action`: 'add' (version_id + clause_anchor + body + visibility [+ parent_id]), 'resolve' (comment_id [+ resolution_note]), 'list' (version_id [+ include_resolved, include_prior_versions]). Authority: participate_in_governance_review (add) / author-or-review (resolve). NOTE: visibility is 'curator_only' | 'submitter_only' | 'change_notes' (the raw tool's 'public'/'signers_only'/'private' were rejected by the RPC on every call — fixed here). Stable envelope.",
-    {
+    { description: "Comment on a governance document version (absorbs add_document_comment[→create_document_comment] + resolve_document_comment + list_document_comments). Set `action`: 'add' (version_id + clause_anchor + body + visibility [+ parent_id]), 'resolve' (comment_id [+ resolution_note]), 'list' (version_id [+ include_resolved, include_prior_versions]). Authority: participate_in_governance_review (add) / author-or-review (resolve). NOTE: visibility is 'curator_only' | 'submitter_only' | 'change_notes' (the raw tool's 'public'/'signers_only'/'private' were rejected by the RPC on every call — fixed here). Stable envelope.",
+    inputSchema: z.object({
       action: z.enum(["add", "resolve", "list"]).describe("Comment operation."),
       version_id: z.string().optional().describe("add / list — document_versions UUID."),
       clause_anchor: z.string().optional().describe("add — clause/section anchor (e.g. '§2.5', 'Art. 4')."),
@@ -11743,7 +11744,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       resolution_note: z.string().optional().describe("resolve — optional note."),
       include_resolved: z.boolean().optional().describe("list — include resolved comments (default false)."),
       include_prior_versions: z.boolean().optional().describe("list — include comments from prior versions (default false)."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "governance";
@@ -11778,10 +11779,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W5 · change_request (W) — CR submit/list + review/approve (review/approve absorbed post-#1397) ──
-  mcp.tool(
+  mcp.registerTool(
     "change_request",
-    "Governance change requests (absorbs submit_change_request + list_change_requests[→get_change_requests] + review_change_request + approve_change_request). Set `action`: 'submit' (title + description + cr_type [+ manual_section_ids, gc_references, impact_level, impact_description, justification]); 'list' ([status, cr_type]); 'review' (cr_id + review_action) — lifecycle review by manage_platform / curate_content / sponsor / chapter_liaison; review_action is 'approve' | 'reject' | 'request_changes' | 'withdraw' | 'resubmit'. 'implement' is intentionally NOT offered: the approved→implemented transition (publishing a Manual version) is done ONLY via the 2-of-N flow document_version_write action='propose_manual'/'confirm_manual' (ADR-0044, #1397). 'approve' (cr_id + vote) — record your sponsor-quorum signoff; vote is 'approved' | 'rejected' | 'abstained' (only sponsor×sponsor approvals count toward quorum, #1397). cr_type is 'editorial' | 'operational' | 'structural' | 'emergency'. impact_level 'critical' maps priority→'high' (migration 20260805000459). Authority enforced per-RPC (all fail-closed for anon). Stable envelope.",
-    {
+    { description: "Governance change requests (absorbs submit_change_request + list_change_requests[→get_change_requests] + review_change_request + approve_change_request). Set `action`: 'submit' (title + description + cr_type [+ manual_section_ids, gc_references, impact_level, impact_description, justification]); 'list' ([status, cr_type]); 'review' (cr_id + review_action) — lifecycle review by manage_platform / curate_content / sponsor / chapter_liaison; review_action is 'approve' | 'reject' | 'request_changes' | 'withdraw' | 'resubmit'. 'implement' is intentionally NOT offered: the approved→implemented transition (publishing a Manual version) is done ONLY via the 2-of-N flow document_version_write action='propose_manual'/'confirm_manual' (ADR-0044, #1397). 'approve' (cr_id + vote) — record your sponsor-quorum signoff; vote is 'approved' | 'rejected' | 'abstained' (only sponsor×sponsor approvals count toward quorum, #1397). cr_type is 'editorial' | 'operational' | 'structural' | 'emergency'. impact_level 'critical' maps priority→'high' (migration 20260805000459). Authority enforced per-RPC (all fail-closed for anon). Stable envelope.",
+    inputSchema: z.object({
       action: z.enum(["submit", "list", "review", "approve"]).describe("CR operation."),
       title: z.string().optional().describe("submit — short title."),
       description: z.string().optional().describe("submit — detailed description."),
@@ -11797,7 +11798,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       vote: z.enum(["approved", "rejected", "abstained"]).optional().describe("approve — your sponsor-quorum signoff."),
       notes: z.string().optional().describe("review — optional review notes."),
       comment: z.string().optional().describe("approve — optional comment recorded with the signoff."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "governance";
@@ -11838,10 +11839,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W5 · signature_flow (W) — IP ratification signing + signature reads ──
-  mcp.tool(
+  mcp.registerTool(
     "signature_flow",
-    "IP-ratification / cooperation-agreement approval-chain signing (absorbs sign_ratification_gate[→sign_ip_ratification] + get_pending_ratifications + list_my_signatures[→get_my_signatures] + get_chain_audit_report). Set `action`: 'sign' (chain_id + gate_kind [+ signoff_type, sections_verified(JSON string), comment_body, ue_consent_49_1_a]), 'pending' (docs awaiting YOUR signoff), 'my_signatures' ([include_superseded] — your signature history), 'chain_audit' (chain_id — full signoff timeline). Authority: the RPC scopes each gate to eligible signers + sequential order; EU signers need Art. 49(1)(a) consent for external_signer gates. Stable envelope.",
-    {
+    { description: "IP-ratification / cooperation-agreement approval-chain signing (absorbs sign_ratification_gate[→sign_ip_ratification] + get_pending_ratifications + list_my_signatures[→get_my_signatures] + get_chain_audit_report). Set `action`: 'sign' (chain_id + gate_kind [+ signoff_type, sections_verified(JSON string), comment_body, ue_consent_49_1_a]), 'pending' (docs awaiting YOUR signoff), 'my_signatures' ([include_superseded] — your signature history), 'chain_audit' (chain_id — full signoff timeline). Authority: the RPC scopes each gate to eligible signers + sequential order; EU signers need Art. 49(1)(a) consent for external_signer gates. Stable envelope.",
+    inputSchema: z.object({
       action: z.enum(["sign", "pending", "my_signatures", "chain_audit"]).describe("Signature operation."),
       chain_id: z.string().optional().describe("sign / chain_audit — approval_chains UUID."),
       gate_kind: z.string().optional().describe("sign — gate kind (curator|leader_awareness|submitter_acceptance|chapter_witness|president_go|cert_director_go|member_ratification|external_signer)."),
@@ -11850,7 +11851,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       comment_body: z.string().optional().describe("sign — optional comment."),
       ue_consent_49_1_a: z.boolean().optional().describe("sign — GDPR/LGPD Art. 49(1)(a) consent (required for external_signer)."),
       include_superseded: z.boolean().optional().describe("my_signatures — include superseded ratifications (default false)."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "governance";
@@ -11888,10 +11889,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W5 · certificate_manage (R/W) — certificate issuance/verification (NO countersign) ──
-  mcp.tool(
+  mcp.registerTool(
     "certificate_manage",
-    "Certificate lifecycle (absorbs issue_certificate + update_certificate + verify_certificate + get_all_certificates + get_my_certificates + exec_cert_timeline). Set `action`: 'issue' (member_id + title + type [+ cycle, language, period_start, period_end, function_role, description] — DESTRUCTIVE→confirm), 'update' (cert_id + typed fields — confirm), 'revoke' (#2701: cert_id + reason — manage_member; status passa a revoked, a verificacao publica responde invalido, o membro recebe aviso no sino com o motivo e a auditoria registra; o Termo de Voluntariado NAO e revogado aqui, e sim pelo distrato — DESTRUCTIVE→confirm), 'verify' (code — public), 'list' ([status, search, include_volunteer_agreements] — admin), 'my' ([include_volunteer_agreements] — self), 'timeline' ([months] — admin). Inputs are validated BEFORE dispatch (title required, type/language enums, cycle coerced to int) so a bad payload returns a clean error instead of a DB constraint crash (root cause of the 18/27 issue_certificate failures). Authority: curate_content / manager / superadmin (issue/update/list/timeline). NOTE: counter_sign stays RAW — countersign is the Dir. de Voluntariados' exclusive act, never automated. Stable envelope.",
-    {
+    { description: "Certificate lifecycle (absorbs issue_certificate + update_certificate + verify_certificate + get_all_certificates + get_my_certificates + exec_cert_timeline). Set `action`: 'issue' (member_id + title + type [+ cycle, language, period_start, period_end, function_role, description] — DESTRUCTIVE→confirm), 'update' (cert_id + typed fields — confirm), 'revoke' (#2701: cert_id + reason — manage_member; status passa a revoked, a verificacao publica responde invalido, o membro recebe aviso no sino com o motivo e a auditoria registra; o Termo de Voluntariado NAO e revogado aqui, e sim pelo distrato — DESTRUCTIVE→confirm), 'verify' (code — public), 'list' ([status, search, include_volunteer_agreements] — admin), 'my' ([include_volunteer_agreements] — self), 'timeline' ([months] — admin). Inputs are validated BEFORE dispatch (title required, type/language enums, cycle coerced to int) so a bad payload returns a clean error instead of a DB constraint crash (root cause of the 18/27 issue_certificate failures). Authority: curate_content / manager / superadmin (issue/update/list/timeline). NOTE: counter_sign stays RAW — countersign is the Dir. de Voluntariados' exclusive act, never automated. Stable envelope.",
+    inputSchema: z.object({
       action: z.enum(["issue", "update", "revoke", "verify", "list", "my", "timeline"]).describe("Certificate operation."),
       member_id: z.string().optional().describe("issue — recipient members UUID."),
       title: z.string().optional().describe("issue — certificate title (required for issue)."),
@@ -11910,7 +11911,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       include_volunteer_agreements: z.boolean().optional().describe("list / my — include volunteer agreements (default false)."),
       months: z.number().optional().describe("timeline — months back (default 12)."),
       confirm: z.boolean().optional().describe("issue / update / revoke — pass confirm=true to execute; otherwise a preview (ADR-0018)."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "governance";
@@ -11983,10 +11984,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W5 · ip_exclusion (R/W) — PI-exclusion declarations + Anexo I (doc7 / ADR-0101) ──
-  mcp.tool(
+  mcp.registerTool(
     "ip_exclusion",
-    "PI-exclusion declarations — doc7 'Declaração de Exclusão de PI e Autoria Independente' (absorbs list_my_exclusion_declarations + get_exclusion_declaration + create_exclusion_declaration + register_exclusion_asset + revoke_exclusion_declaration + export_anexo_i). Set `action`: 'list' (your declarations), 'get' (declaration_id), 'create' ([title] → returns declaration_id), 'add_asset' (declaration_id + title + sha256 [+ nature, author_label, work_created_on, source_ref, reinforcement] — DIGEST-ONLY, the file never leaves the Núcleo), 'revoke' (declaration_id — TERMINAL→confirm), 'export' (declaration_id → filled Anexo I). Declarant self-service (a view_pii admin gets an org-fenced read, logged). Stable envelope.",
-    {
+    { description: "PI-exclusion declarations — doc7 'Declaração de Exclusão de PI e Autoria Independente' (absorbs list_my_exclusion_declarations + get_exclusion_declaration + create_exclusion_declaration + register_exclusion_asset + revoke_exclusion_declaration + export_anexo_i). Set `action`: 'list' (your declarations), 'get' (declaration_id), 'create' ([title] → returns declaration_id), 'add_asset' (declaration_id + title + sha256 [+ nature, author_label, work_created_on, source_ref, reinforcement] — DIGEST-ONLY, the file never leaves the Núcleo), 'revoke' (declaration_id — TERMINAL→confirm), 'export' (declaration_id → filled Anexo I). Declarant self-service (a view_pii admin gets an org-fenced read, logged). Stable envelope.",
+    inputSchema: z.object({
       action: z.enum(["list", "get", "create", "add_asset", "revoke", "export"]).describe("PI-exclusion operation."),
       declaration_id: z.string().optional().describe("get / add_asset / revoke / export — declaration UUID."),
       title: z.string().optional().describe("create — declaration title; add_asset — work title (required for add_asset)."),
@@ -11997,7 +11998,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       source_ref: z.string().optional().describe("add_asset — path/URL reference."),
       reinforcement: z.string().optional().describe("add_asset — optional reinforcement note."),
       confirm: z.boolean().optional().describe("revoke — pass confirm=true to execute the TERMINAL revocation; otherwise a preview (ADR-0018)."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "governance";
@@ -12063,16 +12064,16 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   // ═══════════════════════════════════════════════════════════════════════════
 
   // ── W6a · comms_report (R) — comms dashboards / metrics / pipeline / member-card ──
-  mcp.tool(
+  mcp.registerTool(
     "comms_report",
-    "Communications reporting surface (absorbs get_comms_dashboard/metrics_by_channel/pipeline/pending_webinars/member_comms_card/campaign_analytics/notifications_analytics). Set `scope`: 'dashboard', 'metrics_by_channel', 'pipeline', 'pending_webinars', 'member_card' (query|person_id), 'campaign' (send_id), 'notifications' (window_days). Requires comms authority (manage_comms OR manage_member OR write_board). Confidential-initiative rows are excluded by the underlying RPC gates (mig 447 / comms_pipeline). Stable envelope.",
-    {
+    { description: "Communications reporting surface (absorbs get_comms_dashboard/metrics_by_channel/pipeline/pending_webinars/member_comms_card/campaign_analytics/notifications_analytics). Set `scope`: 'dashboard', 'metrics_by_channel', 'pipeline', 'pending_webinars', 'member_card' (query|person_id), 'campaign' (send_id), 'notifications' (window_days). Requires comms authority (manage_comms OR manage_member OR write_board). Confidential-initiative rows are excluded by the underlying RPC gates (mig 447 / comms_pipeline). Stable envelope.",
+    inputSchema: z.object({
       scope: z.enum(["dashboard","metrics_by_channel","pipeline","pending_webinars","member_card","campaign","notifications"]).describe("Which comms surface."),
       query: z.string().optional().describe("scope='member_card' — free-text member search."),
       person_id: z.string().optional().describe("scope='member_card' — persons.id (UUID)."),
       send_id: z.string().optional().describe("scope='campaign' — campaign send UUID."),
       window_days: z.number().optional().describe("scope='notifications' — lookback window (default 30)."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "comms";
@@ -12109,10 +12110,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W6a · comms_post (W) — scheduled social posts + tribe notifications ──
-  mcp.tool(
+  mcp.registerTool(
     "comms_post",
-    "Communications write surface (absorbs schedule_comms_post/cancel_scheduled_comms_post/list_scheduled_comms_posts/send_notification_to_tribe). Set `action`: 'schedule' (channel+media_type+payload+scheduled_at), 'cancel' (id), 'list' (channel?/status?), 'notify_tribe' (title+body). schedule/cancel/list require manage_comms; notify_tribe requires write and broadcasts to YOUR active tribe. WARNING: IG collab/user-tags/story link-stickers and LinkedIn mentions are NOT automatable (#1374) — do them manually in the app. COPY POR REDE (#1495): LinkedIn sem hashtag, sem parágrafo institucional do Núcleo, CTA 'Link do evento:' sem emoji; Instagram leva hashtags e 'link na bio' (URL não é clicável lá). Violação volta em warnings, não bloqueia. Stable envelope.",
-    {
+    { description: "Communications write surface (absorbs schedule_comms_post/cancel_scheduled_comms_post/list_scheduled_comms_posts/send_notification_to_tribe). Set `action`: 'schedule' (channel+media_type+payload+scheduled_at), 'cancel' (id), 'list' (channel?/status?), 'notify_tribe' (title+body). schedule/cancel/list require manage_comms; notify_tribe requires write and broadcasts to YOUR active tribe. WARNING: IG collab/user-tags/story link-stickers and LinkedIn mentions are NOT automatable (#1374) — do them manually in the app. COPY POR REDE (#1495): LinkedIn sem hashtag, sem parágrafo institucional do Núcleo, CTA 'Link do evento:' sem emoji; Instagram leva hashtags e 'link na bio' (URL não é clicável lá). Violação volta em warnings, não bloqueia. Stable envelope.",
+    inputSchema: z.object({
       action: z.enum(["schedule","cancel","list","notify_tribe"]).describe("Which comms write."),
       channel: z.enum(["instagram","linkedin"]).optional().describe("schedule/list — channel."),
       media_type: z.enum(["IMAGE","CAROUSEL","REELS","STORIES","TEXT","VIDEO","ARTICLE","DOCUMENT"]).optional().describe("schedule — media type (must fit the channel)."),
@@ -12127,7 +12128,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       title: z.string().optional().describe("notify_tribe — notification title."),
       body: z.string().optional().describe("notify_tribe — notification body."),
       link: z.string().optional().describe("notify_tribe — optional URL."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "comms";
@@ -12185,10 +12186,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W6a · webinar_manage (W) — webinar proposal lifecycle ──
-  mcp.tool(
+  mcp.registerTool(
     "webinar_manage",
-    "Webinar proposal lifecycle (absorbs create/update/review/convert_webinar_proposal + list_webinar_proposals + list_tribe_webinars + update_webinar_comms_assets). Set `action`: 'create' (title+format), 'update' (proposal_id), 'review' (proposal_id+decision — manage_event), 'convert' (proposal_id+scheduled_at+chapter_code — manage_event), 'list' (status?), 'list_tribe' (status?), 'update_assets' (webinar_id — comms/board/admin). create/update are open to any active member (RPC scopes proposer/committee). format: palestra|painel|dupla|lightning|workshop. Stable envelope.",
-    {
+    { description: "Webinar proposal lifecycle (absorbs create/update/review/convert_webinar_proposal + list_webinar_proposals + list_tribe_webinars + update_webinar_comms_assets). Set `action`: 'create' (title+format), 'update' (proposal_id), 'review' (proposal_id+decision — manage_event), 'convert' (proposal_id+scheduled_at+chapter_code — manage_event), 'list' (status?), 'list_tribe' (status?), 'update_assets' (webinar_id — comms/board/admin). create/update are open to any active member (RPC scopes proposer/committee). format: palestra|painel|dupla|lightning|workshop. Stable envelope.",
+    inputSchema: z.object({
       action: z.enum(["create","update","review","convert","list","list_tribe","update_assets"]).describe("Which webinar operation."),
       proposal_id: z.string().optional().describe("update/review/convert — proposal UUID."),
       proposed_title: z.string().optional().describe("create/update — title."),
@@ -12212,7 +12213,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       sympla_event_url: z.string().optional().describe("update_assets — Sympla URL."),
       promo_kit_url: z.string().optional().describe("update_assets — promo kit URL."),
       mark_kickoff: z.boolean().optional().describe("update_assets — mark comms kickoff now."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "comms";
@@ -12261,10 +12262,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W6a · idea_pipeline (R/W) — publication/content idea funnel + research pipeline ──
-  mcp.tool(
+  mcp.registerTool(
     "idea_pipeline",
-    "Publication/content idea funnel (absorbs get_idea_pipeline/propose_publication_idea/advance_idea_stage/fork_idea_to_channel/link_idea_to_series + get_research_pipeline). Set `action`: 'list' (tribe_id?/stage?/series_id?), 'propose' (title [+source_type & source_id paired]), 'advance' (idea_id+new_stage), 'fork' (idea_id+channel), 'link_series' (idea_id+series_id), 'research'. Any active member may propose; advance to approved/published and research are gated by the RPC/committee. Stable envelope.",
-    {
+    { description: "Publication/content idea funnel (absorbs get_idea_pipeline/propose_publication_idea/advance_idea_stage/fork_idea_to_channel/link_idea_to_series + get_research_pipeline). Set `action`: 'list' (tribe_id?/stage?/series_id?), 'propose' (title [+source_type & source_id paired]), 'advance' (idea_id+new_stage), 'fork' (idea_id+channel), 'link_series' (idea_id+series_id), 'research'. Any active member may propose; advance to approved/published and research are gated by the RPC/committee. Stable envelope.",
+    inputSchema: z.object({
       action: z.enum(["list","propose","advance","fork","link_series","research"]).describe("Which idea operation."),
       idea_id: z.string().optional().describe("advance/fork/link_series — idea UUID."),
       title: z.string().optional().describe("propose — idea title."),
@@ -12287,7 +12288,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       payload_hint: z.record(z.string(), z.any()).optional().describe("fork — payload hints."),
       position: z.number().optional().describe("link_series — position in series."),
       stage_filter: z.string().optional().describe("list — filter by stage."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "content";
@@ -12327,10 +12328,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W6a · drive_links (R/W) — link/register Drive folders & files ──
-  mcp.tool(
+  mcp.registerTool(
     "drive_links",
-    "Drive folder/file linking (absorbs link/unlink/get_initiative_drive_links + link/unlink/get_board_drive_links + register_card_drive_file + list_card_drive_files + list_drive_discoveries). Set `action`: 'link_initiative', 'unlink_initiative' (link_id), 'list_initiative' (initiative_id), 'link_board', 'unlink_board' (link_id), 'list_board' (board_id), 'register_file' (board_item_id+drive_file_id+drive_file_url+filename), 'list_files' (board_item_id), 'discoveries' (initiative_id?). Authority is enforced by each RPC (link=manage_member OR write/board_admin; reads carry #785). NOTE: text upload + subfolder creation stay in the raw upload_text_to_drive_folder / create_drive_subfolder tools (service-account operations). Stable envelope.",
-    {
+    { description: "Drive folder/file linking (absorbs link/unlink/get_initiative_drive_links + link/unlink/get_board_drive_links + register_card_drive_file + list_card_drive_files + list_drive_discoveries). Set `action`: 'link_initiative', 'unlink_initiative' (link_id), 'list_initiative' (initiative_id), 'link_board', 'unlink_board' (link_id), 'list_board' (board_id), 'register_file' (board_item_id+drive_file_id+drive_file_url+filename), 'list_files' (board_item_id), 'discoveries' (initiative_id?). Authority is enforced by each RPC (link=manage_member OR write/board_admin; reads carry #785). NOTE: text upload + subfolder creation stay in the raw upload_text_to_drive_folder / create_drive_subfolder tools (service-account operations). Stable envelope.",
+    inputSchema: z.object({
       action: z.enum(["link_initiative","unlink_initiative","list_initiative","link_board","unlink_board","list_board","register_file","list_files","discoveries"]).describe("Which drive-link operation."),
       initiative_id: z.string().optional().describe("link_initiative/list_initiative/discoveries — initiative UUID."),
       board_id: z.string().optional().describe("link_board/list_board — board UUID."),
@@ -12349,7 +12350,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       status_filter: z.string().optional().describe("discoveries — status filter."),
       limit: z.number().optional().describe("discoveries — max rows."),
       offset: z.number().optional().describe("discoveries — offset."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "drive";
@@ -12399,10 +12400,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W6a · drive_access_admin (W) — ADR-0124 provisioning ledger + revocations ──
-  mcp.tool(
+  mcp.registerTool(
     "drive_access_admin",
-    "Drive membership-grant administration (#1376 / ADR-0124; absorbs admin_list_membership_drive_grants + get_membership_drive_grant_health + approve/bulk_approve_drive_revocations + list_drive_revocation_pending + get_drive_discovery_health). Set `action`: 'list_grants' (status?/initiative_id?), 'grant_health', 'approve_revocation' (audit_id), 'bulk_approve_revocation' (member_id), 'revocation_pending', 'discovery_health'. GP/DPO cockpit — requires manage_platform or manage_member; each RPC re-enforces. NOTE: provision_initiative_drive + reconcile_initiative_drive_access stay raw (service-account orchestrations; the auto-grant cron uses the ADR-0028 bypass, not this path). Stable envelope.",
-    {
+    { description: "Drive membership-grant administration (#1376 / ADR-0124; absorbs admin_list_membership_drive_grants + get_membership_drive_grant_health + approve/bulk_approve_drive_revocations + list_drive_revocation_pending + get_drive_discovery_health). Set `action`: 'list_grants' (status?/initiative_id?), 'grant_health', 'approve_revocation' (audit_id), 'bulk_approve_revocation' (member_id), 'revocation_pending', 'discovery_health'. GP/DPO cockpit — requires manage_platform or manage_member; each RPC re-enforces. NOTE: provision_initiative_drive + reconcile_initiative_drive_access stay raw (service-account orchestrations; the auto-grant cron uses the ADR-0028 bypass, not this path). Stable envelope.",
+    inputSchema: z.object({
       action: z.enum(["list_grants","grant_health","approve_revocation","bulk_approve_revocation","revocation_pending","discovery_health"]).describe("Which drive-admin operation."),
       status: z.string().optional().describe("list_grants — status filter (granted|failed|already_present|pending_grant|skipped)."),
       initiative_id: z.string().optional().describe("list_grants — initiative UUID filter."),
@@ -12410,7 +12411,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       offset: z.number().optional().describe("list_grants — offset."),
       audit_id: z.string().optional().describe("approve_revocation — audit row UUID."),
       member_id: z.string().optional().describe("bulk_approve_revocation — member UUID."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "drive";
@@ -12446,10 +12447,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W6a · partner_crm (R/W) — partner entities, interactions, pipeline, card links ──
-  mcp.tool(
+  mcp.registerTool(
     "partner_crm",
-    "Partner CRM (absorbs manage_partner/log_partner_interaction/list_partner_interactions/get_partner_pipeline/get_partner_followups/search_partner_cards/link/unlink_partner_to_card/list_partner_cards/list_card_partners). Reads require view_partner; writes require manage_partner. Set `action`: 'search' (cards), 'list_cards' (partner_entity_id), 'card_partners' (board_item_id), 'pipeline', 'followups', 'interactions' (partner_id), 'manage' (entity_action create|update), 'log_interaction' (partner_id+interaction_type+summary), 'link_card', 'unlink_card'. interaction_type is validated against the live CHECK (email|whatsapp|linkedin|call|meeting|note|status_change). Card joins carry #785. Stable envelope.",
-    {
+    { description: "Partner CRM (absorbs manage_partner/log_partner_interaction/list_partner_interactions/get_partner_pipeline/get_partner_followups/search_partner_cards/link/unlink_partner_to_card/list_partner_cards/list_card_partners). Reads require view_partner; writes require manage_partner. Set `action`: 'search' (cards), 'list_cards' (partner_entity_id), 'card_partners' (board_item_id), 'pipeline', 'followups', 'interactions' (partner_id), 'manage' (entity_action create|update), 'log_interaction' (partner_id+interaction_type+summary), 'link_card', 'unlink_card'. interaction_type is validated against the live CHECK (email|whatsapp|linkedin|call|meeting|note|status_change). Card joins carry #785. Stable envelope.",
+    inputSchema: z.object({
       action: z.enum(["search","list_cards","card_partners","pipeline","followups","interactions","manage","log_interaction","link_card","unlink_card"]).describe("Which partner operation."),
       partner_id: z.string().optional().describe("interactions/log_interaction — partner_entities UUID."),
       partner_entity_id: z.string().optional().describe("list_cards/link_card/unlink_card — partner_entities UUID."),
@@ -12472,7 +12473,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       outcome: z.string().optional().describe("log_interaction — outcome/decision."),
       next_action: z.string().optional().describe("log_interaction — planned next step."),
       follow_up_date: z.string().optional().describe("log_interaction — YYYY-MM-DD."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "partners";
@@ -12525,10 +12526,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W6b · gamification_report (R) — XP/rankings/champions/rules; RPCs self-gate (view_pii for cross-member) ──
-  mcp.tool(
+  mcp.registerTool(
     "gamification_report",
-    "Gamification surface (absorbs get_my_gamification_stats/get_member_cycle_xp/get_member_xp_pillars/get_member_champions_history/get_champions_ranking/get_gamification_rules_catalog/get_initiative_gamification/get_tribe_gamification/get_cpmai_leaderboard/get_public_trail_ranking). Set `scope`: 'mine', 'member_xp' (member_id), 'member_pillars' (member_id [+ cycle_code, xp_scope]), 'member_champions' (member_id), 'champions_ranking' ([scope_kind global|initiative, scope_id, cycle_code, limit]), 'rules', 'initiative' (initiative_id), 'tribe' (tribe_id), 'cpmai_leaderboard' ([course_id]), 'trail_ranking'. Authority enforced by each RPC (self free; cross-member XP requires view_pii; aggregates + leaderboards public-safe by design; LGPD gamification_opt_out respected). Read-only. Stable envelope.",
-    {
+    { description: "Gamification surface (absorbs get_my_gamification_stats/get_member_cycle_xp/get_member_xp_pillars/get_member_champions_history/get_champions_ranking/get_gamification_rules_catalog/get_initiative_gamification/get_tribe_gamification/get_cpmai_leaderboard/get_public_trail_ranking). Set `scope`: 'mine', 'member_xp' (member_id), 'member_pillars' (member_id [+ cycle_code, xp_scope]), 'member_champions' (member_id), 'champions_ranking' ([scope_kind global|initiative, scope_id, cycle_code, limit]), 'rules', 'initiative' (initiative_id), 'tribe' (tribe_id), 'cpmai_leaderboard' ([course_id]), 'trail_ranking'. Authority enforced by each RPC (self free; cross-member XP requires view_pii; aggregates + leaderboards public-safe by design; LGPD gamification_opt_out respected). Read-only. Stable envelope.",
+    inputSchema: z.object({
       scope: z.enum(["mine","member_xp","member_pillars","member_champions","champions_ranking","rules","initiative","tribe","cpmai_leaderboard","trail_ranking"]).describe("Which gamification surface."),
       member_id: z.string().optional().describe("member_xp/member_pillars/member_champions — members UUID."),
       initiative_id: z.string().optional().describe("initiative — initiatives UUID."),
@@ -12539,7 +12540,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       scope_id: z.string().optional().describe("champions_ranking — initiative UUID when scope_kind='initiative'."),
       course_id: z.string().optional().describe("cpmai_leaderboard — course UUID (optional)."),
       limit: z.number().int().optional().describe("champions_ranking — max rows (default 20, cap 100)."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "gamification";
@@ -12585,10 +12586,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W6b · champion_award (W) — award/revoke; RPC-gated (org-scope OR initiative grant); merit-immutability ──
-  mcp.tool(
+  mcp.registerTool(
     "champion_award",
-    "Champion recognition (absorbs award_champion/revoke_champion). Set `action`: 'award' (recipient_id + surface general|tribe|deliverable + context_kind event|deliverable|artifact + context_id + criteria_met[] (1-4 slugs valid for the surface, from champion_criteria_catalog) + justification (>=50 chars)), 'revoke' (champion_id + reason). Authority enforced by the RPC: general surface requires an org-scope award_champion grantor; tribe/deliverable require award_champion on the target initiative; revoke is grantor-within-window OR platform admin. Merit-immutability — a champion recognizes work the recipient DID; awards are additive and never transfer completed-work credit. Stable envelope.",
-    {
+    { description: "Champion recognition (absorbs award_champion/revoke_champion). Set `action`: 'award' (recipient_id + surface general|tribe|deliverable + context_kind event|deliverable|artifact + context_id + criteria_met[] (1-4 slugs valid for the surface, from champion_criteria_catalog) + justification (>=50 chars)), 'revoke' (champion_id + reason). Authority enforced by the RPC: general surface requires an org-scope award_champion grantor; tribe/deliverable require award_champion on the target initiative; revoke is grantor-within-window OR platform admin. Merit-immutability — a champion recognizes work the recipient DID; awards are additive and never transfer completed-work credit. Stable envelope.",
+    inputSchema: z.object({
       action: z.enum(["award","revoke"]).describe("award or revoke a champion."),
       recipient_id: z.string().optional().describe("award — members UUID of the recipient (cannot be self)."),
       surface: z.enum(["general","tribe","deliverable"]).optional().describe("award — recognition surface."),
@@ -12598,7 +12599,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       justification: z.string().optional().describe("award — >=50 chars."),
       champion_id: z.string().optional().describe("revoke — champions_awarded UUID."),
       reason: z.string().optional().describe("revoke — reason."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "gamification";
@@ -12628,10 +12629,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W6b · admin_dashboard (R) — GP cockpit; each RPC self-gates (manage_platform/view_internal_analytics/view_chapter_dashboards) ──
-  mcp.tool(
+  mcp.registerTool(
     "admin_dashboard",
-    "GP/analytics cockpit (absorbs get_admin_dashboard/get_annual_kpis/get_chapter_dashboard/get_chapter_needs/get_in_dashboard/get_vep_divergence_report/get_volunteer_funnel(_stats)/get_role_transitions/get+exec_cycle_report/get_cycle_evolution/get_public_impact_data/list_ai_suggestions/list_ai_processing_log). Set `scope`: 'admin', 'annual_kpis' ([cycle, year]), 'chapter' (chapter), 'chapter_needs' ([chapter]), 'in_dashboard', 'vep_divergence', 'volunteer_funnel' ([cycle_code]), 'volunteer_funnel_stats' ([cycle_id]), 'role_transitions' ([cycle_code, tribe_id, chapter]), 'cycle_report' ([cycle]), 'exec_cycle_report' ([cycle_code]), 'cycle_evolution', 'public_impact', 'ai_suggestions' (application_id [+ evaluation_type, only_pending]), 'ai_processing_log' ([application_id, purpose, status, limit]), 'unlinked_accounts' — contas de acesso sem cadastro apontando para elas (e-mail sempre MASCARADO; o cron semanal da #2285 avisa, esta e a superficie para agir). Authority enforced by each RPC (manage_platform / view_chapter_dashboards / view_internal_analytics; COI recusal on vep_divergence). Numbers come from the live RPC (grounding rule — never recite). Read-only. Stable envelope.",
-    {
+    { description: "GP/analytics cockpit (absorbs get_admin_dashboard/get_annual_kpis/get_chapter_dashboard/get_chapter_needs/get_in_dashboard/get_vep_divergence_report/get_volunteer_funnel(_stats)/get_role_transitions/get+exec_cycle_report/get_cycle_evolution/get_public_impact_data/list_ai_suggestions/list_ai_processing_log). Set `scope`: 'admin', 'annual_kpis' ([cycle, year]), 'chapter' (chapter), 'chapter_needs' ([chapter]), 'in_dashboard', 'vep_divergence', 'volunteer_funnel' ([cycle_code]), 'volunteer_funnel_stats' ([cycle_id]), 'role_transitions' ([cycle_code, tribe_id, chapter]), 'cycle_report' ([cycle]), 'exec_cycle_report' ([cycle_code]), 'cycle_evolution', 'public_impact', 'ai_suggestions' (application_id [+ evaluation_type, only_pending]), 'ai_processing_log' ([application_id, purpose, status, limit]), 'unlinked_accounts' — contas de acesso sem cadastro apontando para elas (e-mail sempre MASCARADO; o cron semanal da #2285 avisa, esta e a superficie para agir). Authority enforced by each RPC (manage_platform / view_chapter_dashboards / view_internal_analytics; COI recusal on vep_divergence). Numbers come from the live RPC (grounding rule — never recite). Read-only. Stable envelope.",
+    inputSchema: z.object({
       scope: z.enum(["admin","annual_kpis","chapter","chapter_needs","in_dashboard","vep_divergence","volunteer_funnel","volunteer_funnel_stats","role_transitions","cycle_report","exec_cycle_report","cycle_evolution","public_impact","ai_suggestions","ai_processing_log","unlinked_accounts"]).describe("Which admin surface."),
       chapter: z.string().optional().describe("chapter/chapter_needs/role_transitions — chapter code."),
       cycle: z.number().int().optional().describe("annual_kpis/cycle_report — numeric cycle."),
@@ -12645,7 +12646,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       purpose: z.string().optional().describe("ai_processing_log — purpose filter."),
       status: z.string().optional().describe("ai_processing_log — status filter."),
       limit: z.number().int().optional().describe("ai_processing_log — max rows."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "operations";
@@ -12696,10 +12697,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W6b · audit_log (R) — self PII-access free; admin audit/PII-access/export gated (manage_platform / view_pii + GP-sede) ──
-  mcp.tool(
+  mcp.registerTool(
     "audit_log",
-    "Audit + PII-access logs (absorbs get_my_pii_access_log/get_audit_log/get_pii_access_log_admin/export_audit_log_csv). Set `scope`: 'my_pii_access' ([limit]) — who accessed YOUR PII (self, free); 'audit' ([actor_id, target_id, action, date_from, date_to, limit, offset]) — org audit trail (manage_platform); 'pii_access_admin' ([target_member_id, accessor_id, days, limit]) — DPO PII-access review (manage_platform); 'export_csv' ([category, start_date, end_date]) — audit CSV (view_pii + GP/sede only). Authority enforced by each RPC. Read-only. Stable envelope.",
-    {
+    { description: "Audit + PII-access logs (absorbs get_my_pii_access_log/get_audit_log/get_pii_access_log_admin/export_audit_log_csv). Set `scope`: 'my_pii_access' ([limit]) — who accessed YOUR PII (self, free); 'audit' ([actor_id, target_id, action, date_from, date_to, limit, offset]) — org audit trail (manage_platform); 'pii_access_admin' ([target_member_id, accessor_id, days, limit]) — DPO PII-access review (manage_platform); 'export_csv' ([category, start_date, end_date]) — audit CSV (view_pii + GP/sede only). Authority enforced by each RPC. Read-only. Stable envelope.",
+    inputSchema: z.object({
       scope: z.enum(["my_pii_access","audit","pii_access_admin","export_csv"]).describe("Which log surface."),
       limit: z.number().int().optional().describe("my_pii_access/audit/pii_access_admin — row cap."),
       actor_id: z.string().optional().describe("audit — filter by actor member UUID."),
@@ -12714,7 +12715,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       category: z.string().optional().describe("export_csv — category filter (default 'all')."),
       start_date: z.string().optional().describe("export_csv — YYYY-MM-DD."),
       end_date: z.string().optional().describe("export_csv — YYYY-MM-DD."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "audit";
@@ -12744,10 +12745,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   );
 
   // ── W6b · lgpd_admin (W, DESTRUCTIVE) — Art.18 retroactive deletion/notification; manage_member (GP/DPO) + confirm-gate ──
-  mcp.tool(
+  mcp.registerTool(
     "lgpd_admin",
-    "LGPD Art.18 retroactive operations (absorbs lgpd_execute_retroactive_deletion/lgpd_record_retroactive_notification). Set `action`: 'record_notification' (application_id + template_version + lang [+ notification_method email|whatsapp|in_person|other, dispatched_at]) — logs a retroactive privacy notice; 'execute_deletion' (application_id + video_id + deletion_reason (>=8 chars) [+ drive_deletion_ref]) — DESTRUCTIVE: clears a video-screening transcription (irreversible, Art.18 §IV) and returns a preview unless confirm=true (ADR-0018). Both require manage_member (GP/DPO); every call writes a pii_access_log row. Stable envelope.",
-    {
+    { description: "LGPD Art.18 retroactive operations (absorbs lgpd_execute_retroactive_deletion/lgpd_record_retroactive_notification). Set `action`: 'record_notification' (application_id + template_version + lang [+ notification_method email|whatsapp|in_person|other, dispatched_at]) — logs a retroactive privacy notice; 'execute_deletion' (application_id + video_id + deletion_reason (>=8 chars) [+ drive_deletion_ref]) — DESTRUCTIVE: clears a video-screening transcription (irreversible, Art.18 §IV) and returns a preview unless confirm=true (ADR-0018). Both require manage_member (GP/DPO); every call writes a pii_access_log row. Stable envelope.",
+    inputSchema: z.object({
       action: z.enum(["record_notification","execute_deletion"]).describe("Which LGPD operation."),
       application_id: z.string().optional().describe("selection_applications UUID (both actions)."),
       template_version: z.string().optional().describe("record_notification — notice template version."),
@@ -12758,7 +12759,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       deletion_reason: z.string().optional().describe("execute_deletion — non-trivial reason (>=8 chars)."),
       drive_deletion_ref: z.string().optional().describe("execute_deletion — reference to the separate Drive-file removal."),
       confirm: z.boolean().optional().describe("execute_deletion — pass confirm=true to execute; otherwise a preview is returned (ADR-0018)."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "lgpd";
@@ -12807,10 +12808,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   // Publishing, returning, auditing and answering suggestions are NOT here; they stay on the screen
   // (ADR-0132 §2). Every write takes two calls, a preview and then confirm=true, because wiki content
   // is exactly what an injection from another source would try to plant (ADR-0132 §3, ADR-0018 D2.1).
-  mcp.tool(
+  mcp.registerTool(
     "wiki_write",
-    "Write to the Núcleo wiki through the same functions the platform screen uses (ADR-0132). Set `action`: 'context' (read-only: the initiatives where you can write, your open versions and your suggestions), 'draft' (create or update a draft: initiative_id + title + content [+ page_path, summary, doc_type, sources, epistemic_label]; or version_id to edit your own draft or returned version), 'submit' (version_id: send your draft to whoever decides), 'suggest' (page_path + body: suggest an improvement to a published page). Every write returns a PREVIEW first and only executes with confirm=true; show the preview to the person before confirming. Each version carries an epistemic label (fonte | observacao_membro | sintese_ia | pesquisa_externa); through the assistant the default is 'sintese_ia', and another label is passed only when the person states it. Publishing, returning, auditing and answering suggestions are not available here: they stay on the platform screen. Authority: the platform functions decide (members write in their own initiative; the curation committee in any). Stable envelope.",
-    {
+    { description: "Write to the Núcleo wiki through the same functions the platform screen uses (ADR-0132). Set `action`: 'context' (read-only: the initiatives where you can write, your open versions and your suggestions), 'draft' (create or update a draft: initiative_id + title + content [+ page_path, summary, doc_type, sources, epistemic_label]; or version_id to edit your own draft or returned version), 'submit' (version_id: send your draft to whoever decides), 'suggest' (page_path + body: suggest an improvement to a published page). Every write returns a PREVIEW first and only executes with confirm=true; show the preview to the person before confirming. Each version carries an epistemic label (fonte | observacao_membro | sintese_ia | pesquisa_externa); through the assistant the default is 'sintese_ia', and another label is passed only when the person states it. Publishing, returning, auditing and answering suggestions are not available here: they stay on the platform screen. Authority: the platform functions decide (members write in their own initiative; the curation committee in any). Stable envelope.",
+    inputSchema: z.object({
       action: z.enum(["context", "draft", "submit", "suggest"]).describe("Wiki write operation."),
       initiative_id: z.string().optional().describe("draft (new page): initiative UUID; action='context' lists the ones you can write in."),
       page_path: z.string().optional().describe("draft: page path under the initiative's prefix (defaults to the initiative's main page). suggest: the published page path (required)."),
@@ -12823,7 +12824,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       epistemic_label: z.enum(["fonte", "observacao_membro", "sintese_ia", "pesquisa_externa"]).optional().describe("draft: nature of the content. Default through the assistant: 'sintese_ia'."),
       body: z.string().optional().describe("suggest: the suggestion text (required)."),
       confirm: z.boolean().optional().describe("draft / submit / suggest: pass confirm=true to execute; otherwise a preview is returned (ADR-0018, ADR-0132)."),
-    },
+    }) },
     async (params: any) => {
       const start = Date.now();
       const dom = "knowledge";
@@ -13013,7 +13014,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
 // drops everything past the ~"manage_*" boundary — which is almost the entire write/action
 // surface (schedule_interview, submit_interview_scores, move_card, offboard_member, …). This
 // second surface re-exposes that dropped tail as a separate connector, reusing the SAME
-// registerTools definitions (zero body duplication) via an allowlist filter on `.tool()`.
+// registerTools definitions (zero body duplication) via an allowlist filter on `.registerTool()`.
 // Coverage is guarded by tests/contracts/1377-mcp-actions-overflow-coverage.test.mjs — if a
 // future tool addition shifts the /mcp 256 cut and drops a write tool, CI fails until it is
 // added here. Margin starts at the boundary (lock_document_version) to absorb display-name vs
@@ -13110,12 +13111,12 @@ const ACTIONS_ALLOWLIST: Set<string> = new Set([
 ]);
 
 // Wrap an McpServer so registerTools() only attaches tools whose name is in `allow`.
-// Mutates the instance's own `tool` method (the only McpServer method registerTools uses),
+// Mutates the instance's own `registerTool` method (the only McpServer method registerTools uses),
 // forwarding to the original for allowed names and no-op'ing the rest. Reuses every existing
 // tool definition with no duplication.
 function filterToAllowlist(mcp: McpServer, allow: Set<string>): McpServer {
-  const orig = mcp.tool.bind(mcp) as (...args: unknown[]) => unknown;
-  (mcp as unknown as { tool: (...a: unknown[]) => unknown }).tool = (...args: unknown[]) => {
+  const orig = mcp.registerTool.bind(mcp) as (...args: unknown[]) => unknown;
+  (mcp as unknown as { registerTool: (...a: unknown[]) => unknown }).registerTool = (...args: unknown[]) => {
     const name = args[0] as string;
     return allow.has(name) ? orig(...args) : undefined;
   };
@@ -13130,7 +13131,7 @@ function filterToAllowlist(mcp: McpServer, allow: Set<string>): McpServer {
 function countRegisteredTools(...registrars: Array<(mcp: McpServer, sb: Sb) => void>): number {
   let n = 0;
   const counter = {
-    tool: () => { n++; return undefined; },
+    registerTool: () => { n++; return undefined; },
     registerPrompt: () => undefined,
     registerResource: () => undefined,
   } as unknown as McpServer;
@@ -13174,7 +13175,7 @@ function statelessGetNotAllowed(req: Request): Response | null {
   );
 }
 
-// Teto de elementos por chamada de ferramenta (SDK 1.32.0, opção desligada por padrão). Conta itens de
+// Teto de elementos por chamada de ferramenta (SDK 1.32.0; segue em McpServerOptions no v2, #2860; opção desligada por padrão). Conta itens de
 // array e membros de objeto somados nos `arguments` de um `tools/call` e recusa com `isError` ANTES de o
 // Zod validar. Nenhum dos 36 `z.array` das ferramentas tem `.max()`, então até aqui o único teto era o
 // corpo de 4 MiB do transporte. A doc do SDK pede um valor acima do maior argumento legítimo e usa
@@ -13183,7 +13184,8 @@ function statelessGetNotAllowed(req: Request): Response | null {
 const MAX_TOOL_INPUT_ELEMENTS = 10_000;
 
 // MCP endpoint — Native Streamable HTTP via WebStandardStreamableHTTPServerTransport
-// SDK 1.32.2 handles all protocol details: initialize, session, tools/list, tool/call, SSE
+// @modelcontextprotocol/server 2.5.0 handles all protocol details: initialize, tools/list, tools/call (#2860).
+// Stateless per request and serving the 2025 spec; createMcpHandler / 2026-07-28 is a later step (caminho C).
 app.all("/mcp", async (c) => {
   const getBlocked = statelessGetNotAllowed(c.req.raw); // #1497
   if (getBlocked) return getBlocked;
@@ -13277,14 +13279,14 @@ app.get("/health", (c) => c.json({
   // #1598 — bumpado de propósito: no arco anterior o ef_version ficou igual no vivo e no fonte, e
   // o /health não serviu de testemunha do deploy (a prova teve de ser grep de sentinela no corpo
   // baixado). Bumpar aqui torna o deploy verificável por UMA chamada.
-  ef_version: "2.104.0",
+  ef_version: "2.105.0",
   surfaces: {
     "/mcp": { server: "nucleo-ia-hub", version: "2.80.0", tools: MCP_TOOL_COUNT },
     "/semantic": { server: "nucleo-ia-semantic", version: SEMANTIC_SURFACE_VERSION, tools: SEMANTIC_TOOL_COUNT },
     "/actions": { server: "nucleo-ia-actions", version: "0.2.0", tools: ACTIONS_ALLOWLIST.size },
   },
   transport: "native-streamable-http",
-  sdk: "1.32.2",
+  sdk: "@modelcontextprotocol/server@2.5.0",
 }));
 
 Deno.serve(app.fetch);

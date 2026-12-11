@@ -300,7 +300,7 @@ test('MCP: all write tools use canV4', () => {
     const toolIndex = mcp.indexOf(`"${tool}"`);
     assert.ok(toolIndex > -1, `Tool "${tool}" must exist`);
     // Find the next tool registration after this one to delimit the block
-    const nextTool = mcp.indexOf('mcp.tool(', toolIndex + 1);
+    const nextTool = mcp.indexOf('mcp.registerTool(', toolIndex + 1);
     const blockEnd = nextTool > -1 ? nextTool : mcp.length;
     const block = mcp.substring(toolIndex, blockEnd);
     assert.ok(block.includes('canV4'), `Tool "${tool}" must use canV4 for authorization`);
@@ -327,20 +327,20 @@ test('MCP #183: canonical lifecycle tools registered + explicitly gated', () => 
     'counter_sign_certificate',
   ];
   for (const tool of lifecycleTools) {
-    assert.ok(mcp.includes(`mcp.tool("${tool}"`), `Lifecycle tool "${tool}" must be registered`);
+    assert.ok(mcp.includes(`mcp.registerTool("${tool}"`), `Lifecycle tool "${tool}" must be registered`);
   }
   // No V4-authority bypass (#183 AC): the 4 new tools gate via canV4 + log every path.
   for (const tool of lifecycleTools.slice(0, 4)) {
-    const i = mcp.indexOf(`mcp.tool("${tool}"`);
-    const next = mcp.indexOf('mcp.tool(', i + 1);
+    const i = mcp.indexOf(`mcp.registerTool("${tool}"`);
+    const next = mcp.indexOf('mcp.registerTool(', i + 1);
     const block = mcp.substring(i, next > -1 ? next : mcp.length);
     assert.ok(block.includes('canV4'), `Lifecycle tool "${tool}" must gate via canV4`);
     assert.ok(block.includes('logUsage'), `Lifecycle tool "${tool}" must log to mcp_usage_log`);
   }
   // Writes (approve, reissue) must carry the two-step confirm/preview guard.
   for (const tool of ['approve_selection_application', 'reissue_agreement']) {
-    const i = mcp.indexOf(`mcp.tool("${tool}"`);
-    const next = mcp.indexOf('mcp.tool(', i + 1);
+    const i = mcp.indexOf(`mcp.registerTool("${tool}"`);
+    const next = mcp.indexOf('mcp.registerTool(', i + 1);
     const block = mcp.substring(i, next > -1 ? next : mcp.length);
     assert.ok(block.includes('confirm !== true'), `Write lifecycle tool "${tool}" must require confirm=true`);
   }

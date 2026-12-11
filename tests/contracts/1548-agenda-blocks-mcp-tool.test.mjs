@@ -18,11 +18,11 @@ import { readFileSync } from 'node:fs';
 const SRC = readFileSync('supabase/functions/nucleo-mcp/index.ts', 'utf8');
 
 const corpoDaTool = () => {
-  const i = SRC.indexOf('mcp.tool(\n    "agenda_blocks"');
+  const i = SRC.indexOf('mcp.registerTool(\n    "agenda_blocks"');
   assert.ok(i >= 0, 'a tool agenda_blocks não está registrada');
   // até o próximo registro de tool
   const rest = SRC.slice(i + 10);
-  const j = rest.indexOf('mcp.tool(');
+  const j = rest.indexOf('mcp.registerTool(');
   return rest.slice(0, j > 0 ? j : rest.length);
 };
 

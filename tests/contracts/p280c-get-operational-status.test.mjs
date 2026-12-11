@@ -34,13 +34,13 @@ function semanticBlock() {
 // Scope to the get_operational_status tool declaration specifically.
 function toolBlock() {
   const b = semanticBlock();
-  const start = b.indexOf('mcp.tool(\n    "get_operational_status"');
+  const start = b.indexOf('mcp.registerTool(\n    "get_operational_status"');
   assert.notEqual(start, -1, 'get_operational_status tool not found in semantic block (must be registered there)');
   return b.slice(start);
 }
 
 test('SPEC-280.C: get_operational_status is registered in the semantic block', () => {
-  assert.match(semanticBlock(), /mcp\.tool\(\s*"get_operational_status"/, 'registered in registerSemanticTools (the /semantic surface)');
+  assert.match(semanticBlock(), /mcp\.registerTool\(\s*"get_operational_status"/, 'registered in registerSemanticTools (the /semantic surface)');
 });
 
 test('SPEC-280.C: gated manage_platform, fail-closed via buildSemanticError', () => {

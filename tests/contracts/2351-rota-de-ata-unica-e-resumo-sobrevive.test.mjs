@@ -54,14 +54,14 @@ const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const dbGated = !!(SUPABASE_URL && SUPABASE_KEY);
 const skipMsg = 'Skipped: SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY required';
 
-/** Nomes registrados como tool MCP. A quebra de linha apos `mcp.tool(` e o estilo das semanticas. */
+/** Nomes registrados como tool MCP. A quebra de linha apos `mcp.registerTool(` e o estilo das semanticas. */
 function registeredTools(src) {
-  return new Set([...src.matchAll(/mcp\.tool\(\s*\n?\s*"([A-Za-z0-9_]+)"/g)].map((m) => m[1]));
+  return new Set([...src.matchAll(/mcp\.registerTool\(\s*\n?\s*"([A-Za-z0-9_]+)"/g)].map((m) => m[1]));
 }
 
-/** Descricao declarada de uma tool (primeiro literal apos o nome). */
+/** Descricao declarada de uma tool (o `description` do config, SDK v2 #2860). */
 function toolDescription(src, name) {
-  const re = new RegExp(`mcp\\.tool\\(\\s*\\n?\\s*"${name}"\\s*,\\s*"((?:[^"\\\\]|\\\\.)*)"`);
+  const re = new RegExp(`mcp\\.registerTool\\(\\s*\\n?\\s*"${name}"\\s*,\\s*\\{\\s*description:\\s*"((?:[^"\\\\]|\\\\.)*)"`);
   const m = src.match(re);
   assert.ok(m, `tool ${name} nao encontrada, ou a descricao nao e um literal de string`);
   return m[1];
@@ -102,7 +102,7 @@ test('#2351: absorver e ROTEAR, nao apagar — as 3 RPCs continuam despachadas p
   // a chamada do ramo VIZINHO. O recorte por ramo nao tem nenhum dos dois problemas.
   const start = EF.indexOf('"meeting_minutes"');
   assert.ok(start !== -1, 'meeting_minutes registrada');
-  const end = EF.indexOf('mcp.tool(', start + 1);
+  const end = EF.indexOf('mcp.registerTool(', start + 1);
   const bloco = maskJsComments(EF.slice(start, end === -1 ? EF.length : end));
 
   // Fronteiras reais: cada ramo vai do seu discriminador ate o proximo.

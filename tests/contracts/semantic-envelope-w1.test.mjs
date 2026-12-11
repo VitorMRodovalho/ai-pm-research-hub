@@ -48,10 +48,10 @@ function semanticBody(src) {
   return src.slice(start, end);
 }
 
-/** Split the body into per-tool blocks keyed by tool name (first string arg of mcp.tool(). */
+/** Split the body into per-tool blocks keyed by tool name (first string arg of mcp.registerTool(). */
 function toolBlocks(body) {
   const idxs = [];
-  const re = /mcp\.tool\(\s*\n?\s*"([a-zA-Z0-9_]+)"/g;
+  const re = /mcp\.registerTool\(\s*\n?\s*"([a-zA-Z0-9_]+)"/g;
   let m;
   while ((m = re.exec(body)) !== null) idxs.push({ name: m[1], at: m.index });
   const blocks = {};

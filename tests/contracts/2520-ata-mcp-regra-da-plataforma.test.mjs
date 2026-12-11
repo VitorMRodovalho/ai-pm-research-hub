@@ -29,9 +29,9 @@ const ROOT = process.cwd();
 const SRC = readFileSync(resolve(ROOT, 'supabase/functions/nucleo-mcp/index.ts'), 'utf8');
 
 function toolBlock(name) {
-  const start = SRC.search(new RegExp(`mcp\\.tool\\(\\s*\\n?\\s*"${name}"`));
+  const start = SRC.search(new RegExp(`mcp\\.registerTool\\(\\s*\\n?\\s*"${name}"`));
   assert.ok(start !== -1, `${name} registrada`);
-  const next = SRC.slice(start + 10).search(/mcp\.tool\(\s*\n?\s*"[a-zA-Z0-9_]+"/);
+  const next = SRC.slice(start + 10).search(/mcp\.registerTool\(\s*\n?\s*"[a-zA-Z0-9_]+"/);
   assert.ok(next !== -1, `fim do bloco de ${name}`);
   return maskJsComments(SRC.slice(start, start + 10 + next));
 }

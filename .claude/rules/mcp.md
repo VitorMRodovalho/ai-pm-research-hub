@@ -67,7 +67,7 @@ Three surfaces:
   ADR-0018 confirm-gated irreversible/removal verb (`card_write`, `engagement_write`, `event_write`,
   `member_lifecycle`, `selection_decide`, `document_version_write`, `ip_exclusion`, `lgpd_admin`) =
   `destructiveHint`; `openWorldHint=false` everywhere (server only touches its own Núcleo DB/Drive).
-  Applied via a `mcp.tool` wrapper (`applySemanticAnnotations` → `RegisteredTool.update({annotations})`,
+  Applied via a `mcp.registerTool` wrapper (`applySemanticAnnotations` → `RegisteredTool.update({annotations})`,
   merge-only) driven by the `SEMANTIC_TOOL_ANNOTATIONS` map — annotations are advisory hints, NEVER a
   substitute for the per-action confirm-gate/`canV4` server-side guard. Parity guarded by
   `tests/contracts/1402-semantic-tool-annotations.test.mjs`.
@@ -110,7 +110,7 @@ Three surfaces:
   `lgpd_record_retroactive_notification` FK failure + `award_champion invalid_criteria` in the 180d log were NOT
   live bugs (p239b hotfix already live; invalid_criteria = legitimate slug-not-in-catalog error).
   Raw tools stay registered (additive/deprecation). Operator SSOT: `docs/reference/SEMANTIC_TOOL_CATALOG.md`.
-  Contract guards: `tests/contracts/semantic-envelope-w{1,2,3,4,5,6a,6b}.test.mjs`. NOTE: `mcp.tool(` registrations are counted
+  Contract guards: `tests/contracts/semantic-envelope-w{1,2,3,4,5,6a,6b}.test.mjs`. NOTE: `mcp.registerTool(` registrations are counted
   differently per surface — `/semantic` tools live in `registerSemanticTools()` and must be excluded from
   the `/mcp` 256-cap computation (see the SEMANTIC_ONLY set in the #1377 test).
 - `/actions` (server: `nucleo-ia-actions` v0.2.0, #1377; annotated in #1418) — **overflow surface** for the Claude chat connector's
@@ -135,15 +135,17 @@ curl https://ldrfrvwhxsmgaabwmaik.supabase.co/functions/v1/nucleo-mcp/health
 The per-session tool-count change-history is archived at `docs/audit/MCP_RULES_TOOLCOUNT_HISTORY_ARCHIVED_2026-05-30.md`.
 
 Worker proxy paths (`nucleoia.org`; `nucleoia.vitormr.dev` is co-hosted with its own OAuth identity): `/mcp` → EF `/nucleo-mcp/mcp`; `/mcp/semantic` → EF `/nucleo-mcp/semantic`.
-Both shave the SDK `execution.taskSupport` field via post-process strip (Perplexity-spec compat). See
+Both shave the SDK `execution.taskSupport` field via post-process strip (Perplexity-spec compat). Since SDK v2
+(#2860) the field is no longer emitted (measured locally: 0 on the three surfaces), so the strip is a no-op kept as
+defense. See
 `docs/MCP_SETUP_GUIDE.md` for client routing.
 
-- Transport: `@modelcontextprotocol/sdk@1.32.2` `WebStandardStreamableHTTPServerTransport` (native).
-- Tool params: Zod schemas (`z.string()`, `z.number()`, …) — NOT plain JSON Schema objects.
+- Transport: `@modelcontextprotocol/server@2.5.0` `WebStandardStreamableHTTPServerTransport` (native, stateless, spec 2025; #2860).
+- Tool params: Zod schemas wrapped in `z.object({...})` as `inputSchema` of `registerTool` — NOT plain JSON Schema objects.
 - Auth: OAuth 2.1 via Workers (nucleoia.org; nucleoia.vitormr.dev co-hosted) → Supabase JWT. All tools log to `mcp_usage_log`.
 - Health observability tools: `get_invitation_health`, `get_lgpd_cron_health`, `get_digest_health`, `get_ots_pipeline_health`.
 
-**Audit-script note:** `scripts/audit-mcp-tool-matrix.mjs` hardcodes the /mcp endpoint and treats all `mcp.tool(`
+**Audit-script note:** `scripts/audit-mcp-tool-matrix.mjs` hardcodes the /mcp endpoint and treats all `mcp.registerTool(`
 calls as a flat list (total = /mcp + 4 /semantic). It flags the 4 semantic tools as "static-only" — expected
 post-bridge, NOT drift; a surface-aware audit is on the #280 follow-up backlog.
 
@@ -159,9 +161,10 @@ Most MCP tools share the underlying RPC name (e.g., `submit_evaluation` tool →
 
 ### 1. Duplicate tool names
 ```bash
-grep 'mcp.tool(' supabase/functions/nucleo-mcp/index.ts | awk -F'"' '{print $2}' | sort | uniq -d
+# -z reads the file as one record, so the multi-line semantic form (name on the next line) is also caught
+/usr/bin/grep -ozP 'mcp\.registerTool\(\s*"\K[a-zA-Z0-9_]+' supabase/functions/nucleo-mcp/index.ts | tr '\0' '\n' | sort | uniq -d
 ```
-Must return empty. Duplicate names cause SDK boot crash → HTTP 500 on ALL requests including `initialize`. If 500 with "already registered": rename the duplicate tool.
+Must return empty. Duplicate names make `registerTool` throw `Tool X is already registered` → HTTP 500 on ALL requests including `initialize`. If 500 with "already registered": rename the duplicate tool.
 
 ### 2. Zod 3→4 incompatibilities (sediment p122b — silent tools/list breakage)
 The project pins `npm:zod@4.6.7`. Zod-3-style usage compiles fine but breaks tools/list at request time with `Cannot read properties of undefined (reading '_zod')` — the SDK's JSON-Schema converter reaches into a key that doesn't exist and the whole list fails. Initialize keeps working, so the breakage is invisible in basic smoke tests.
@@ -206,14 +209,23 @@ Expected: `[runtime] clean (N runtime ≡ N static)`. If drift is reported (`dri
 Re-running the matrix is also useful after migrations that change RPC signatures — diff `mcp-tool-matrix.json` to see which tools call the changed RPC.
 
 ## SDK Compatibility
-- **SDK 1.32.2**: stable on Deno with native `WebStandardStreamableHTTPServerTransport`. Tool params MUST use Zod schemas. (Latest 1.x confirmed via npm `dist-tags.latest` — re-query, don't trust this line.)
+- **SDK v2, `@modelcontextprotocol/server@2.5.0`** (#2860, path B, 09/12/2026): same `WebStandardStreamableHTTPServerTransport`,
+  stateless, serving the 2025 spec (initialize negotiates 2025-06-18 / 2025-11-25 as before). Imported from the package
+  root, pinned exact; never below 2.3.0 (GHSA-jm63). Guard: `tests/contracts/2860-mcp-sdk-v2-registro.test.mjs`.
+  Behavior changes measured locally against v1 (Deno, the three surfaces): tools/list identical in names, order,
+  descriptions, annotations and schema bodies; `inputSchema.$schema` moved from draft-07 to 2020-12; an unknown tool
+  now answers a JSON-RPC error `-32602` instead of an `isError` result; `isError` texts lost the `MCP error -32602: `
+  prefix; `execution.taskSupport` is gone. Content-Type != json was already `415` on 1.32.2; `listChanged: true` was
+  already advertised. Deno 2.9 refuses npm versions younger than 24 h by default (`minimumDependencyAge`): a fresh
+  pin fails `deno check` until then.
+- **v1 history**: SDK 1.32.2 was the last v1 pin (#2217).
 - **v1.x is the MAINTENANCE line** (its README, read 2026-10-30): bug and security fixes for at least six months after the
   v2 release of 2026-07-27, and the 2026-07-28 spec is not planned for v1.x. v2 ships as separate packages
   (`@modelcontextprotocol/server`, `@modelcontextprotocol/client`). Moving to v2 changes architecture decision #3
   in CLAUDE.md, so it is a decision, never a dependency bump.
 - **1.30.1+ caps the request body at 4 MiB** (`413`, `maxRequestBodySize` on the transport) and JSON-RPC batches at 100.
   **1.32.0 adds `maxToolInputElements`** (off by default); the EF sets it on the three surfaces.
-- **Zod import**: `import { z } from "npm:zod@4.6.7";` — pinned exact (MCP is critical infra; minor zod bumps could change validation behavior silently). SDK 1.32.2 supports `zod ^3.25 || ^4.0`. Update consciously when reading release notes.
+- **Zod import**: `import { z } from "npm:zod@4.6.7";` — pinned exact (MCP is critical infra; minor zod bumps could change validation behavior silently). SDK v2 requires `zod ^4.2.0` (it converts through the authoring Zod's `~standard.jsonSchema`). Update consciously when reading release notes.
   The pin is also a security floor: GHSA-mrhx-c7xc-m3w5 (high) affects zod < 4.6.6, and this server validates arguments
   sent by external MCP clients. A zod bump also changes the advertised JSON Schema: 4.5 (#6339) writes a simple
   `anyOf` of bare types as a `type` array, which changed 2 tools per surface on the 4.3.6 → 4.6.7 bump.
@@ -230,11 +242,11 @@ Re-running the matrix is also useful after migrations that change RPC signatures
 ```typescript
 import { z } from "npm:zod@4.6.7";
 
-// Tools with parameters — MUST use Zod schemas
-mcp.tool("tool_name", "Description.", {
+// Tools with parameters — MUST use Zod schemas (SDK v2: registerTool + z.object; the variadic .tool() is gone)
+mcp.registerTool("tool_name", { description: "Description.", inputSchema: z.object({
   param: z.string().describe("Parameter description"),
   optional_param: z.number().optional().describe("Optional param. Default: 10")
-}, async (params) => {
+}) }, async (params) => {
   const start = Date.now();
   const member = await getMember(sb);
   if (!member) { await logUsage(sb, null, "tool_name", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -244,8 +256,8 @@ mcp.tool("tool_name", "Description.", {
   return ok(data);
 });
 
-// Tools without parameters — empty object is fine
-mcp.tool("tool_name", "Description.", {}, async () => { ... });
+// Tools without parameters — z.object({}) keeps the (args, ctx) callback shape
+mcp.registerTool("tool_name", { description: "Description.", inputSchema: z.object({}) }, async () => { ... });
 ```
 
 ## Write Permission (V4 — ADR-0007)

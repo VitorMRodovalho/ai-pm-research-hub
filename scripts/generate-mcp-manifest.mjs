@@ -8,7 +8,7 @@
 // Drift:     node scripts/generate-mcp-manifest.mjs --check   # exit 1 if the
 //            on-disk manifest is stale vs index.ts (no write). The same drift is
 //            asserted in CI by tests/contracts/mcp-manifest-fresh.test.mjs, so
-//            adding/removing an mcp.tool() without regenerating fails `npm test`.
+//            adding/removing an mcp.registerTool() without regenerating fails `npm test`.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -60,7 +60,8 @@ function isSensitive(name) {
 // Pure parser: source text -> { body, duplicates }. `body` excludes the volatile
 // `generated_at` so it can be compared byte-for-byte against the committed file.
 export function buildManifest(text) {
-  const re = /mcp\.tool\(\s*"([^"]+)"\s*,\s*"((?:[^"\\]|\\.)*)"\s*,/g;
+  // #2860: SDK v2 form — mcp.registerTool("name", { description: "…", inputSchema: z.object({…}) }, cb)
+  const re = /mcp\.registerTool\(\s*"([^"]+)"\s*,\s*\{\s*description:\s*"((?:[^"\\]|\\.)*)"\s*,/g;
   const tools = [];
   const seen = new Set();
   const duplicates = [];

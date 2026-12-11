@@ -98,10 +98,10 @@ function semanticBlock() {
 // alguém faltou, e não tinha superfície nenhuma — 0 de 510 eventos passados selados.
 // 54 → 55 em 29/09/2026 (#2495 / ADR-0132): +wiki_write. O assistente passa a escrever no wiki pelas
 // mesmas funções da tela; aprovar e auditar ficam na tela.
-test('semantic block registers exactly 55 mcp.tool() calls (4 bridge + 8 W1 + 9 W2 + 6 W3 + 6 W4 + 7 W5 + 7 W6a + 5 W6b #1383 + 1 #1548 + 1 #1710 + 1 #2495)', () => {
+test('semantic block registers exactly 55 mcp.registerTool() calls (4 bridge + 8 W1 + 9 W2 + 6 W3 + 6 W4 + 7 W5 + 7 W6a + 5 W6b #1383 + 1 #1548 + 1 #1710 + 1 #2495)', () => {
   const block = semanticBlock();
-  const matches = block.match(/mcp\.tool\(\s*"[^"]+"/g) || [];
-  assert.equal(matches.length, 55, `expected 55 mcp.tool() in registerSemanticTools, got ${matches.length}: ${matches.join(", ")}`);
+  const matches = block.match(/mcp\.registerTool\(\s*"[^"]+"/g) || [];
+  assert.equal(matches.length, 55, `expected 55 mcp.registerTool() in registerSemanticTools, got ${matches.length}: ${matches.join(", ")}`);
 });
 
 test('semantic block names the bridge + Wave-1 tools exactly', () => {
@@ -109,7 +109,7 @@ test('semantic block names the bridge + Wave-1 tools exactly', () => {
   const BRIDGE = ['get_my_context', 'search_nucleo_knowledge', 'get_board_or_initiative_context', 'get_operational_status'];
   const WAVE1 = ['card_checklist', 'card_write', 'card_comment', 'card_search', 'card_get', 'board_overview', 'platform_context', 'portfolio_report'];
   for (const name of [...BRIDGE, ...WAVE1]) {
-    assert.match(block, new RegExp(`mcp\\.tool\\(\\s*"${name}"`), `expected mcp.tool("${name}") in semantic block`);
+    assert.match(block, new RegExp(`mcp\\.registerTool\\(\\s*"${name}"`), `expected mcp.registerTool("${name}") in semantic block`);
   }
 });
 
@@ -120,7 +120,7 @@ test('semantic tools have Zod input schemas (object literal as 3rd arg)', () => 
   // get_board_or_initiative_context uses z.string/z.number/z.enum.)
   for (const name of ['get_my_context', 'search_nucleo_knowledge', 'get_board_or_initiative_context', 'get_operational_status']) {
     // Capture from the tool declaration up to the async handler keyword to scope to the schema area.
-    const m = block.match(new RegExp(`mcp\\.tool\\(\\s*"${name}"[\\s\\S]*?async\\s*\\(`, 'm'));
+    const m = block.match(new RegExp(`mcp\\.registerTool\\(\\s*"${name}"[\\s\\S]*?async\\s*\\(`, 'm'));
     assert.ok(m, `did not find ${name} tool declaration`);
     assert.match(m[0], /z\.[a-zA-Z]+\(/, `expected at least one Zod schema in ${name} input schema`);
   }

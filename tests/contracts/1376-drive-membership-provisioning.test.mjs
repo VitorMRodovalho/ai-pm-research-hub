@@ -83,11 +83,11 @@ test("#1376: reconcile EF is service-role gated, grants writer via SA, upserts t
 
 test("#1376: MCP tools registered and GP-gated; write tools in /actions allowlist", () => {
   for (const t of ["provision_initiative_drive", "reconcile_initiative_drive_access", "list_membership_drive_grants", "get_membership_drive_grant_health"]) {
-    assert.match(mcp, new RegExp(`mcp\\.tool\\("${t}"`), `${t} registered`);
+    assert.match(mcp, new RegExp(`mcp\\.registerTool\\("${t}"`), `${t} registered`);
   }
   // write tools gate manage_platform
   for (const t of ["provision_initiative_drive", "reconcile_initiative_drive_access"]) {
-    const block = mcp.slice(mcp.indexOf(`mcp.tool("${t}"`), mcp.indexOf(`mcp.tool("${t}"`) + 2500);
+    const block = mcp.slice(mcp.indexOf(`mcp.registerTool("${t}"`), mcp.indexOf(`mcp.registerTool("${t}"`) + 2500);
     assert.match(block, /canV4\(sb, member\.id, "manage_platform"\)/, `${t} gates manage_platform`);
     // and is re-exposed on the /actions overflow surface (past the 256 alphabetical cut)
     assert.match(mcp, new RegExp(`"${t}",`), `${t} in ACTIONS_ALLOWLIST`);

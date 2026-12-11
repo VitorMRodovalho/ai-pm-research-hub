@@ -65,7 +65,7 @@ test('#415 static: cron detector is least-privilege (PUBLIC revoked) + idempoten
 });
 
 test('#415 static: MCP get_recurrence_stockout tool wired + gated + in matrix', () => {
-  assert.match(mcpRaw, /mcp\.tool\("get_recurrence_stockout"/, 'MCP tool registered');
+  assert.match(mcpRaw, /mcp\.registerTool\("get_recurrence_stockout"/, 'MCP tool registered');
   assert.match(mcpRaw, /canV4\(sb, member\.id, 'manage_event'\)/, 'MCP tool gated manage_event');
   assert.match(mcpRaw, /sb\.rpc\("get_recurrence_stockout", \{ p_horizon_days/, 'MCP tool calls the RPC with horizon');
   assert.ok(existsSync(MATRIX_JSON), 'matrix json present');

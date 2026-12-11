@@ -131,7 +131,7 @@ test('#97 G4: GRANT EXECUTE to authenticated; REVOKE from anon/PUBLIC', () => {
 
 test('#97 G4: MCP wrapper exists with expected param surface', () => {
   assert.ok(
-    /mcp\.tool\(\s*"create_external_speaker_engagement"/.test(mcpIndex),
+    /mcp\.registerTool\(\s*"create_external_speaker_engagement"/.test(mcpIndex),
     'MCP tool create_external_speaker_engagement must be declared'
   );
   // Expected Zod params
@@ -146,7 +146,7 @@ test('#97 G4: MCP wrapper exists with expected param surface', () => {
 });
 
 test('#97 G4: MCP wrapper auth gates on canV4(manage_partner) OR canV4(manage_member)', () => {
-  const wrapperRegex = /mcp\.tool\(\s*"create_external_speaker_engagement"[\s\S]*?\}\s*\)\s*;/;
+  const wrapperRegex = /mcp\.registerTool\(\s*"create_external_speaker_engagement"[\s\S]*?\}\s*\)\s*;/;
   const wrapper = mcpIndex.match(wrapperRegex)?.[0];
   assert.ok(wrapper, 'MCP wrapper block must be locatable');
   assert.ok(/canV4\([^)]*'manage_partner'/i.test(wrapper),
