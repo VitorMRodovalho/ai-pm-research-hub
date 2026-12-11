@@ -77,9 +77,20 @@ const KV_KEY = 'pmi_oauth:tokens';
 // #2393 (ADR-0134, decision D5 of 2026-11-02): 76080 is the line pilot. Only the submitted
 // and rejected buckets come in, because the qualified bucket would land as 'approved' without
 // going through the pilot selection.
+// #3295: 77724 to 77733, the 2027 researcher postings of the 10 lines, are line_pilot too (10/12).
 const OPPORTUNITY_IMPORT_BUCKETS: Record<string, readonly string[]> = {
   '72562': ['qualified'],
-  '76080': ['submitted', 'rejected']
+  '76080': ['submitted', 'rejected'],
+  '77724': ['submitted', 'rejected'],
+  '77725': ['submitted', 'rejected'],
+  '77726': ['submitted', 'rejected'],
+  '77727': ['submitted', 'rejected'],
+  '77728': ['submitted', 'rejected'],
+  '77729': ['submitted', 'rejected'],
+  '77730': ['submitted', 'rejected'],
+  '77731': ['submitted', 'rejected'],
+  '77732': ['submitted', 'rejected'],
+  '77733': ['submitted', 'rejected']
 };
 
 export default {

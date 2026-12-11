@@ -11,6 +11,7 @@
  *   Revisão cega (ADR-0059): o formulário só lê a avaliação de quem chama, e as notas do piloto só a gestão lê.
  *   Corte: a candidatura piloto não entra no corte do ciclo, nem como candidata nem na mediana.
  *   D23: o avaliador de fora não recebe nome, e-mail nem LinkedIn, nem a triagem por IA antes da nota.
+ *   (Revista pelo GP em 04/12/2026, #3250: LinkedIn e telefone passam a sair ao avaliador atribuído.)
  *   C9: o lembrete do portal sai uma vez, na janela de 4 a 6 dias, só para quem não abriu nenhum link.
  * Camada S (estática): cada asserção casa a condição com o resultado no trecho que decide.
  */
@@ -122,10 +123,12 @@ test('#2393n: o formulário abre ao avaliador atribuído, esconde o contato e s�
   const c = captura('get_evaluation_form');
   assert.match(c, ATRIBUIDO, 'a exceção deixou de vir da regra única');
   assert.match(c,
-    /IF v_piloto_atribuido THEN v_app_core := v_app_core \|\| jsonb_build_object\('applicant_name', 'Candidatura ' \|\| left\(v_app\.id::text, 8\), 'email', NULL, 'linkedin_url', NULL\); v_app_profile := v_app_profile \|\| jsonb_build_object\('profile_linkedin_url', NULL\); (?:v_app_ai := '\{\}'::jsonb; )?END IF; RETURN jsonb_build_object\(/,
-    'o avaliador do piloto voltou a receber o contato do candidato');
-  assert.match(c, /CASE WHEN v_piloto_atribuido THEN ARRAY\[\]::text\[\] ELSE ARRAY\['email','applicant_name','linkedin_url'\] END \|\| ARRAY\[/,
-    'o registro de acesso voltou a listar contato que o avaliador do piloto não recebeu');
+    // D23 revista pelo GP em 04/12/2026 (#3250): nome e e-mail seguem fora; LinkedIn e telefone saem ao avaliador.
+    /IF v_piloto_atribuido THEN v_app_core := v_app_core \|\| jsonb_build_object\('applicant_name', 'Candidatura ' \|\| left\(v_app\.id::text, 8\), 'email', NULL\); v_app_ai := '\{\}'::jsonb; END IF; RETURN jsonb_build_object\(/,
+    'o avaliador do piloto voltou a receber nome ou e-mail, ou a triagem por IA antes da nota');
+  assert.match(c, /'linkedin_url', v_app\.linkedin_url, 'phone', v_app\.phone,/, 'o formulário deixou de entregar LinkedIn e telefone (#3250)');
+  assert.match(c, /CASE WHEN v_piloto_atribuido THEN ARRAY\['linkedin_url','phone'\] ELSE ARRAY\['email','applicant_name','linkedin_url','phone'\] END \|\| ARRAY\[/,
+    'o registro de acesso não lista o contato que o avaliador recebe');
   const leituras = [...c.matchAll(/FROM public\.selection_evaluations\b[^;]*;/g)].map((m) => m[0]);
   assert.ok(leituras.length >= 1, 'o formulário não lê o rascunho');
   for (const l of leituras) assert.match(l, /evaluator_id = v_caller\.id/, 'o formulário lê avaliação de outra pessoa: a revisão cega quebrou');
@@ -185,7 +188,14 @@ test('#2393n C9: o texto do lembrete só usa variável que o cron passa, nas 3 l
   const bloco = m.s.slice(ini, m.s.indexOf("WHERE NOT EXISTS (SELECT 1 FROM public.campaign_templates WHERE slug = 'pmi_pilot_portal_reminder');", ini));
   const usadas = new Set([...bloco.matchAll(/\{\{([a-z_]+)\}\}/g)].map((x) => x[1]));
   const cron = captura('_lembrete_do_portal_do_piloto_cron');
-  for (const v of usadas) assert.match(cron, new RegExp(`'${v}', `), `o texto usa {{${v}}}, que o cron não passa`);
+  // #3250: uma migration posterior pode tirar uma variável do lembrete (variables - 'x'); o guard 3250 prova que o
+  // texto que a usava foi trocado nas 3 línguas.
+  const retiradas = new Set(todas().filter((x) => x.s.includes("WHERE slug = 'pmi_pilot_portal_reminder';"))
+    .flatMap((x) => [...x.s.matchAll(/variables = variables - '([a-z_]+)'/g)].map((y) => y[1])));
+  for (const v of usadas) {
+    if (retiradas.has(v)) continue;
+    assert.match(cron, new RegExp(`'${v}', `), `o texto usa {{${v}}}, que o cron não passa`);
+  }
   assert.doesNotMatch(bloco, /—|–/, 'travessão no texto do lembrete');
   for (const lang of ['pt', 'en', 'es']) assert.ok((bloco.match(new RegExp(`'${lang}', '`, 'g')) || []).length >= 3, `falta ${lang} no assunto ou no corpo`);
 });

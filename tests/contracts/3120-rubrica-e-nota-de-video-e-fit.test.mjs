@@ -11,7 +11,8 @@
  *      video e fit, uma versão por vaga e parte, organização obrigatória;
  *   B. selection_evaluations aceita video e fit e guarda a versão da rubrica (coluna nula, sem default);
  *   C. auxiliares: a vigente é a maior versão da vaga piloto; o critério tem escala 1..3, âncoras e mínimo; o fit abre
- *      com nota de vídeo ENVIADA; a parte trava com nota ENVIADA daquela parte na vaga;
+ *      com nota de vídeo ENVIADA (vaga sem vídeo: objetiva completa, #3250); a parte trava com nota ENVIADA daquela
+ *      parte na vaga;
  *   D. save_selection_rubric: gestão ou líder ATIVO da vaga; recusa travada antes de gravar; vídeo de 3 a 5; âncora nos
  *      3 níveis; mínimo só no fit e de 1 a 3; versão = maior + 1; histórico;
  *   E. formulário: a trava da rubrica e do fit vem antes do registro de acesso, e vídeo e fit leem a rubrica;
@@ -69,7 +70,9 @@ test('B. selection_evaluations aceita video e fit e guarda a versão da rubrica'
 test('C. auxiliares', () => {
   assert.match(cap('_rubrica_vigente_id'), /JOIN public\.vep_opportunities vo ON vo\.opportunity_id = sa\.vep_opportunity_id AND vo\.evaluation_track = 'line_pilot' JOIN public\.selection_opening_rubrics r ON r\.opportunity_id = vo\.opportunity_id AND r\.part = p_part WHERE sa\.id = p_application_id ORDER BY r\.version DESC LIMIT 1;/);
   assert.match(cap('_criterios_da_rubrica'), /'key', i->>'key', 'label', i->>'label', 'guide', i->>'question', 'weight', 1, 'max', 3, 'scale_min', 1, 'anchors', i->'anchors', 'min_level', i->'min_level'\) ORDER BY o\.n\) FROM public\.selection_opening_rubrics r, jsonb_array_elements\(r\.items\) WITH ORDINALITY AS o\(i, n\) WHERE r\.id = public\._rubrica_vigente_id\(p_application_id, p_part\)\)/);
-  assert.match(cap('_fit_aberto'), /WHERE e\.application_id = p_application_id AND e\.evaluation_type = 'video' AND e\.submitted_at IS NOT NULL\);/);
+  // #3250 (05/12/2026): na vaga piloto sem vídeo o fit abre com a objetiva completa (guard 3250-fit-sem-video); com
+  // vídeo, segue a nota de vídeo ENVIADA, no ramo ELSE.
+  assert.match(cap('_fit_aberto'), /THEN public\._objetiva_completa\(p_application_id\) ELSE EXISTS \(SELECT 1 FROM public\.selection_evaluations e WHERE e\.application_id = p_application_id AND e\.evaluation_type = 'video' AND e\.submitted_at IS NOT NULL\) END;/);
   assert.match(cap('_rubrica_travada'), /WHERE sa\.vep_opportunity_id = p_opportunity_id AND e\.evaluation_type = p_part AND e\.submitted_at IS NOT NULL\);/);
   for (const f of ['_rubrica_vigente_id(uuid, text)', '_criterios_da_rubrica(uuid, text)', '_fit_aberto(uuid)', '_rubrica_travada(text, text)']) {
     assert.ok(SQL.includes(`REVOKE ALL ON FUNCTION public.${f} FROM PUBLIC, anon, authenticated;`), `${f} exposta ao cliente`);
@@ -93,7 +96,8 @@ test('D. save_selection_rubric', () => {
   assert.match(SQL, /REVOKE ALL ON FUNCTION public\.save_selection_rubric\(text, text, jsonb\) FROM PUBLIC, anon;/);
 });
 
-const TRAVA = /IF p_evaluation_type IN \('video', 'fit'\) THEN (?:v_rubrica := public\._rubrica_vigente_id\(p_application_id, p_evaluation_type\); IF v_rubrica IS NULL|IF public\._rubrica_vigente_id\(p_application_id, p_evaluation_type\) IS NULL) THEN RAISE EXCEPTION 'A vaga desta candidatura ainda não tem rubrica de %'[^;]*; END IF; IF p_evaluation_type = 'fit' AND NOT public\._fit_aberto\(p_application_id\) THEN RAISE EXCEPTION/;
+const TRAVA = /IF p_evaluation_type IN \('video', 'fit'\) THEN (?:v_rubrica := public\._rubrica_vigente_id\(p_application_id, p_evaluation_type\); IF v_rubrica IS NULL|IF public\._rubrica_vigente_id\(p_application_id, p_evaluation_type\) IS NULL) THEN RAISE EXCEPTION 'A vaga desta candidatura ainda não tem rubrica de %'[^;]*; END IF; IF p_evaluation_type = 'fit' AND NOT public\._fit_aberto\(p_application_id\) THEN (?:IF public\._fit_abre_pela_objetiva\(p_application_id\) THEN RAISE EXCEPTION '[^']*' USING ERRCODE = 'check_violation'; END IF; )?RAISE EXCEPTION/;
+// #3261: a mensagem do fit fechado ganhou o ramo da vaga sem vídeo; o guard da mensagem é o 3261-piloto-mensagem-prazo-e-contadores.
 
 test('E. formulário: trava antes do registro de acesso; vídeo e fit leem a rubrica', () => {
   const c = cap('get_evaluation_form');
@@ -125,7 +129,7 @@ const ISLAND = maskJsComments(readFileSync(resolve(ROOT, 'src/components/selecti
 
 test('I. tela do avaliador: parte, níveis sem pré-marcação, mínimo do fit, textos', () => {
   assert.match(ME, /data-eval-part="\$\{esc\(p\.part \|\| 'objective'\)\}"/);
-  assert.match(ME, /openForm\(btn\.dataset\.evalApp as string, btn\.dataset\.evalPart \|\| 'objective'\)/);
+  assert.match(ME, /openForm\(btn\.dataset\.evalApp as string, btn\.dataset\.evalPart \|\| 'objective', btn\.dataset\.evalDue \|\| ''\)/);
   assert.match(ME, /p_application_id: applicationId,\s*p_evaluation_type: part,\s*\}\);/, 'o formulário não pede a parte');
   assert.match(ME, /p_evaluation_type: part,\s*p_scores: scores,/, 'o envio não manda a parte');
   assert.match(ME, /if \(c\.anchors\) return rubricItem\(c, locked\);/);

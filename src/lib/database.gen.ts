@@ -5228,6 +5228,7 @@ export type Database = {
           id: string
           recipient_count: number
           scheduled_at: string | null
+          sending_started_at: string | null
           sent_at: string | null
           sent_by: string
           source_idea_id: string | null
@@ -5247,6 +5248,7 @@ export type Database = {
           id?: string
           recipient_count?: number
           scheduled_at?: string | null
+          sending_started_at?: string | null
           sent_at?: string | null
           sent_by: string
           source_idea_id?: string | null
@@ -5265,6 +5267,7 @@ export type Database = {
           id?: string
           recipient_count?: number
           scheduled_at?: string | null
+          sending_started_at?: string | null
           sent_at?: string | null
           sent_by?: string
           source_idea_id?: string | null
@@ -19471,7 +19474,6 @@ export type Database = {
           member_id: string | null
           metadata: Json | null
           notes: string | null
-          sla_deadline: string | null
           status: string
           step_key: string
           updated_at: string | null
@@ -19486,7 +19488,6 @@ export type Database = {
           member_id?: string | null
           metadata?: Json | null
           notes?: string | null
-          sla_deadline?: string | null
           status?: string
           step_key: string
           updated_at?: string | null
@@ -19500,7 +19501,6 @@ export type Database = {
           member_id?: string | null
           metadata?: Json | null
           notes?: string | null
-          sla_deadline?: string | null
           status?: string
           step_key?: string
           updated_at?: string | null
@@ -25236,6 +25236,7 @@ export type Database = {
           imported_at: string | null
           industry: string | null
           interview_auto_rescue_count: number
+          interview_format_override: string | null
           interview_manual_rescue_count: number
           interview_reschedule_escalated_at: string | null
           interview_reschedule_last_nudged_at: string | null
@@ -25339,6 +25340,7 @@ export type Database = {
           vep_reconciled_by: string | null
           vep_reconciled_note: string | null
           vep_status_raw: string | null
+          video_due_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -25398,6 +25400,7 @@ export type Database = {
           imported_at?: string | null
           industry?: string | null
           interview_auto_rescue_count?: number
+          interview_format_override?: string | null
           interview_manual_rescue_count?: number
           interview_reschedule_escalated_at?: string | null
           interview_reschedule_last_nudged_at?: string | null
@@ -25501,6 +25504,7 @@ export type Database = {
           vep_reconciled_by?: string | null
           vep_reconciled_note?: string | null
           vep_status_raw?: string | null
+          video_due_at?: string | null
         }
         Update: {
           academic_background?: string | null
@@ -25559,6 +25563,7 @@ export type Database = {
           imported_at?: string | null
           industry?: string | null
           interview_auto_rescue_count?: number
+          interview_format_override?: string | null
           interview_manual_rescue_count?: number
           interview_reschedule_escalated_at?: string | null
           interview_reschedule_last_nudged_at?: string | null
@@ -25662,6 +25667,7 @@ export type Database = {
           vep_reconciled_by?: string | null
           vep_reconciled_note?: string | null
           vep_status_raw?: string | null
+          video_due_at?: string | null
         }
         Relationships: [
           {
@@ -27651,6 +27657,7 @@ export type Database = {
           conducted_at: string | null
           created_at: string | null
           duration_minutes: number | null
+          format: string
           id: string
           interviewer_ids: string[]
           notes: string | null
@@ -27667,6 +27674,7 @@ export type Database = {
           conducted_at?: string | null
           created_at?: string | null
           duration_minutes?: number | null
+          format?: string
           id?: string
           interviewer_ids: string[]
           notes?: string | null
@@ -27682,6 +27690,7 @@ export type Database = {
           conducted_at?: string | null
           created_at?: string | null
           duration_minutes?: number | null
+          format?: string
           id?: string
           interviewer_ids?: string[]
           notes?: string | null
@@ -29459,6 +29468,8 @@ export type Database = {
           home_listing: string
           id: string
           initiative_id: string | null
+          interview_format: string
+          interview_owner_member_id: string | null
           is_active: boolean | null
           opportunity_id: string
           organization_id: string
@@ -29486,6 +29497,8 @@ export type Database = {
           home_listing?: string
           id?: string
           initiative_id?: string | null
+          interview_format?: string
+          interview_owner_member_id?: string | null
           is_active?: boolean | null
           opportunity_id: string
           organization_id?: string
@@ -29512,6 +29525,8 @@ export type Database = {
           home_listing?: string
           id?: string
           initiative_id?: string | null
+          interview_format?: string
+          interview_owner_member_id?: string | null
           is_active?: boolean | null
           opportunity_id?: string
           organization_id?: string
@@ -29539,6 +29554,76 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "initiatives"
             referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "vep_opportunities_interview_owner_member_id_fkey"
+            columns: ["interview_owner_member_id"]
+            isOneToOne: false
+            referencedRelation: "active_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vep_opportunities_interview_owner_member_id_fkey"
+            columns: ["interview_owner_member_id"]
+            isOneToOne: false
+            referencedRelation: "member_attendance_summary"
+            referencedColumns: ["member_id"]
+          },
+          {
+            foreignKeyName: "vep_opportunities_interview_owner_member_id_fkey"
+            columns: ["interview_owner_member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vep_opportunities_interview_owner_member_id_fkey"
+            columns: ["interview_owner_member_id"]
+            isOneToOne: false
+            referencedRelation: "members_public_safe"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vep_opportunities_interview_owner_member_id_fkey"
+            columns: ["interview_owner_member_id"]
+            isOneToOne: false
+            referencedRelation: "public_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vep_opportunities_interview_owner_member_id_fkey"
+            columns: ["interview_owner_member_id"]
+            isOneToOne: false
+            referencedRelation: "v_active_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vep_opportunities_interview_owner_member_id_fkey"
+            columns: ["interview_owner_member_id"]
+            isOneToOne: false
+            referencedRelation: "v_initiative_roster"
+            referencedColumns: ["member_id"]
+          },
+          {
+            foreignKeyName: "vep_opportunities_interview_owner_member_id_fkey"
+            columns: ["interview_owner_member_id"]
+            isOneToOne: false
+            referencedRelation: "v_member_operational_tiers"
+            referencedColumns: ["member_id"]
+          },
+          {
+            foreignKeyName: "vep_opportunities_interview_owner_member_id_fkey"
+            columns: ["interview_owner_member_id"]
+            isOneToOne: false
+            referencedRelation: "v_operational_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vep_opportunities_interview_owner_member_id_fkey"
+            columns: ["interview_owner_member_id"]
+            isOneToOne: false
+            referencedRelation: "v_tribe_active_members"
+            referencedColumns: ["member_id"]
           },
           {
             foreignKeyName: "vep_opportunities_organization_id_fkey"
@@ -32626,6 +32711,10 @@ export type Database = {
         Args: { p_member_id: string; p_person_id: string }
         Returns: number
       }
+      _application_journey_member: {
+        Args: { p_application_id: string }
+        Returns: string
+      }
       _artia_safe_event_summary: {
         Args: { p_end_date: string; p_start_date: string }
         Returns: Json
@@ -32633,6 +32722,18 @@ export type Database = {
       _artia_safe_monthly_metrics: {
         Args: { p_month: number; p_year: number }
         Returns: Json
+      }
+      _atribui_equipe_da_vaga: {
+        Args: {
+          p_actor?: string
+          p_application_id?: string
+          p_opportunity_id: string
+        }
+        Returns: number
+      }
+      _atribui_equipe_das_vagas_cron: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       _attendance_eligible_events: {
         Args: { p_cycle_start?: string; p_member_id: string }
@@ -33012,6 +33113,11 @@ export type Database = {
         }
         Returns: Json
       }
+      _consent_nudge_cron: { Args: Record<PropertyKey, never>; Returns: Json }
+      _convidar_para_video: {
+        Args: { p_actor_id: string; p_application_id: string; p_source: string }
+        Returns: Json
+      }
       _credly_health_rows: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -33060,6 +33166,14 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      _cv_do_bucket_liberado_ao_avaliador: {
+        Args: { p_name: string }
+        Returns: boolean
+      }
+      _cv_liberado_ao_avaliador: {
+        Args: { p_application_id: string; p_member_id: string }
+        Returns: boolean
+      }
       _cycle_window: {
         Args: { p_cycle?: number }
         Returns: {
@@ -33078,6 +33192,16 @@ export type Database = {
       _derive_operational_role: {
         Args: { p_person_id: string }
         Returns: string
+      }
+      _dispatch_consent_nudge_core: {
+        Args: {
+          p_actor_id: string
+          p_dry_run: boolean
+          p_max_count: number
+          p_source: string
+          p_ttl_days: number
+        }
+        Returns: Json
       }
       _dispatch_interview_booking_link: {
         Args: {
@@ -33150,7 +33274,19 @@ export type Database = {
         Args: { p_filename: string }
         Returns: string
       }
+      _faixa_pert_do_corte: {
+        Args: { p_avg: number; p_max: number; p_min: number }
+        Returns: Record<string, unknown>
+      }
       _fit_aberto: { Args: { p_application_id: string }; Returns: boolean }
+      _fit_abre_pela_objetiva: {
+        Args: { p_application_id: string }
+        Returns: boolean
+      }
+      _formato_da_entrevista: {
+        Args: { p_application_id: string }
+        Returns: string
+      }
       _gate_threshold_met: {
         Args: { p_chain_id: string; p_gate: Json }
         Returns: boolean
@@ -33225,6 +33361,7 @@ export type Database = {
           p_bypass_granted?: boolean
           p_bypass_requested?: boolean
           p_caller_id?: string
+          p_gate_only?: boolean
         }
         Returns: Json
       }
@@ -33331,9 +33468,20 @@ export type Database = {
         Args: { p_created: boolean; p_door: string; p_partner_id: string }
         Returns: number
       }
+      _objetiva_completa: {
+        Args: { p_application_id: string }
+        Returns: boolean
+      }
       _onboarding_journey_role: {
         Args: { p_member_id: string }
         Returns: string
+      }
+      _onboarding_member_steps: {
+        Args: { p_member_id: string }
+        Returns: {
+          status: string
+          step_key: string
+        }[]
       }
       _operational_role_reconcile_cron: {
         Args: Record<PropertyKey, never>
@@ -33389,6 +33537,7 @@ export type Database = {
         Returns: string
       }
       _portal_origin: { Args: Record<PropertyKey, never>; Returns: string }
+      _prazo_do_fit: { Args: { p_application_id: string }; Returns: string }
       _prazo_do_resultado_do_piloto: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -33463,6 +33612,10 @@ export type Database = {
         Returns: undefined
       }
       _roster_seal_marker: { Args: Record<PropertyKey, never>; Returns: string }
+      _rotulo_da_vaga: {
+        Args: { p_role_applied: string; p_title: string }
+        Returns: string
+      }
       _rubrica_travada: {
         Args: { p_opportunity_id: string; p_part: string }
         Returns: boolean
@@ -34513,6 +34666,8 @@ export type Database = {
         Args: { p_recipient_ids: string[] }
         Returns: string
       }
+      campaign_send_claim: { Args: { p_send_id: string }; Returns: string }
+      campaign_send_lease: { Args: Record<PropertyKey, never>; Returns: string }
       campaign_send_one_off: {
         Args: {
           p_metadata?: Json
@@ -34646,6 +34801,10 @@ export type Database = {
           severity: string
           violation_count: number
         }[]
+      }
+      choose_live_interview_via_token: {
+        Args: { p_token: string }
+        Returns: Json
       }
       classify_entry_chapter: {
         Args: {
@@ -35168,10 +35327,6 @@ export type Database = {
           pattern: string
           tool_name: string
         }[]
-      }
-      detect_onboarding_overdue: {
-        Args: Record<PropertyKey, never>
-        Returns: Json
       }
       detect_operational_alerts: {
         Args: Record<PropertyKey, never>
@@ -36503,10 +36658,6 @@ export type Database = {
         Args: { p_member_id?: string }
         Returns: Json
       }
-      get_onboarding_status: {
-        Args: { p_application_id: string }
-        Returns: Json
-      }
       get_opening_application: {
         Args: { p_application_id: string }
         Returns: Json
@@ -36582,6 +36733,10 @@ export type Database = {
           p_limit?: number
           p_target_member_id?: string
         }
+        Returns: Json
+      }
+      get_pilot_decision_proposal: {
+        Args: { p_opportunity_id: string }
         Returns: Json
       }
       get_pilot_metrics: { Args: { p_pilot_id: string }; Returns: Json }
@@ -39083,6 +39238,10 @@ export type Database = {
         Args: { p_enabled: boolean; p_reason: string }
         Returns: Json
       }
+      set_application_interview_format: {
+        Args: { p_application_id: string; p_format: string; p_reason: string }
+        Returns: Json
+      }
       set_board_item_artifact_type: {
         Args: { p_item_id: string; p_subtype?: string; p_type: string }
         Returns: Json
@@ -39253,6 +39412,10 @@ export type Database = {
           p_scores: Json
           p_theme?: string
         }
+        Returns: Json
+      }
+      submit_video_answers_via_token: {
+        Args: { p_token: string }
         Returns: Json
       }
       suggest_tags: {
@@ -39580,15 +39743,6 @@ export type Database = {
       update_my_profile: { Args: { p_fields: Json }; Returns: Json }
       update_notification_preferences: {
         Args: { p_prefs: Json }
-        Returns: Json
-      }
-      update_onboarding_step: {
-        Args: {
-          p_application_id: string
-          p_evidence_url?: string
-          p_status?: string
-          p_step_key: string
-        }
         Returns: Json
       }
       update_organization: {

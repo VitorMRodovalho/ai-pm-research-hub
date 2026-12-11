@@ -57,7 +57,7 @@ test('#2393f S: o trigger existe no estado final das migrations, antes de gravar
 test('#2393f S: os 4 emissores de token de candidatura gravam em onboarding_tokens', () => {
   const worker = maskJsComments(readFileSync(resolve(ROOT, 'cloudflare-workers/pmi-vep-sync/src/onboarding-token.ts'), 'utf8')).replace(/\s+/g, ' ');
   assert.match(worker, /\.from\('onboarding_tokens'\) \.insert\(/, 'o worker deixou de gravar direto em onboarding_tokens');
-  for (const nome of ['dispatch_pending_welcomes', 'dispatch_consent_nudge', 'reissue_onboarding_link']) {
+  for (const nome of ['dispatch_pending_welcomes', '_dispatch_consent_nudge_core', 'reissue_onboarding_link']) {
     const { corpo } = captura(nome);
     assert.match(corpo, /INSERT INTO public\.onboarding_tokens \(/, `${nome} deixou de gravar em onboarding_tokens`);
   }

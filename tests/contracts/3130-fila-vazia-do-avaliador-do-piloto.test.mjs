@@ -41,7 +41,8 @@ test('A. a recusa exige fila do piloto vazia E nenhuma atribuição ativa de que
 });
 
 test('B. quem passa sem item recebe array vazio, antes do RETURN que o lê', () => {
-  assert.match(PORTAO, /END IF; v_piloto := COALESCE\(v_piloto, '\[\]'::jsonb\); RETURN jsonb_build_object\( 'cycle_code', v_cycle\.cycle_code, 'cycle_phase', v_cycle\.phase, 'pending', v_piloto, 'pending_count', jsonb_array_length\(v_piloto\), 'completed_count', 0, 'total_count', jsonb_array_length\(v_piloto\), 'progress_pct', 0\);/);
+  assert.match(PORTAO, /END IF; v_piloto := COALESCE\(v_piloto, '\[\]'::jsonb\); RETURN jsonb_build_object\( 'cycle_code', v_cycle\.cycle_code, 'cycle_phase', v_cycle\.phase, 'pending', v_piloto, 'pending_count', jsonb_array_length\(v_piloto\), 'completed_count', v_piloto_concluidas, 'total_count', v_piloto_total, 'progress_pct', CASE WHEN v_piloto_total > 0 THEN round\(\(v_piloto_concluidas::numeric \/ v_piloto_total\) \* 100, 1\) ELSE 0 END\);/);
+  // #3261: os contadores do piloto passaram a contar o conjunto da fila (antes 0 e o tamanho da fila).
 });
 
 test('C. a migration recria só get_my_pending_evaluations e não mexe em grant', () => {

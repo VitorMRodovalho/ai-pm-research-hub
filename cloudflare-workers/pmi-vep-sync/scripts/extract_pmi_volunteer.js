@@ -164,14 +164,15 @@
     // 76080: pesquisador da linha Segundo Cérebro & Comunicação de Times (2026/27).
     // 76624 a 76630 e 76632: vagas de apoio e a de líder de linha 2027 (2026/27).
     // 77467: Gestor(a) de Programa Adjunto(a) 2027.
-    NUCLEO_OPPORTUNITY_ALLOWLIST: [64966, 64967, 66470, 72562, 76080, 76624, 76625, 76626, 76627, 76628, 76629, 76630, 76631, 76632, 76661, 76662, 76663, 76664, 77467],
+    // 77724 a 77733: pesquisador das 10 linhas, piloto (2027, #3295).
+    NUCLEO_OPPORTUNITY_ALLOWLIST: [64966, 64967, 66470, 72562, 76080, 76624, 76625, 76626, 76627, 76628, 76629, 76630, 76631, 76632, 76661, 76662, 76663, 76664, 77467, 77724, 77725, 77726, 77727, 77728, 77729, 77730, 77731, 77732, 77733],
     // #2843 — a allowlist e o mapa de baldes abaixo são lidos daqui antes do modal.
     // As duas listas fixas só valem quando esta leitura falha.
     NUCLEO_OPPORTUNITIES_URL: 'https://pmi-vep-sync.ai-pm-research-hub.workers.dev/opportunities',
     // #2827 — vagas que só importam alguns baldes do VEP. Os outros baldes
     // dessas vagas nem são baixados. O worker /ingest aplica o mesmo mapa
     // (OPPORTUNITY_IMPORT_BUCKETS em src/index.ts).
-    NUCLEO_OPPORTUNITY_BUCKETS: { 72562: ['qualified'], 76080: ['submitted', 'rejected'] },
+    NUCLEO_OPPORTUNITY_BUCKETS: { 72562: ['qualified'], 76080: ['submitted', 'rejected'], 77724: ['submitted', 'rejected'], 77725: ['submitted', 'rejected'], 77726: ['submitted', 'rejected'], 77727: ['submitted', 'rejected'], 77728: ['submitted', 'rejected'], 77729: ['submitted', 'rejected'], 77730: ['submitted', 'rejected'], 77731: ['submitted', 'rejected'], 77732: ['submitted', 'rejected'], 77733: ['submitted', 'rejected'] },
     // #1316 — vagas HISTÓRICAS/FECHADAS do Núcleo que a auto-descoberta NÃO lista
     // (só lista as opportunities correntes do recruiter por partyID + posting date).
     // Ex.: 62106 = Ciclo 1 Goiás, porta de entrada de toda a coorte Goiás — o dado

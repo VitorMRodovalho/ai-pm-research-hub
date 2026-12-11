@@ -81,9 +81,22 @@ describe('p695 — final_score PERT NULL-window closed by trigger', () => {
         if (error) {
           assert.fail(`probe error: ${error.message}`);
         }
+        // #2393 fatia 3: a linha em piloto fica FORA do corte geral, e _compute_pert_cutoff_core
+        // não a carimba de propósito (o piloto decide pela regra própria da vaga). Só a candidatura
+        // da avaliação geral tem de sair da janela NULL; a do piloto fica NULL por desenho.
+        // A classificação vem do mesmo predicado que o core usa, lido no banco, não de uma lista.
+        const geral = [];
+        let piloto = 0;
+        for (const r of data) {
+          const { data: naGeral, error: e2 } = await sb.rpc('_na_avaliacao_geral', { p_application_id: r.id });
+          if (e2) assert.fail(`_na_avaliacao_geral(${r.id}): ${e2.message}`);
+          assert.equal(typeof naGeral, 'boolean', '_na_avaliacao_geral tem de devolver boolean');
+          if (naGeral) geral.push(r); else piloto += 1;
+        }
+        if (piloto > 0) console.log(`[p695] ${piloto} candidatura(s) de piloto com método NULL por desenho (#2393)`);
         assert.equal(
-          data.length, 0,
-          `expected 0 active-cycle apps in the NULL window; got ${data.length}: ${JSON.stringify(data.map(r => ({ id: r.id, role: r.role_applied, fs: r.final_score })))}`
+          geral.length, 0,
+          `expected 0 general-evaluation apps in the NULL window; got ${geral.length}: ${JSON.stringify(geral.map(r => ({ id: r.id, role: r.role_applied, fs: r.final_score })))}`
         );
       });
     });

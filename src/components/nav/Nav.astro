@@ -395,6 +395,7 @@ const NAV_PUBLIC_SUPABASE_ANON_KEY = (import.meta.env.PUBLIC_SUPABASE_ANON_KEY |
       String(_member?.operational_role || ''),
       _member?.selection_committee_role ?? null,
       _member?.chapter ?? null,
+      _member?.has_active_evaluation_assignment === true,
     );
     if (item.lgpdSensitive && !enabled) return { visible: false, enabled: false };
     return { visible: true, enabled };

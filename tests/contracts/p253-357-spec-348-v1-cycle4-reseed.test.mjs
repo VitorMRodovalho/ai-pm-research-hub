@@ -222,14 +222,17 @@ describe('p253 #357 — SPEC #348 Child #4 cycle4-2026 reseed', () => {
     // is thenable, not Promise (sediment from p252 fix). Await + check
     // {error} envelope.
 
-    it('cycle4-2026 has >= 2 evaluator+can_interview rows in selection_committee', async () => {
+    it('cycle4-2026 has >= 2 interview-routable rows (evaluator or lead, can_interview) in selection_committee', async () => {
+      // #3250 (GP 04/12/2026, approved this change): a member left the cycle committee. What the dual-interview
+      // routing needs is two routable interviewers, and the routing RPCs (resolve_interview_booking_url,
+      // _dispatch_interview_booking_link) accept role IN ('evaluator', 'lead') with can_interview. Same rule here.
       const { data, error } = await sb
         .from('selection_committee')
         .select('id, role, can_interview')
         .eq('cycle_id', CYCLE_ID);
       if (error) return; // skip gracefully if RLS denies service role (shouldn't, but defensive)
-      const evals = (data || []).filter(r => r.role === 'evaluator' && r.can_interview === true);
-      assert.ok(evals.length >= 2, `expected >= 2 evaluator+can_interview rows, got ${evals.length}`);
+      const evals = (data || []).filter(r => ['evaluator', 'lead'].includes(r.role) && r.can_interview === true);
+      assert.ok(evals.length >= 2, `expected >= 2 interview-routable rows, got ${evals.length}`);
     });
 
     it('Vitor + member A member rows carry their respective booking URLs', async () => {

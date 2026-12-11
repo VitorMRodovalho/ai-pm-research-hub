@@ -225,7 +225,7 @@ describe('#1584 B — camada DB-aware (corpo vivo, ACL, resolução real)', { sk
     it(`resolução real da trilha ${track} devolve destino e trilha coerentes`, async () => {
       const { data: apps, error: appErr } = await sb
         .from('selection_applications')
-        .select('id, role_applied, selection_cycles!inner(cycle_code, status)')
+        .select('id, role_applied, vep_opportunity_id, organization_id, selection_cycles!inner(cycle_code, status)')
         .eq('role_applied', track)
         .eq('selection_cycles.status', 'open')
         .limit(1);
@@ -242,10 +242,26 @@ describe('#1584 B — camada DB-aware (corpo vivo, ACL, resolução real)', { sk
       assert.ok(row, 'o resolvedor tem de devolver uma linha');
       assert.ok(row.url && row.url.length > 0, 'ciclo aberto tem de resolver algum destino');
       assert.ok(
-        ['cycle_fallback', 'committee_override', 'member_global'].includes(row.resolution_path),
+        ['cycle_fallback', 'committee_override', 'member_global', 'opportunity_owner'].includes(row.resolution_path),
         `trilha de resolução inesperada: ${row.resolution_path}`
       );
-      if (track === 'leader') {
+      // #3264: a vaga que declara dono roteia SÓ para ele, em qualquer trilha. A trilha nova vale
+      // exatamente quando a vaga da candidatura tem dono, e o avaliador devolvido é esse dono.
+      const { data: opp, error: oppErr } = await sb
+        .from('vep_opportunities')
+        .select('interview_owner_member_id')
+        .eq('opportunity_id', apps[0].vep_opportunity_id)
+        .eq('organization_id', apps[0].organization_id)
+        .limit(1);
+      assert.ifError(oppErr);
+      const owner = opp?.[0]?.interview_owner_member_id ?? null;
+      assert.equal(
+        row.resolution_path === 'opportunity_owner', owner !== null,
+        `trilha opportunity_owner ⇔ vaga com dono (trilha=${row.resolution_path}, dono=${owner})`
+      );
+      if (row.resolution_path === 'opportunity_owner') {
+        assert.equal(row.evaluator_id, owner, 'a trilha do dono devolve o próprio dono como avaliador');
+      } else if (track === 'leader') {
         assert.equal(row.resolution_path, 'cycle_fallback', 'leader nunca consulta o comitê');
         assert.equal(row.evaluator_id, null);
       } else if (row.resolution_path !== 'cycle_fallback') {
@@ -268,6 +284,7 @@ describe('#1584 B — camada DB-aware (corpo vivo, ACL, resolução real)', { sk
       assert.match(r.prosrc, /'committee_override'/);
       assert.match(r.prosrc, /'member_global'/);
       assert.match(r.prosrc, /'cycle_fallback'/);
+      assert.match(r.prosrc, /'opportunity_owner'/, '#3264: a trilha do dono da vaga continua no corpo vivo');
       assert.match(r.prosrc, /ORDER BY lrd\.last_dispatched NULLS FIRST/, 'LRD: avaliador nunca usado vem primeiro');
       assert.doesNotMatch(r.prosrc, /INSERT\s+INTO/i, 'o resolvedor tem de continuar puro no corpo vivo');
     }

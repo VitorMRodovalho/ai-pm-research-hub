@@ -67,7 +67,7 @@ const PT_FALLBACK: Record<string, string> = {
   'state.pending': 'Pendente', 'state.draft': 'Rascunho', 'state.overdue': 'Vencida', 'state.submitted': 'Enviada', 'state.withdrawn': 'Retirada',
   'action.granted': 'Vínculo dado', 'action.extended': 'Data de fim alterada', 'action.ended': 'Vínculo encerrado',
   'action.calibrated': 'Calibragem registrada', 'action.assigned': 'Atribuição feita', 'action.assignment_withdrawn': 'Atribuição retirada',
-  'action.rubric_saved': 'Rubrica salva',
+  'action.rubric_saved': 'Rubrica salva', 'action.auto_assigned': 'Atribuição automática pela equipe da vaga', 'action.auto_assign_failed': 'Atribuição automática falhou',
 };
 
 const inputCls = 'px-2 py-1.5 text-[12px] border border-[var(--border-default)] rounded-lg bg-[var(--surface-input)] text-[var(--text-primary)]';
@@ -292,7 +292,8 @@ export default function SelectionEvaluatorsTab() {
 
       {/* ── Calibragens ── */}
       <section className={cardCls}>
-        <h3 className="text-[14px] font-bold text-navy">{tr('calibrationsTitle', 'Calibragens por vaga e parte')}</h3>
+        <h3 className="text-[14px] font-bold text-navy">{tr('calibrationsTitle', 'Equipe da vaga: calibragens por vaga e parte')}</h3>
+        <p className="text-[11px] text-[var(--text-muted)]">{tr('teamHint', 'Quem é calibrado numa vaga e parte entra sozinho na fila de toda candidatura aberta dela, inclusive das que chegarem depois, respeitando as regras abaixo. Não é preciso atribuir candidatura por candidatura.')}</p>
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead><tr className="bg-[var(--surface-base)]">
@@ -321,7 +322,7 @@ export default function SelectionEvaluatorsTab() {
           </table>
         </div>
         <form className="flex gap-2 items-end flex-wrap border-t border-[var(--border-subtle)] pt-3"
-          onSubmit={async (ev) => { ev.preventDefault(); if (await run('record_selection_evaluator_calibration', { p_member_id: calMember, p_opportunity_id: calOpp, p_part: calPart, p_material_version: calVersion.trim(), p_notes: calNotes.trim() || null }, tr('okCalibrated', 'Calibragem registrada.'))) { setCalVersion(''); setCalNotes(''); } }}>
+          onSubmit={async (ev) => { ev.preventDefault(); if (await run('record_selection_evaluator_calibration', { p_member_id: calMember, p_opportunity_id: calOpp, p_part: calPart, p_material_version: calVersion.trim(), p_notes: calNotes.trim() || null }, tr('okCalibrated', 'Calibragem registrada; as candidaturas abertas da vaga entraram na fila desta pessoa.'))) { setCalVersion(''); setCalNotes(''); } }}>
           <label className="flex flex-col gap-1 text-[11px] text-[var(--text-secondary)]">{tr('member', 'Pessoa')}
             <select className={inputCls} value={calMember} onChange={(ev) => setCalMember(ev.target.value)} required>
               <option value="">{tr('choose', 'Escolha…')}</option>
@@ -439,7 +440,7 @@ export default function SelectionEvaluatorsTab() {
               </label>
             ))}
           </fieldset>
-          <p className="text-[11px] text-[var(--text-muted)]">{tr('assignHint', 'Objetiva: o líder da vaga e 1 de fora, prazo de 7 dias. Vídeo: 2 de fora da linha. Fit: o líder da vaga. Quem atribui precisa de vínculo válido e calibragem da vaga e da parte; a recusa lista todos os motivos.')}</p>
+          <p className="text-[11px] text-[var(--text-muted)]">{tr('assignHint', 'Objetiva: o líder da vaga e 1 de fora, prazo de 7 dias. Vídeo: 2 de fora da linha. Fit: o líder da vaga. Quem atribui precisa de vínculo válido e calibragem da vaga e da parte; a recusa lista todos os motivos. Atribuir à mão aqui é só para exceção: a equipe da vaga já recebe tudo sozinha.')}</p>
         </form>
       </section>
 

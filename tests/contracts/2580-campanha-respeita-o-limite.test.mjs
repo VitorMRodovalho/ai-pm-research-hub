@@ -58,7 +58,8 @@ test('D. quem ja recebeu hoje e adiado; o adiado vencido sai', () => {
 
 test('E. com adiado ou esperando, o envio fica throttled', () => {
   assert.match(EF, /const pendingLater = waiting \+ toDefer\.length/);
-  assert.match(EF, /const finalStatus = pendingLater > 0 \? 'throttled' : \(delivered > 0 \|\| alreadyDelivered\) \? 'sent' : 'failed'/);
+  // #3260: lote interrompido (429 ou fim do orçamento) também fica throttled
+  assert.match(EF, /const finalStatus = \(pendingLater > 0 \|\| stoppedEarly\) \? 'throttled' : \(delivered > 0 \|\| alreadyDelivered\) \? 'sent' : 'failed'/);
 });
 
 const URL = process.env.SUPABASE_URL || process.env.PUBLIC_SUPABASE_URL;

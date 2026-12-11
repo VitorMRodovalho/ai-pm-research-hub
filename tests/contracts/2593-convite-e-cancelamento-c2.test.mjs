@@ -175,7 +175,10 @@ test('#2593 C2 EF: convite de bloco que já não está confirmado não sai', () 
   // C3 (#2593): a mesma checagem vale para a atualização e o lembrete
   assert.match(EF, /if \(isAgendaGuest && \['invite', 'update', 'reminder'\]\.includes\(agendaGuestKind\)\) \{\s+const \{ data: blk \} = await sb\.from\('event_agenda_blocks'\)\s+\.select\('status'\)\.eq\('id', String\(send\.audience_filter\?\.block_id \?\? ''\)\)\.maybeSingle\(\)\s+if \(blk\?\.status !== 'confirmed'\) \{\s+await sb\.from\('campaign_sends'\)\.update\(\{ status: 'failed'[^}]*\}\)\.eq\('id', sendId\)\s+return json\(/);
   // e a checagem vem antes de marcar o envio como em andamento
-  assert.ok(EF.indexOf("blk?.status !== 'confirmed'") < EF.indexOf("update({ status: 'sending' })"));
+  // #3260: marcar como em andamento passou a ser a trava única (campaign_send_claim)
+  const chk = EF.indexOf("blk?.status !== 'confirmed'");
+  const claim = EF.indexOf("await sb.rpc('campaign_send_claim'");
+  assert.ok(chk > 0 && claim > chk, 'a checagem do bloco vem antes da trava de envio');
 });
 
 test('#2593 C2 EF: o mesmo título de evento no convite e no cancelamento; tipo e descrição vêm do envio', () => {

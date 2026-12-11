@@ -10,7 +10,6 @@ interface OnboardingProgressEntry {
   completed_at: string | null;
   evidence_url: string | null;
   notes: string | null;
-  sla_deadline: string | null;
 }
 
 interface OnboardingStepDef {
@@ -80,6 +79,10 @@ interface ConsumePayload {
     has_voice_biometric_consent?: boolean;
     has_voice_biometric_revoked?: boolean;
     status: string;
+    /** Vídeo no lugar da entrevista (fatia 3). Ausentes no payload de antes da migration. */
+    interview_format?: 'live' | 'video';
+    video_due_at?: string | null;
+    video_submitted_at?: string | null;
   };
   cycle: {
     id: string;
@@ -194,6 +197,8 @@ export default function PMIOnboardingPortal({
   const [optInterviewBusy, setOptInterviewBusy] = useState(false);
   const [revertInterviewConfirm, setRevertInterviewConfirm] = useState(false);
   const [revertInterviewBusy, setRevertInterviewBusy] = useState(false);
+  const [submitVideoConfirm, setSubmitVideoConfirm] = useState(false);
+  const [submitVideoBusy, setSubmitVideoBusy] = useState(false);
   const [profileLinkedin, setProfileLinkedin] = useState(initialPayload?.application?.linkedin_url ?? '');
   const [profileCredly, setProfileCredly] = useState(initialPayload?.application?.credly_url ?? '');
   const [profilePhone, setProfilePhone] = useState(initialPayload?.application?.phone ?? '');
@@ -303,6 +308,13 @@ export default function PMIOnboardingPortal({
   const statusHumano = i18n[`meStatus.statusBadge.${app?.status}`] ?? app?.status;  // #2393 A2 (C10)
   const mailto = (assunto: string) => `mailto:nucleoia@pmigo.org.br?subject=${encodeURIComponent(assunto)}`;
   const videosUploadedCount = videoScreenings.filter(v => ['uploaded','transcribing','transcribed'].includes(v.status)).length;
+  // Vídeo no lugar da entrevista (fatia 3). Na vaga em vídeo, convidada (há prazo), a entrega é por botão e o
+  // "prefiro ao vivo" troca a trilha por RPC própria, que já devolve o link de agenda. Depois da entrega, ou depois
+  // de escolher o ao vivo, os pilares saem da tela.
+  const isVideoFormat = app.interview_format === 'video' && Boolean(app.video_due_at);
+  const videoSubmitted = isVideoFormat && Boolean(app.video_submitted_at);
+  const liveChosenAfterVideoInvite = app.interview_format === 'live' && Boolean(app.video_due_at);
+  const videoTrailOpen = !videoSubmitted && !liveChosenAfterVideoInvite;
 
   const expiresAtDate = new Date(token_metadata.expires_at);
   const daysLeft = Math.max(0, Math.floor((expiresAtDate.getTime() - Date.now()) / 86400000));
@@ -586,7 +598,65 @@ export default function PMIOnboardingPortal({
     }
   };
 
+  // Vídeo no lugar da entrevista (fatia 3, D2): na vaga em vídeo, o ao vivo sai sem justificar, com o link de
+  // agenda na tela e por e-mail. Aba aberta antes do await pelo mesmo motivo de requestBookingLink.
+  const handleChooseLive = async () => {
+    setOptInterviewBusy(true);
+    setErrorMsg(null);
+    setBookingError(null);
+    const tab = window.open('', '_blank');
+    if (tab) tab.opener = null;
+    try {
+      const { data, error } = await sb.rpc('choose_live_interview_via_token', { p_token: token });
+      if (error) throw new Error(error.message);
+      const url = (data as any)?.success === true ? (data as any)?.booking_url : null;
+      if (!url) {
+        tab?.close();
+        // Fatia 3b: o servidor devolve só um código estável; o texto é daqui, nos 3 idiomas.
+        const code = (data as any)?.failure_code;
+        setBookingError(T(
+          code === 'GATE_REFUSED' ? 'pmi.onboarding.liveChooseGateRefused'
+            : code === 'ALREADY_SUBMITTED' ? 'pmi.onboarding.liveChooseAlreadySubmitted'
+            : 'pmi.onboarding.interviewScheduleUnavailable'
+        ));
+        setOptInterviewConfirm(false);
+        return;
+      }
+      setBookingUrl(url);
+      if (tab) tab.location.href = url;
+      setPayload({ ...payload, application: { ...app, interview_format: 'live' } });
+      setOptInterviewConfirm(false);
+    } catch (e: any) {
+      tab?.close();
+      setErrorMsg(e?.message ?? String(e));
+    } finally {
+      setOptInterviewBusy(false);
+    }
+  };
+
+  const handleSubmitVideoAnswers = async () => {
+    setSubmitVideoBusy(true);
+    setErrorMsg(null);
+    try {
+      const { data, error } = await sb.rpc('submit_video_answers_via_token', { p_token: token });
+      if (error) throw new Error(error.message);
+      if ((data as any)?.success !== true) {
+        const code = (data as any)?.failure_code;
+        setErrorMsg(code === 'DUE_DATE_PASSED' ? T('pmi.onboarding.videoSubmitDuePassed') : T('pmi.onboarding.videoSubmitFailed'));
+        setSubmitVideoConfirm(false);
+        return;
+      }
+      setPayload({ ...payload, application: { ...app, video_submitted_at: new Date().toISOString() } });
+      setSubmitVideoConfirm(false);
+    } catch (e: any) {
+      setErrorMsg(e?.message ?? String(e));
+    } finally {
+      setSubmitVideoBusy(false);
+    }
+  };
+
   const handleOptInterviewAll = async () => {
+    if (isVideoFormat) return handleChooseLive();
     setOptInterviewBusy(true);
     setErrorMsg(null);
     try {
@@ -845,8 +915,11 @@ export default function PMIOnboardingPortal({
         </div>
         {consentConfirmed && (
           <p role="status" data-testid="consent-done" className="mt-3 text-sm text-green-800">
-            {isLinePilot && opening?.video_invite_by
-              ? T('pmi.onboarding.consentDonePilot').replace('{date}', fmtData(opening.video_invite_by))
+            {/* #3250: vaga piloto sem data de convite = vaga sem etapa de vídeo neste ciclo */}
+            {isLinePilot
+              ? (opening?.video_invite_by
+                ? T('pmi.onboarding.consentDonePilot').replace('{date}', fmtData(opening.video_invite_by))
+                : T('pmi.onboarding.consentDonePilotNoVideo'))
               : T('pmi.onboarding.consentDone')}
           </p>
         )}
@@ -1063,15 +1136,16 @@ export default function PMIOnboardingPortal({
           <ol className="space-y-2 text-sm text-blue-900 list-decimal pl-5">
             <li>✓ {T('pmi.onboarding.journeyReceived')}</li>
             <li><strong>{T('pmi.onboarding.journeyNow')}</strong></li>
-            <li>{opening?.video_invite_by
-              ? T('pmi.onboarding.journeyVideo').replace('{date}', fmtData(opening.video_invite_by))
-              : T('pmi.onboarding.journeyVideoSoon')}</li>
-            <li>{T('pmi.onboarding.journeyFit')}</li>
+            {/* #3250: sem data de convite, a vaga não tem etapa de vídeo; nada promete um vídeo sem data */}
+            {opening?.video_invite_by && (
+              <li>{T('pmi.onboarding.journeyVideo').replace('{date}', fmtData(opening.video_invite_by))}</li>
+            )}
+            <li>{opening?.video_invite_by ? T('pmi.onboarding.journeyFit') : T('pmi.onboarding.journeyFitNoVideo')}</li>
             <li>{opening?.result_by
               ? T('pmi.onboarding.journeyResult').replace('{date}', fmtData(opening.result_by))
               : T('pmi.onboarding.journeyResultNoDate')}</li>
           </ol>
-          <p className="mt-4 text-sm text-blue-800">{T('pmi.onboarding.journeyWho')}</p>
+          <p className="mt-4 text-sm text-blue-800">{opening?.video_invite_by ? T('pmi.onboarding.journeyWho') : T('pmi.onboarding.journeyWhoNoVideo')}</p>
           <div className="mt-4 space-y-1 text-sm text-blue-800">
             <p>{T('pmi.onboarding.helpLine').split('{email}')[0]}<a className="underline" href={mailto(T('pmi.onboarding.helpSubject'))}>nucleoia@pmigo.org.br</a>{T('pmi.onboarding.helpLine').split('{email}')[1]}</p>
             <p>{T('pmi.onboarding.withdrawLine').split('{email}')[0]}<a className="underline" href={mailto(T('pmi.onboarding.withdrawSubject'))}>nucleoia@pmigo.org.br</a>{T('pmi.onboarding.withdrawLine').split('{email}')[1]}</p>
@@ -1204,6 +1278,35 @@ export default function PMIOnboardingPortal({
         <p className="text-sm text-gray-600 mb-3">
           {T('pmi.onboarding.videoScreeningIntro')}
         </p>
+        {isVideoFormat && videoTrailOpen && (
+          <p data-testid="video-due-date" className="text-sm font-semibold text-gray-900 mb-3">
+            ⏳ {T('pmi.onboarding.videoDueDate').replace('{date}', fmtData(app.video_due_at))}
+          </p>
+        )}
+        {videoSubmitted && (
+          <div data-testid="video-answers-submitted" className="bg-green-50 border border-green-200 rounded-lg p-4 mb-4">
+            <div className="font-semibold text-green-900">✓ {T('pmi.onboarding.videoSubmittedTitle')}</div>
+            <p className="text-sm text-green-800 mt-1">
+              {T('pmi.onboarding.videoSubmittedBody').replace('{date}', fmtData(app.video_submitted_at))}
+            </p>
+          </div>
+        )}
+        {liveChosenAfterVideoInvite && (
+          <div data-testid="live-chosen-after-video" className="bg-purple-50 border-2 border-purple-200 rounded-xl p-6 mb-4">
+            <div className="text-lg font-semibold text-purple-900">✓ {T('pmi.onboarding.liveChosenTitle')}</div>
+            <p className="text-sm text-purple-800 mt-1">{T('pmi.onboarding.liveChosenBody')}</p>
+            {bookingUrl && (
+              <a href={bookingUrl} target="_blank" rel="noopener noreferrer" className="block text-sm text-purple-800 underline mt-3">
+                {T('pmi.onboarding.interviewScheduleOpenLink')}
+              </a>
+            )}
+          </div>
+        )}
+        {bookingError && isVideoFormat && (
+          <p className="text-xs text-red-700 mb-3">{bookingError}</p>
+        )}
+        {/* Vídeo no lugar da entrevista (fatia 3): entregue, ou trocado para o ao vivo, os pilares saem da tela. */}
+        {videoTrailOpen && (<>
         {!isInterviewMode && (
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-xs text-blue-900 mb-4">
             💡 {T('pmi.onboarding.videoPersistenceHint')}
@@ -1434,7 +1537,53 @@ export default function PMIOnboardingPortal({
         <p className="text-xs text-gray-500 mt-4 italic">
           {T('pmi.onboarding.videoUploadHint')}
         </p>
+        {isVideoFormat && (
+          <div className="mt-4">
+            <button
+              type="button"
+              data-testid="video-submit-answers"
+              disabled={videosUploadedCount < 5}
+              onClick={() => setSubmitVideoConfirm(true)}
+              className="bg-green-600 hover:bg-green-700 disabled:bg-gray-300 text-white px-6 py-3 rounded-lg font-semibold w-full sm:w-auto"
+            >
+              {T('pmi.onboarding.videoSubmitButton')}
+            </button>
+            {videosUploadedCount < 5 && (
+              <p className="text-xs text-gray-600 mt-2">
+                {T('pmi.onboarding.videoSubmitNeedAll').replace('{count}', String(videosUploadedCount))}
+              </p>
+            )}
+          </div>
+        )}
         </>)}
+        </>)}
+
+        {submitVideoConfirm && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true">
+            <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">{T('pmi.onboarding.videoSubmitConfirmTitle')}</h3>
+              <p className="text-sm text-gray-700 mb-4">{T('pmi.onboarding.videoSubmitConfirmBody')}</p>
+              <div className="flex flex-col sm:flex-row-reverse gap-2">
+                <button
+                  type="button"
+                  disabled={submitVideoBusy}
+                  onClick={handleSubmitVideoAnswers}
+                  className="bg-green-600 hover:bg-green-700 disabled:bg-green-400 text-white px-4 py-2 rounded font-medium text-sm w-full sm:w-auto"
+                >
+                  {submitVideoBusy ? '...' : T('pmi.onboarding.videoSubmitConfirmYes')}
+                </button>
+                <button
+                  type="button"
+                  disabled={submitVideoBusy}
+                  onClick={() => setSubmitVideoConfirm(false)}
+                  className="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 px-4 py-2 rounded font-medium text-sm w-full sm:w-auto"
+                >
+                  {T('pmi.onboarding.videoSubmitConfirmNo')}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {replaceConfirmPillar && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true">
@@ -1472,7 +1621,9 @@ export default function PMIOnboardingPortal({
                 📞 {T('pmi.onboarding.interviewConfirmTitle')}
               </h3>
               <p className="text-sm text-gray-700 mb-4">
-                {videosUploadedCount > 0
+                {isVideoFormat
+                  ? T('pmi.onboarding.videoChooseLiveConfirmBody')
+                  : videosUploadedCount > 0
                   ? T('pmi.onboarding.interviewConfirmBodyWithVideos').replace('{count}', String(videosUploadedCount))
                   : canBookInterview
                     ? T('pmi.onboarding.interviewConfirmBody')
