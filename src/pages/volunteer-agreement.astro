@@ -319,11 +319,11 @@ const langPrefix = lang === 'pt-BR' ? '' : lang === 'en-US' ? '/en' : '/es';
 
     // Check if already signed (include_volunteer_agreements=true → fetch TCVs)
     const { data: certs } = await sb.rpc('get_my_certificates', { p_include_volunteer_agreements: true });
-    const currentYear = new Date().getFullYear();
     // W3c-ii: only a VALID (issued) term blocks re-signing. A rejected term must NOT short-circuit
     // to "already signed" — the member needs to re-sign. (superseded/revoked are already hidden by
     // get_my_certificates.) status may be null on legacy rows → treat as issued/valid.
-    const vaCerts = (certs || []).filter((c: any) => c.type === 'volunteer_agreement' && c.cycle === currentYear);
+    // #3300: a term is valid whatever its calendar year, the same rule as sign_volunteer_agreement.
+    const vaCerts = (certs || []).filter((c: any) => c.type === 'volunteer_agreement');
     const validCert = vaCerts.find((c: any) => c.status === 'issued' || c.status == null);
     if (validCert) {
       app.innerHTML = renderAlreadySigned(lang);

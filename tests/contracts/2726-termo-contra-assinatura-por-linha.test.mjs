@@ -49,10 +49,10 @@ test('#2726 a migration produtora tem arquivo com a versão registrada', () => {
   assert.doesNotMatch(f[0], /^20261018999999_/, 'arquivo ainda com o placeholder: renomeie para a versão registrada');
 });
 
-test('#2726 counter_signed vem do termo mais recente do ano, o mesmo do botão', () => {
+test('#2726 counter_signed vem do termo mais recente, o mesmo do botão (#3300: sem recorte por ano)', () => {
   assert.match(
     FN,
-    /'counter_signed', COALESCE\(\(\s*SELECT c\.counter_signed_at IS NOT NULL FROM public\.certificates c WHERE c\.member_id = m\.id AND c\.type = 'volunteer_agreement'\s+AND c\.status = 'issued'\s+AND EXTRACT\(YEAR FROM c\.issued_at\) = EXTRACT\(YEAR FROM now\(\)\)\s+ORDER BY c\.issued_at DESC LIMIT 1\s*\), false\)/,
+    /'counter_signed', COALESCE\(\(\s*SELECT c\.counter_signed_at IS NOT NULL FROM public\.certificates c WHERE c\.member_id = m\.id AND c\.type = 'volunteer_agreement'\s+AND c\.status = 'issued'\s+ORDER BY c\.issued_at DESC LIMIT 1\s*\), false\)/,
   );
 });
 
@@ -70,9 +70,9 @@ test('#2726 a permissão por linha: nunca o titular; a diretoria; a presidência
   );
 });
 
-test('#2726 a lista inclui quem tem termo do ano assinado e sem contra-assinatura', () => {
+test('#2726 a lista inclui quem tem termo assinado e sem contra-assinatura (#3300: sem recorte por ano)', () => {
   assert.match(
     FN,
-    /OR EXISTS \(\s*SELECT 1 FROM public\.certificates c WHERE c\.member_id = m\.id AND c\.type = 'volunteer_agreement'\s+AND c\.status = 'issued'\s+AND c\.counter_signed_at IS NULL\s+AND EXTRACT\(YEAR FROM c\.issued_at\) = EXTRACT\(YEAR FROM now\(\)\)\s*\)\s*\)\s*AND \(v_is_manage_member OR v_is_vol_director OR m\.chapter = v_caller_chapter\)\s*\)\s*\) INTO v_result;/,
+    /OR EXISTS \(\s*SELECT 1 FROM public\.certificates c WHERE c\.member_id = m\.id AND c\.type = 'volunteer_agreement'\s+AND c\.status = 'issued'\s+AND c\.counter_signed_at IS NULL\s*\)\s*\)\s*AND \(v_is_manage_member OR v_is_vol_director OR m\.chapter = v_caller_chapter\)\s*\)\s*\) INTO v_result;/,
   );
 });

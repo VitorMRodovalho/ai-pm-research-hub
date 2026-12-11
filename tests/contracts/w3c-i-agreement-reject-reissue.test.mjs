@@ -19,11 +19,13 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
+import { latestFunctionCapture, maskLineComments } from '../helpers/guard-pin-staleness.mjs';
 
 const MIG_PATH = 'supabase/migrations/20260805000196_w3c_i_agreement_reject_reissue_lifecycle.sql';
 const ADR_PATH = 'docs/adr/ADR-0104-chapter-affiliations-ssot.md';
 
 const MIG = readFileSync(MIG_PATH, 'utf8');
+const ROOT = process.cwd();
 
 describe('w3c-i — status domain CHECK + revoked_by self-doc', () => {
   it('constrains certificates.status to the lifecycle domain', () => {
@@ -62,10 +64,13 @@ describe('w3c-i — reject_certificate', () => {
 
 describe('w3c-i — reissue_agreement', () => {
   it('is a SECDEF RPC, manage_member only, supersedes the current valid term', () => {
-    assert.match(MIG, /CREATE OR REPLACE FUNCTION public\.reissue_agreement\(p_member_id uuid, p_reason text\)/);
-    assert.match(MIG, /IF NOT public\.can_by_member\(v_caller_id, 'manage_member'\) THEN/);
-    assert.match(MIG, /WHERE member_id = p_member_id AND type = 'volunteer_agreement'\s*\n\s*AND status = 'issued' AND cycle = v_cycle/);
-    assert.match(MIG, /UPDATE certificates SET status = 'superseded', updated_at = now\(\) WHERE id = v_cert\.id/);
+    // #3300: the current definition, not the w3c-i capture. The live term is the issued, unrevoked
+    // one of ANY year; the calendar-year scope (cycle = v_cycle) is gone.
+    const FN = maskLineComments(latestFunctionCapture(ROOT, 'reissue_agreement').body);
+    assert.match(FN, /IF NOT public\.can_by_member\(v_caller_id, 'manage_member'\) THEN/);
+    assert.match(FN, /SELECT \* INTO v_cert FROM certificates\s+WHERE member_id = p_member_id AND type = 'volunteer_agreement'\s+AND status = 'issued' AND revoked_at IS NULL\s+ORDER BY issued_at DESC LIMIT 1;/);
+    assert.doesNotMatch(FN, /cycle\s*=\s*v_cycle/);
+    assert.match(FN, /UPDATE certificates SET status = 'superseded', updated_at = now\(\) WHERE id = v_cert\.id/);
     assert.match(MIG, /GRANT EXECUTE ON FUNCTION public\.reissue_agreement\(uuid, text\) TO authenticated/);
   });
 });

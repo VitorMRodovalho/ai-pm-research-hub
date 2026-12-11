@@ -712,8 +712,8 @@ const PROFILE_I18N = {
     // member understands why the CTA reappeared. Only a cheap extra fetch when the banner is shown.
     try {
       const { data: myCerts } = await sb.rpc('get_my_certificates', { p_include_volunteer_agreements: true });
-      const currentYear = new Date().getFullYear();
-      const rejected = Array.isArray(myCerts) && myCerts.some((c: any) => c.type === 'volunteer_agreement' && c.cycle === currentYear && c.status === 'rejected');
+      // #3300: not scoped to the calendar year; this banner only shows when no valid term exists.
+      const rejected = Array.isArray(myCerts) && myCerts.some((c: any) => c.type === 'volunteer_agreement' && c.status === 'rejected');
       if (rejected) {
         const titleEl = document.getElementById('va-banner-title');
         const descEl = document.getElementById('va-banner-desc');
