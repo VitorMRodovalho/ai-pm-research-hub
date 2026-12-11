@@ -1696,7 +1696,7 @@ const SEL_I18N = {
   /* #2393 A1 — candidatura de vaga piloto da linha (ADR-0134). Ela não passa pelo fluxo geral: a ficha mostra
      o estado do piloto no lugar da decisão, da avaliação e da entrevista, e as RPCs recusam do mesmo jeito
      (admin_update_application, schedule_interview e o token de agendamento). A trilha vem do painel. */
-  const PILOT_STATUS_OPTIONS = ['withdrawn', 'cancelled'];
+  const PILOT_STATUS_OPTIONS = ['withdrawn', 'cancelled', 'rejected'];  // #3293: recusa com motivo
   function isPilotRow(r: any): boolean {
     return r?.evaluation_track === 'line_pilot';
   }

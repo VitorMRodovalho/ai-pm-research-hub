@@ -6702,7 +6702,7 @@ const ptBR: Record<string, string> = {
   'admin.selection.modal.videosRestricted': 'Os vídeos desta candidatura ficam com a coordenação e a avaliação do ciclo.',
   'admin.selection.modal.videosRecused': 'Você é candidato(a) neste ciclo: os vídeos estão impedidos por conflito de interesse.',
   // #2393 A1: estado da candidatura de vaga piloto da linha na ficha da gestão
-  'admin.selection.modal.pilotDecision': 'Candidatura do piloto da linha: a decisão sai depois das três notas (avaliação objetiva, vídeo da linha e conversa de fit). Aqui só valem desistência e cancelamento.',
+  'admin.selection.modal.pilotDecision': 'Candidatura do piloto da linha: a decisão sai depois das três notas (avaliação objetiva, vídeo da linha e conversa de fit). Aqui só valem desistência, cancelamento e recusa antecipada, com o motivo no campo de feedback.',
   'admin.selection.modal.pilotEvaluate': 'Candidatura do piloto da linha: não se avalia por esta aba nem pelo comitê do ciclo. A gestão atribui cada parte na aba Avaliadores, e quem recebe avalia em Minhas avaliações. Na objetiva (currículo), o líder da linha pode ser um dos dois avaliadores e o outro é de fora da linha; o vídeo é avaliado por duas pessoas de fora da linha; o fit é do líder da linha.',
   'admin.selection.modal.pilotInterview': 'Candidatura do piloto da linha: não há entrevista do fluxo geral. A conversa de fit com o líder da linha abre depois do vídeo da linha.',
   'admin.selection.modal.pilotVideos': 'Candidatura do piloto da linha: esta vaga não tem a rota de vídeos do fluxo geral. O vídeo da linha, com as perguntas da linha, abre com o convite.',

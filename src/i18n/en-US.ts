@@ -6694,7 +6694,7 @@ const enUS: Record<string, string> = {
   'admin.selection.modal.videosRestricted': 'Videos for this application are available to the cycle lead and evaluators.',
   'admin.selection.modal.videosRecused': 'You are a candidate in this cycle: videos are blocked due to a conflict of interest.',
   // #2393 A1: estado da candidatura de vaga piloto da linha na ficha da gestão
-  'admin.selection.modal.pilotDecision': 'Line pilot application: the decision comes after the three scores (objective review, line video and fit conversation). Only withdrawal and cancellation apply here.',
+  'admin.selection.modal.pilotDecision': 'Line pilot application: the decision comes after the three scores (objective review, line video and fit conversation). Only withdrawal, cancellation and early rejection, with the reason in the feedback field, apply here.',
   'admin.selection.modal.pilotEvaluate': 'Line pilot application: it is not evaluated in this tab or by the cycle committee. Management assigns each part in the Evaluators tab, and whoever receives it evaluates in My evaluations. In the objective part (résumé), the line leader may be one of the two evaluators and the other is from outside the line; the video is evaluated by two people from outside the line; the fit belongs to the line leader.',
   'admin.selection.modal.pilotInterview': 'Line pilot application: there is no general-flow interview. The fit conversation with the line leader opens after the line video.',
   'admin.selection.modal.pilotVideos': 'Line pilot application: this opening does not use the general-flow video route. The line video, with the line\'s questions, opens with the invitation.',
