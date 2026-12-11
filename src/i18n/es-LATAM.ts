@@ -1050,6 +1050,8 @@ const esLATAM: Record<string, string> = {
   'homeV2.join.openings.cta': 'Ver la vacante en el VEP',
   'homeV2.join.openings.pilot': 'Piloto',
   'homeV2.join.openings.pilotNote': 'Vacante específica de una línea de investigación, la primera de un modelo que debe extenderse a las otras líneas.',
+  'homeV2.join.openings.linesTitle': 'Investigador(a) en las líneas de investigación',
+  'homeV2.join.openings.linesPick': 'Cada línea tiene su propia vacante en VEP. Elige la línea y postúlate por su vacante.',
   'homeV2.join.openings.line': 'Línea: {line}',
   'homeV2.join.openings.soon': 'Próximamente en el VEP',
   'homeV2.join.openings.langNote': 'Las vacantes se publican en portugués.',

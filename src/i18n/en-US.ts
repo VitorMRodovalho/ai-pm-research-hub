@@ -1050,6 +1050,8 @@ const enUS: Record<string, string> = {
   'homeV2.join.openings.cta': 'See the position on VEP',
   'homeV2.join.openings.pilot': 'Pilot',
   'homeV2.join.openings.pilotNote': 'A position tied to one research line, the first of a model meant to extend to the other lines.',
+  'homeV2.join.openings.linesTitle': 'Researcher in the research lines',
+  'homeV2.join.openings.linesPick': 'Each line has its own position on VEP. Pick a line and apply through its position.',
   'homeV2.join.openings.line': 'Line: {line}',
   'homeV2.join.openings.soon': 'Coming soon on VEP',
   'homeV2.join.openings.langNote': 'Positions are published in Portuguese.',

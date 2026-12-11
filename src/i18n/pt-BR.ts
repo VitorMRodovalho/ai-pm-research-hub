@@ -1051,6 +1051,8 @@ const ptBR: Record<string, string> = {
   'homeV2.join.openings.cta': 'Ver a vaga no VEP',
   'homeV2.join.openings.pilot': 'Piloto',
   'homeV2.join.openings.pilotNote': 'Vaga específica de uma linha de pesquisa, a primeira de um modelo que deve se estender às outras linhas.',
+  'homeV2.join.openings.linesTitle': 'Pesquisador(a) nas linhas de pesquisa',
+  'homeV2.join.openings.linesPick': 'Cada linha tem a sua vaga no VEP. Escolha a linha e candidate-se pela vaga dela.',
   'homeV2.join.openings.line': 'Linha: {line}',
   'homeV2.join.openings.soon': 'Em breve no VEP',
   'homeV2.join.openings.langNote': 'As vagas são publicadas em português.',
