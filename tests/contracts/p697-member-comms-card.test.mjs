@@ -83,14 +83,14 @@ test('#697 name lookup disambiguates >1 match', () => {
 });
 
 test('#697 MCP tool wired with LGPD-audit logging', () => {
-  assert.match(INDEX, /mcp\.tool\("get_member_comms_card"/);
+  assert.match(INDEX, /mcp\.registerTool\("get_member_comms_card"/);
   assert.match(INDEX, /sb\.rpc\("get_member_comms_card", \{ p_query: params\.query \|\| null, p_person_id: params\.person_id \|\| null \}\)/);
   // Art. 37: log which person was consulted + the clearance returned.
   assert.match(INDEX, /person_id: data\?\.person_id, comms_clearance: data\?\.comms_clearance/);
 });
 
 test('#697 get_person tool description now advertises headshot + LinkedIn', () => {
-  const desc = (INDEX.match(/mcp\.tool\("get_person", "([^"]*)"/) || [])[1] ?? '';
+  const desc = (INDEX.match(/mcp\.registerTool\("get_person", \{ description: "([^"]*)"/) || [])[1] ?? '';
   assert.ok(/headshot|photo_url/.test(desc), 'get_person desc must mention headshot/photo_url');
   assert.ok(/linkedin/i.test(desc), 'get_person desc must mention LinkedIn');
 });

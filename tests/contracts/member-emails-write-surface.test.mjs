@@ -190,9 +190,9 @@ for (const rpc of RPC_NAMES) {
 // ─── 9. MCP tool registrations for the 3 new RPCs ───
 for (const rpc of RPC_NAMES) {
   test(`GAP-205.D: MCP tool ${rpc} is registered in nucleo-mcp/index.ts`, () => {
-    const toolRe = new RegExp(`mcp\\.tool\\s*\\(\\s*"${rpc}"`, 'i');
+    const toolRe = new RegExp(`mcp\\.registerTool\\s*\\(\\s*"${rpc}"`, 'i');
     assert.match(mcpIndex, toolRe,
-      `nucleo-mcp/index.ts must register mcp.tool("${rpc}", ...). Without the MCP ` +
+      `nucleo-mcp/index.ts must register mcp.registerTool("${rpc}", ...). Without the MCP ` +
       `registration the RPC is reachable only via direct PostgREST or sql client, ` +
       `defeating the agentic-workflow surface described in ADR-0095 §5.`);
   });

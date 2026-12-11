@@ -48,7 +48,8 @@ function classifyDomain(name) {
 }
 
 function parseTools(text) {
-  const re = /mcp\.tool\(\s*"([^"]+)"\s*,\s*"((?:[^"\\]|\\.)*)"\s*,/g;
+  // #2860: SDK v2 form — mcp.registerTool("name", { description: "…", inputSchema: z.object({…}) }, cb)
+  const re = /mcp\.registerTool\(\s*"([^"]+)"\s*,\s*\{\s*description:\s*"((?:[^"\\]|\\.)*)"\s*,/g;
   const matches = [];
   let m;
   while ((m = re.exec(text)) !== null) {

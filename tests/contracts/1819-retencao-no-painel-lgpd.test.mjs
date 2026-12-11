@@ -80,7 +80,7 @@ test('#1819 mig: com search_path vazio, toda referencia nova e qualificada', () 
 
 test('#1819 EF: a descricao da tool deixa de dizer "3 monthly crons"', () => {
   const ef = readFileSync(resolve(process.cwd(), 'supabase/functions/nucleo-mcp/index.ts'), 'utf8');
-  const linha = ef.split('\n').find(l => l.includes('mcp.tool("get_lgpd_cron_health"'));
+  const linha = ef.split('\n').find(l => l.includes('mcp.registerTool("get_lgpd_cron_health"'));
   assert.ok(linha, 'a tool get_lgpd_cron_health sumiu do registro');
   assert.doesNotMatch(linha, /3 monthly crons/, 'a descricao ja estava desatualizada desde o #905');
   assert.match(linha, /4 monthly crons/);

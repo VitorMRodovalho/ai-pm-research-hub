@@ -100,7 +100,7 @@ test('#170: a orientacao dos parametros e uma-por-linha nos DOIS campos', () => 
 test('#170: a tool duplicada nao volta — create_meeting_notes segue fora do registro (#2351)', () => {
   assert.doesNotMatch(
     raw,
-    /mcp\.tool\(\s*\n?\s*"create_meeting_notes"/,
+    /mcp\.registerTool\(\s*\n?\s*"create_meeting_notes"/,
     'create_meeting_notes foi absorvida por meeting_minutes; re-registra-la recria a rota ambigua ' +
       'e uma segunda superficie que precisaria carregar estas mesmas protecoes',
   );

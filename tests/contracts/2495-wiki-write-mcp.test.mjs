@@ -23,10 +23,10 @@ const ROOT = process.cwd();
 const SRC = readFileSync(resolve(ROOT, 'supabase/functions/nucleo-mcp/index.ts'), 'utf8');
 
 function toolBlock(name) {
-  const start = SRC.search(new RegExp(`mcp\\.tool\\(\\s*\\n?\\s*"${name}"`));
+  const start = SRC.search(new RegExp(`mcp\\.registerTool\\(\\s*\\n?\\s*"${name}"`));
   assert.ok(start !== -1, `${name} registrada`);
   const rest = SRC.slice(start + 10);
-  const next = rest.search(/\n  mcp\.tool\(|\n\}\n/);
+  const next = rest.search(/\n  mcp\.registerTool\(|\n\}\n/);
   assert.ok(next !== -1, `fim do bloco de ${name}`);
   return maskJsComments(SRC.slice(start, start + 10 + next));
 }
@@ -79,7 +79,7 @@ test('ADR-0132: nenhuma autoridade nova; recusa da função por autoridade volta
 });
 
 test('ADR-0018 D2.3: a descrição da ferramenta é texto fixo', () => {
-  assert.match(W, /mcp\.tool\(\s*"wiki_write",\s*"(?:[^"\\\n]|\\.)+",\s*\{/, 'string literal comum entre aspas duplas: sem template, logo sem interpolação');
+  assert.match(W, /mcp\.registerTool\(\s*"wiki_write",\s*\{\s*description:\s*"(?:[^"\\\n]|\\.)+",\s*inputSchema:\s*z\.object\(\{/, 'string literal comum entre aspas duplas: sem template, logo sem interpolação');
 });
 
 test('ADR-0132: a leitura marca a página de síntese de IA, e só ela', () => {

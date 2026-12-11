@@ -63,8 +63,8 @@ const CREATE_BODY = fnBody('create_exclusion_declaration');
 const REVOKE_BODY = fnBody('revoke_exclusion_declaration');
 
 function toolBlock(name) {
-  const parts = MCP_INDEX.split(`mcp.tool("${name}"`);
-  return parts.length > 1 ? parts[1].split('mcp.tool(')[0] : '';
+  const parts = MCP_INDEX.split(`mcp.registerTool("${name}"`);
+  return parts.length > 1 ? parts[1].split('mcp.registerTool(')[0] : '';
 }
 
 describe('p569-s4 — migration presence + header', () => {

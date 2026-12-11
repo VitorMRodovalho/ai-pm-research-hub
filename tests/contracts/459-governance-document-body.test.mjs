@@ -42,21 +42,21 @@ const ROOT = process.cwd();
 const EF = readFileSync(resolve(ROOT, 'supabase/functions/nucleo-mcp/index.ts'), 'utf8');
 
 // Isolate just this tool's registration block for scoped assertions.
-// Bound by the NEXT mcp.tool( registration (a structural marker) rather than a specific
+// Bound by the NEXT mcp.registerTool( registration (a structural marker) rather than a specific
 // sibling tool name (#579 hardening) — adding, renaming, or reordering the following tool
 // can no longer silently break extraction.
-// CAUTION: this bound assumes no `mcp.tool(` substring appears INSIDE this tool's own body
+// CAUTION: this bound assumes no `mcp.registerTool(` substring appears INSIDE this tool's own body
 // (a comment/string would truncate the slice). The tail-sentinel assertion below makes such
 // a truncation fail LOUDLY instead of silently shrinking the block under the assertions.
 function toolBlock() {
-  const marker = 'mcp.tool("get_governance_document_body"';
+  const marker = 'mcp.registerTool("get_governance_document_body"';
   const start = EF.indexOf(marker);
   assert.ok(start > -1, 'get_governance_document_body must be registered in index.ts');
-  const end = EF.indexOf('mcp.tool(', start + marker.length);
-  assert.ok(end > start, 'could not bound the tool block (no following mcp.tool() registration)');
+  const end = EF.indexOf('mcp.registerTool(', start + marker.length);
+  assert.ok(end > start, 'could not bound the tool block (no following mcp.registerTool() registration)');
   const block = EF.slice(start, end);
   // Tail sentinel: the success-path logUsage (last statement in the body) must be inside the
-  // slice. If a stray `mcp.tool(` ever truncates the block early, this fails loudly here
+  // slice. If a stray `mcp.registerTool(` ever truncates the block early, this fails loudly here
   // rather than letting the guard-rail assertions silently test a shorter (wrong) prefix.
   assert.match(block, /logUsage\([\s\S]*?available:\s*true/,
     'tool block truncated before the success path — re-check the toolBlock() upper bound');

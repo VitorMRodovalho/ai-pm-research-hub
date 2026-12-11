@@ -21,7 +21,7 @@ CRITICAL RULES:
 - engagements.granted_by FK → persons(id), NOT members(id)
 - Before CREATE OR REPLACE FUNCTION: SEMPRE pg_get_functiondef ANTES (p172 sediment)
 
-MCP: @modelcontextprotocol/sdk@1.29.0 | OAuth via Workers | Zod 4.3.6
+MCP: @modelcontextprotocol/server@2.5.0 (SDK v2, #2860) | OAuth via Workers | Zod 4.6.7
 Domain: nucleoia.vitormr.dev (canonical) | .workers.dev redirects 301
 Schema invariants: 16 (A1-A3, B-F, J-Q) via check_schema_invariants()
 
