@@ -11368,7 +11368,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
     {
       action: z.enum(["approve", "notify_cutoff", "compute_cutoff", "recalc_rankings", "committee", "update_contact", "reissue_onboarding"]).describe("Decision operation."),
       application_id: z.string().optional().describe("Application UUID — approve / notify_cutoff / update_contact."),
-      decision: z.record(z.string(), z.any()).optional().describe("approve — decision payload (e.g. {outcome, notes})."),
+      decision: z.record(z.string(), z.any()).optional().describe("approve — decision payload (e.g. {notes}). approve ONLY approves: an outcome/status other than 'approved' is refused (#3292); reject via admin_update_application status='rejected'."),
       cycle_id: z.string().optional().describe("Cycle UUID — compute_cutoff / recalc_rankings / committee."),
       role: z.string().optional().describe("compute_cutoff — role (researcher|leader)."),
       filter_active_only: z.boolean().optional().describe("compute_cutoff — default true."),
@@ -11404,6 +11404,22 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
         && params.committee_action === "update"
         && typeof params.member_id === "string" && params.member_id === member.id;
       if (need && !autosservicoDeRoteamento && !(await canV4(sb, member.id, need))) { await logUsage(sb, member.id, "selection_decide", false, "Unauthorized", start); return denied(`Requires ${need}.`, need === "manage_platform" ? "GP-only decision." : "Ask a GP / committee lead."); }
+
+      // #3292 — `approve_selection_application` nunca lê `p_decision`: qualquer payload APROVA.
+      // Um `decision.outcome` (ou `status`/`decision`) diferente de aprovado é recusado aqui, antes
+      // da prévia e antes da RPC, para que "recusar" nunca vire uma aprovação com membro criado.
+      if (params.action === "approve") {
+        const pedido = params.decision ?? {};
+        const desfechos = ["outcome", "status", "decision"]
+          .map((k) => pedido[k])
+          .filter((v) => v !== undefined && v !== null)
+          .map((v) => String(v).trim().toLowerCase());
+        const naoAprova = desfechos.find((v) => v !== "approved" && v !== "approve");
+        if (naoAprova !== undefined) {
+          await logUsage(sb, member.id, "selection_decide", false, "approve_outcome_not_approved", start);
+          return invalid(`action='approve' só aprova; recebeu '${naoAprova}'. Para recusar, use o status 'rejected' com motivo na tela de seleção (admin_update_application). Nada foi gravado.`);
+        }
+      }
 
       // ADR-0018 confirm-gate for the irreversible decisions.
       if ((params.action === "approve" || params.action === "recalc_rankings") && params.confirm !== true) {
