@@ -1,6 +1,6 @@
 # ADR-0134 - Vaga por linha de pesquisa e por organização: recrutador, avaliação em três partes e mecanismos por candidatura
 
-**Status:** Aceita (02/10/2026). Aprovada pelo GP nesta data ("1 e 2 aprovados para seguir"), depois das decisões de 01/10/2026, tomadas uma a uma sobre um caderno com contexto medido, opções e recomendação. Emendada em 03/10/2026 (base legal do vídeo) e em 06/11/2026 (o líder da vaga na objetiva), nas seções do fim.
+**Status:** Aceita (02/10/2026). Aprovada pelo GP nesta data ("1 e 2 aprovados para seguir"), depois das decisões de 01/10/2026, tomadas uma a uma sobre um caderno com contexto medido, opções e recomendação. Emendada em 03/10/2026 (base legal do vídeo), em 06/11/2026 (o líder da vaga na objetiva) e em 10/12/2026 (as 10 linhas de 2027 no piloto), nas seções do fim.
 **Pedido:** [#2393](https://github.com/VitorMRodovalho/ai-pm-research-hub/issues/2393) (direção do GP em 20/09/2026: vaga por tema de pesquisa, com o líder da tribo na seleção). Esta ADR responde as quatro perguntas que a #2393 deixou abertas.
 **Insumo:**
 - gap assessment do processo de vagas, com revisão nas três personas (candidatura, GP e líder recrutador, capítulo e parceiro);
@@ -290,3 +290,31 @@ A função de borda `analyze-application-video` passa a só transcrever: Whisper
 **Risco conhecido.** Quando o avaliador de fora também é da gestão, ele pode ler as notas do piloto como gestão. Nesse caso, a independência entre as duas notas fica por conduta, e não por trava do sistema. O texto ao candidato deixou de prometer que nenhum avaliador vê a nota do outro.
 
 **Execução.** Uma migration troca o impedimento por vínculo na linha, nas funções de atribuição e de quem avalia, por uma regra única por candidatura e por parte. O texto de "quem avalia" no portal do candidato muda nas 3 línguas (#3014). O alerta de divergência chega a quem decide: na candidatura piloto, o alerta novo avisa a gestão na hora, sem o nome do candidato, e o painel mostra a parte divergente só à gestão (#3022).
+
+## Emenda (10/12/2026, #2393): as 10 linhas de 2027 no piloto
+
+**O que dizia.** Só a vaga 76080 corria na trilha do piloto. A emenda de 06/11 pôs na objetiva o líder da vaga e 1 avaliador de fora da linha, que seria o GP no alfa e outra pessoa sem vínculo com a linha depois.
+
+**Decisão do GP (10/12/2026).**
+- As vagas de pesquisador das 10 linhas de 2027 (VEP 77724 a 77733) entram na trilha do piloto, como a 76080.
+- Em todas as linhas, a primeira objetiva é do líder da vaga, e a segunda é do GP, como avaliador de fora da linha. O motivo é o calendário: este ciclo capta no recesso de fim de ano, quando recrutar e calibrar convidados de fora custa mais.
+- A conversa de fit é do líder da vaga, marcada pela agenda dele.
+- Quem passa da objetiva pode gravar um vídeo no lugar da conversa ao vivo. Vale para todas as vagas das linhas, inclusive a 76080.
+
+**O que não muda.** O vídeo de fora da linha continua desligado neste ciclo, porque a vaga não declara data de convite (#3255, #3250). A decisão continua sendo proposta pela função, com 65% da objetiva e 35% do fit, e aprovada pelo GP (ADR-0109). Quem fica abaixo do corte é convidado para a comunidade.
+
+**Conflito de interesse.** O líder que conhece o candidato fora do processo declara o vínculo à gestão, que tira a atribuição dele naquela candidatura e põe outro avaliador de fora da linha. A plataforma ainda não tem declaração de vínculo pelo avaliador: a trava que existe (`selection_coi_recused`) só cobre o avaliador que é candidato no mesmo ciclo.
+
+**Recusa antecipada.** Na vaga piloto, a gestão pode recusar antes da avaliação, com motivo gravado na candidatura, por exemplo quando o candidato não trabalha no idioma do programa (#3293). Aprovar continua só pela avaliação do piloto.
+
+**Risco conhecido.** O GP lê todas as candidaturas das linhas e é também quem aprova. A independência entre a nota dele e a decisão fica por conduta, como a emenda de 06/11 já registra para o avaliador da gestão. O sinal que audita isso é o detector de divergência por candidatura, que compara a nota do líder com a do GP. A carga também se concentra numa pessoa, e o convite amplo a avaliadores de fora (seção 4) continua sendo a direção para o ciclo seguinte.
+
+**Execução.**
+- Feito em 10/12:
+  - as 10 vagas passaram à trilha do piloto, com a calibração do GP na objetiva;
+  - o worker do VEP importa delas só os baldes `submitted` e `rejected`, como na 76080 (#3295);
+  - a recusa antecipada com motivo entrou no banco e na tela (#3293).
+- Pendente:
+  - a calibração de cada líder, a rubrica do fit de cada linha e o link de agenda, que dependem da resposta dos líderes;
+  - o vídeo no lugar do fit, com proposta própria. O vídeo no lugar da entrevista (#3286) ainda não alcança a vaga piloto.
+
