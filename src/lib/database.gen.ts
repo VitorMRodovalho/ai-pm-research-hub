@@ -36556,6 +36556,7 @@ export type Database = {
         Returns: Json
       }
       get_my_onboarding: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_my_opening_setup: { Args: Record<PropertyKey, never>; Returns: Json }
       get_my_organization: { Args: Record<PropertyKey, never>; Returns: Json }
       get_my_pending_evaluations: {
         Args: Record<PropertyKey, never>
@@ -39285,6 +39286,7 @@ export type Database = {
         Args: { p_opt_out: boolean }
         Returns: Json
       }
+      set_my_interview_booking_url: { Args: { p_url: string }; Returns: Json }
       set_my_muted_notification_types: {
         Args: { p_muted_types: string[] }
         Returns: Json

@@ -279,18 +279,21 @@ export const POST: APIRoute = async ({ request }) => {
   const sb = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false } });
 
   // 3. As agendas a sondar: override do comite em ciclo aberto, agenda global de membro do comite,
-  // e o fallback do ciclo. E o mesmo conjunto que `resolve_interview_booking_url` pode eleger.
-  const [ciclos, comite, membros] = await Promise.all([
+  // agenda global do dono de vaga (#3264/#3261) e o fallback do ciclo. E o mesmo conjunto que
+  // `resolve_interview_booking_url` pode eleger.
+  const [ciclos, comite, membros, donos] = await Promise.all([
     sb.from('selection_cycles').select('id, interview_booking_url').eq('status', 'open'),
     sb.from('selection_committee').select('member_id, cycle_id, interview_booking_url'),
     sb.from('members').select('id, interview_booking_url').not('interview_booking_url', 'is', null),
+    sb.from('vep_opportunities').select('interview_owner_member_id').not('interview_owner_member_id', 'is', null),
   ]);
-  if (ciclos.error || comite.error || membros.error) {
+  if (ciclos.error || comite.error || membros.error || donos.error) {
     // Erro do Postgres nomeia tabela, coluna e constraint: fica no log, não na resposta.
     console.error('[agenda-probe] leitura das agendas falhou', {
       ciclos: ciclos.error?.message,
       comite: comite.error?.message,
       membros: membros.error?.message,
+      donos: donos.error?.message,
     });
     return new Response(
       JSON.stringify({ error: 'query_failed' }),
@@ -310,8 +313,11 @@ export const POST: APIRoute = async ({ request }) => {
   for (const s of comite.data ?? []) {
     if (abertos.has(s.cycle_id) && s.interview_booking_url) urls.add(String(s.interview_booking_url));
   }
+  // #3261: o dono de vaga grava a propria agenda em /minhas-vagas e pode nao estar no comite; sem
+  // isto a agenda dele nunca era sondada e o painel de saude nao a via.
+  const donosDeVaga = new Set((donos.data ?? []).map((v: any) => v.interview_owner_member_id));
   for (const m of membros.data ?? []) {
-    if (noComite.has(m.id) && m.interview_booking_url) urls.add(String(m.interview_booking_url));
+    if ((noComite.has(m.id) || donosDeVaga.has(m.id)) && m.interview_booking_url) urls.add(String(m.interview_booking_url));
   }
 
   if (urls.size === 0) {
