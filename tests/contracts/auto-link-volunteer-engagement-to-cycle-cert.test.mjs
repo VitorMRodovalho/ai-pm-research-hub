@@ -41,6 +41,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { latestFunctionCapture, maskLineComments } from '../helpers/guard-pin-staleness.mjs';
 
 const ROOT = process.cwd();
 const MIGRATION_FILE = resolve(
@@ -79,15 +80,19 @@ test('p219 BUG-218.A trigger scope is strictly kind=volunteer', () => {
 });
 
 test('p219 BUG-218.A trigger looks up cert via member_id derived from person_id', () => {
-  const body = readFileSync(MIGRATION_FILE, 'utf8');
+  // #3300: asserts the CURRENT trigger body, not the p219 capture.
+  const body = maskLineComments(latestFunctionCapture(ROOT, '_trg_auto_link_volunteer_engagement_to_cycle_cert').body);
 
   // Person → legacy member resolution
   assert.match(body, /SELECT\s+legacy_member_id\s+INTO\s+v_member_id\s+FROM\s+public\.persons\s+WHERE\s+id\s*=\s*NEW\.person_id/i,
     'Trigger must resolve member_id via persons.legacy_member_id (V4 V3 bridge per ADR-0006)');
 
-  // Cycle derivation from engagement start_date
-  assert.match(body, /EXTRACT\(YEAR FROM COALESCE\(NEW\.start_date, CURRENT_DATE\)\)::int/i,
-    'Trigger must derive cycle from EXTRACT(YEAR FROM start_date), fallback CURRENT_DATE');
+  // #3300: the live term links whatever its year. The lookup that sets the link must not be
+  // scoped to a cycle derived from the engagement's start date.
+  assert.match(body, /SELECT id INTO v_cert_id\s+FROM public\.certificates\s+WHERE member_id = v_member_id\s+AND type = 'volunteer_agreement'\s+AND status = 'issued'\s+AND revoked_at IS NULL\s+ORDER BY issued_at DESC LIMIT 1;/i,
+    'Trigger must link the member\'s live term (issued, not revoked), any year');
+  assert.doesNotMatch(body, /EXTRACT\(YEAR|v_cycle/i,
+    'Trigger must not scope the term to a calendar year (#3300)');
 
   // Cert lookup constraints — must match sign_volunteer_agreement() semantics
   assert.match(body, /type\s*=\s*'volunteer_agreement'/i,
