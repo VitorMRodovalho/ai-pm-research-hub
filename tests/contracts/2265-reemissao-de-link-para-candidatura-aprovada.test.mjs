@@ -69,7 +69,9 @@ test('#2265 A: dry-run e o PADRAO, e o portao e manage_member', () => {
 
 test('#2265 A: recusa reemitir por cima de link ainda VALIDO', () => {
   const body = capReissue();
-  assert.match(body, /consumed_at\s+IS\s+NULL[\s\S]{0,80}expires_at\s*>\s*now\(\)/i,
+  // #3302: a contagem segue a validade que o portal aceita (expires_at), com ou sem consumed_at;
+  // a forma exata do filtro e afirmada em 3302-reemissao-conta-token-consumido.test.mjs.
+  assert.match(body, /SELECT\s+count\(\*\)\s+INTO\s+v_ativos[\s\S]{0,300}?expires_at\s*>\s*now\(\)/i,
     [
       'A funcao deve contar links ainda validos antes de emitir outro.',
       '',
