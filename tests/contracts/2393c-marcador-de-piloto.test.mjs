@@ -217,6 +217,10 @@ const CHAMADORES = [
   '_passa_no_portao_do_video', 'get_application_video_screenings',
   // Fatia 2: a exceção de formato pela gestão recusa candidatura do piloto (guard video-fatia-2-formato-e-convite).
   'set_application_interview_format',
+  // #3301 fatia 1: vídeo no lugar da conversa de fit no piloto. O convite, o disparo, o registro, a entrega e a
+  // escolha do ao vivo ganham o ramo do piloto (guard 3301-video-no-fit-do-piloto).
+  '_convidar_piloto_para_video_do_fit', '_piloto_convidado_ao_video_do_fit', 'register_video_screening',
+  'submit_video_answers_via_token', 'choose_live_interview_via_token',
 ].sort();
 
 test('#2393c S: as funções que chamam o helper são exatamente as auditadas', () => {

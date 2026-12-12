@@ -40,11 +40,14 @@ test('E1. a entrega exige formato, convite, prazo e os 5 pilares antes de criar 
     "IF public._formato_da_entrevista(v_app.id) <> 'video' THEN RETURN jsonb_build_object('success', false, 'failure_code', 'NOT_VIDEO_FORMAT');",
     "IF v_app.video_due_at IS NULL THEN RETURN jsonb_build_object('success', false, 'failure_code', 'NOT_INVITED');",
     "IF v_app.video_due_at <= now() THEN RETURN jsonb_build_object('success', false, 'failure_code', 'DUE_DATE_PASSED'",
-    "IF v_enviados < 5 THEN RETURN jsonb_build_object('success', false, 'failure_code', 'MISSING_PILLARS'",
+    // #3301: o número exigido é 5 na geral e o de perguntas da linha no piloto (guard 3301).
+    "IF v_requeridos = 0 OR v_enviados < v_requeridos THEN RETURN jsonb_build_object('success', false, 'failure_code', 'MISSING_PILLARS'",
   ]) {
     const i = at(c, g);
     assert.ok(i > 0 && i < ins, `portão ausente ou depois do INSERT: ${g.slice(0, 60)}`);
   }
+  assert.match(c, /IF public\._na_avaliacao_geral\(v_app\.id\) THEN v_requeridos := 5; SELECT count\(DISTINCT vs\.pillar\)::int INTO v_enviados/,
+    'na trilha geral seguem exigidos os 5 pilares');
   assert.match(c, /AND vs\.status IN \('uploaded', 'transcribing', 'transcribed'\);/);
   assert.match(c, /AND expires_at > now\(\) AND 'video_screening' = ANY\(scopes\);/);
 });
@@ -68,7 +71,8 @@ test('E3. depois da entrega, regravar é recusado', () => {
 test('E4. o ao vivo: só na vaga em vídeo antes da entrega, link antes da troca, e-mail de sempre, sem destino cru', () => {
   const c = corpo('choose_live_interview_via_token');
   const disp = at(c, "v_dispatch := public._dispatch_interview_booking_link(v_app.id, NULL, 'pmi_onboarding_portal_live_choice');");
-  const troca = at(c, "SET interview_format_override = 'live'");
+  // #3301: o ramo do piloto volta antes do despacho geral; a troca que conta aqui é a do caminho geral.
+  const troca = c.indexOf("SET interview_format_override = 'live'", disp);
   for (const g of [
     "IF public._formato_da_entrevista(v_app.id) <> 'video' THEN RETURN",
     "IF v_app.video_due_at IS NULL THEN RETURN",

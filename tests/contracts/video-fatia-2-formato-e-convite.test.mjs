@@ -72,13 +72,17 @@ test('F5. o convite do vídeo: um link vivo, até o prazo, template, carimbo e a
   assert.match(c, /'selection\.video_invite_dispatched'/);
 });
 
-test('F6. a exceção da gestão: manage_member, motivo, sem piloto, só antes do convite', () => {
+test('F6. a exceção da gestão: manage_member, motivo, só antes do convite (geral e piloto)', () => {
   const s = corpo('set_application_interview_format');
   assert.match(s, /IF v_caller_id IS NULL OR NOT public\.can_by_member\(v_caller_id, 'manage_member'\) THEN RAISE EXCEPTION/);
   assert.match(s, /IF nullif\(btrim\(p_reason\), ''\) IS NULL THEN RAISE EXCEPTION/);
-  assert.match(s, /IF NOT public\._na_avaliacao_geral\(p_application_id\) THEN RETURN jsonb_build_object\('success', false, 'reason', 'pilot_track'\);/);
-  const conv = s.indexOf("IF v_app.cutoff_approved_email_sent_at IS NOT NULL THEN RETURN jsonb_build_object('success', false, 'reason', 'already_invited',");
-  assert.ok(conv > 0 && conv < s.indexOf('UPDATE public.selection_applications'), 'recusa depois do convite, antes de gravar');
+  // #3301: o piloto passou a aceitar a exceção; o convite do piloto é o video_due_at, o da geral o carimbo do corte.
+  assert.doesNotMatch(s, /'reason', 'pilot_track'/, 'a exceção voltou a recusar o piloto');
+  const upd = s.indexOf('UPDATE public.selection_applications');
+  const conv = s.indexOf("IF public._na_avaliacao_geral(p_application_id) AND v_app.cutoff_approved_email_sent_at IS NOT NULL THEN RETURN jsonb_build_object('success', false, 'reason', 'already_invited',");
+  const convPiloto = s.indexOf("IF NOT public._na_avaliacao_geral(p_application_id) AND v_app.video_due_at IS NOT NULL THEN RETURN jsonb_build_object('success', false, 'reason', 'already_invited',");
+  assert.ok(conv > 0 && conv < upd, 'recusa depois do convite da geral, antes de gravar');
+  assert.ok(convPiloto > 0 && convPiloto < upd, 'recusa depois do convite do piloto, antes de gravar');
   assert.match(s, /'selection\.interview_format_set'/);
   assert.match(MIG, /REVOKE ALL ON FUNCTION public\.set_application_interview_format\(uuid, text, text\) FROM PUBLIC, anon; GRANT EXECUTE ON FUNCTION public\.set_application_interview_format\(uuid, text, text\) TO authenticated;/);
 });
