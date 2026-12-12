@@ -93,7 +93,14 @@ test('gamification_rules — pillar CHECK constraint values match catalog', () =
   ]);
 
   // Find latest constraint definition in migrations
-  const allSQL = migrations.map(m => stripSqlLineComments(m.content)).join('\n');
+  // #3301: pmi_video_screenings também tem um CHECK em `pillar` (os pilares do vídeo). Só as instruções
+  // que nomeiam gamification_rules contam aqui; sem o recorte, o último CHECK de qualquer tabela vencia.
+  const allSQL = migrations
+    .map(m => stripSqlLineComments(m.content))
+    .join('\n')
+    .split(';')
+    .filter(stmt => /\bgamification_rules\b/i.test(stmt))
+    .join(';\n');
   // Match ADD CONSTRAINT ... CHECK (pillar = ANY (ARRAY[...]))
   // or CHECK ((pillar = ANY (ARRAY[...])))
   const constraintRegex = /CHECK\s*\(\s*\(?\s*pillar\s*=\s*ANY\s*\(\s*ARRAY\s*\[([^\]]+)\]/gi;

@@ -33,10 +33,11 @@ function captura(nome) {
   return { file: cap.file, corpo: maskLineComments(cap.block).replace(/\s+/g, ' ') };
 }
 
+// #3301: a exceção é a candidatura do piloto convidada ao vídeo do fit (as duas metades: guard 3301).
 test('#2393f S: a função tira video_screening só do token de candidatura de vaga fora da avaliação geral', () => {
   const { corpo } = captura(FN);
   assert.match(corpo,
-    /RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS \$function\$ BEGIN IF NEW\.source_type = 'pmi_application' AND 'video_screening' = ANY \(NEW\.scopes\) AND NOT public\._na_avaliacao_geral\(NEW\.source_id\) THEN NEW\.scopes := array_remove\(NEW\.scopes, 'video_screening'\); END IF; RETURN NEW; END; \$function\$/,
+    /RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS \$function\$ BEGIN IF NEW\.source_type = 'pmi_application' AND 'video_screening' = ANY \(NEW\.scopes\) AND NOT public\._na_avaliacao_geral\(NEW\.source_id\) AND NOT public\._piloto_convidado_ao_video_do_fit\(NEW\.source_id\) THEN NEW\.scopes := array_remove\(NEW\.scopes, 'video_screening'\); END IF; RETURN NEW; END; \$function\$/,
     'a condição ou o resultado do trigger mudou');
 });
 

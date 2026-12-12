@@ -33118,6 +33118,10 @@ export type Database = {
         Args: { p_actor_id: string; p_application_id: string; p_source: string }
         Returns: Json
       }
+      _convidar_piloto_para_video_do_fit: {
+        Args: { p_actor_id: string; p_application_id: string; p_source: string }
+        Returns: Json
+      }
       _credly_health_rows: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -33134,6 +33138,10 @@ export type Database = {
           members: number
           occurrences: number
         }[]
+      }
+      _criterios_comuns_do_fit: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
       }
       _criterios_da_rubrica: {
         Args: { p_application_id: string; p_part: string }
@@ -33508,6 +33516,18 @@ export type Database = {
       }
       _ots_retention_pass: { Args: { p_retention?: string }; Returns: Json }
       _passa_no_portao_do_video: {
+        Args: { p_application_id: string }
+        Returns: boolean
+      }
+      _perguntas_do_fit_em_video: {
+        Args: { p_application_id: string }
+        Returns: Json
+      }
+      _piloto_convida_video_do_fit_cron: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      _piloto_convidado_ao_video_do_fit: {
         Args: { p_application_id: string }
         Returns: boolean
       }
@@ -37348,6 +37368,10 @@ export type Database = {
       increment_publication_view: { Args: { p_id: string }; Returns: undefined }
       invite_alumni_to_re_engage: {
         Args: { p_message?: string; p_pipeline_id: string }
+        Returns: Json
+      }
+      invite_application_to_fit_video: {
+        Args: { p_application_id: string }
         Returns: Json
       }
       is_confidential_board: { Args: { p_board_id: string }; Returns: boolean }
