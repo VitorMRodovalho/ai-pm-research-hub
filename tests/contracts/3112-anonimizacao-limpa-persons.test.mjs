@@ -64,7 +64,7 @@ test('#3112: anonymize_inactive_members chama o helper dentro do ramo que apaga,
 test('#3112: anonymize_by_engagement_kind usa o helper no lugar do UPDATE que só trocava nome, e-mail e auth_id', () => {
   const { file, body } = latest('anonymize_by_engagement_kind');
   assert.match(body,
-    /PERFORM public\._anonymize_person_pii\(v_person\.person_id, NULL\);\s+IF v_person\.legacy_member_id IS NOT NULL THEN\s+UPDATE public\.members SET/,
+    /PERFORM public\._anonymize_person_pii\(v_person\.person_id, NULL\);\s+IF v_person\.legacy_member_id IS NOT NULL THEN\s+(?:PERFORM set_config\('app\.bypass_secondary_emails_lock', 'true', true\);\s+)?UPDATE public\.members SET/,
     `${file}: a pessoa é anonimizada pelo helper, antes do membro ligado a ela`);
   assert.doesNotMatch(body, /UPDATE public\.persons SET/, `${file}: nenhum UPDATE de persons por fora do helper`);
 });
