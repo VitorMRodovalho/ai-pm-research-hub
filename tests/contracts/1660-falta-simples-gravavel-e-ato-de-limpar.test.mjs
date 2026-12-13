@@ -95,7 +95,8 @@ describe('#1660 - falta simples gravável, e limpar o registro como ato distinto
     it('grava present=false, excused=false e limpa a justificativa', () => {
       assert.match(
         b,
-        /INSERT INTO public\.attendance \(event_id, member_id, present, excused, excuse_reason\)\s*VALUES \(p_event_id, p_member_id, false, false, NULL\)/,
+        // #2055: checked_in_at nomeada com NULL; falta não carrega horário de check-in.
+        /INSERT INTO public\.attendance \(event_id, member_id, present, excused, excuse_reason, checked_in_at\)\s*VALUES \(p_event_id, p_member_id, false, false, NULL, NULL\)/,
         'INSERT da falta simples'
       );
       assert.match(
@@ -106,7 +107,7 @@ describe('#1660 - falta simples gravável, e limpar o registro como ato distinto
     });
 
     it('o ramo verdadeiro e o gate de autoridade continuam intactos', () => {
-      assert.match(b, /VALUES \(p_event_id, p_member_id, true, false\)/, 'presença segue gravando true');
+      assert.match(b, /VALUES \(p_event_id, p_member_id, true, false, NULL\)/, 'presença segue gravando true (#2055: sem carimbo de check-in)');
       assert.match(b, /IF v_caller_id IS NULL THEN RAISE EXCEPTION 'Not authenticated'/);
       assert.match(b, /IF v_caller_id = p_member_id THEN/, 'auto-marcação continua permitida');
       // #1728: o gate passou a ser ESCOPADO ao evento. A forma anterior, sem recurso, casava
@@ -164,7 +165,7 @@ describe('#1660 - falta simples gravável, e limpar o registro como ato distinto
 
     it('o lote falso grava falta em vez de apagar', () => {
       assert.doesNotMatch(b.replace(/--.*$/gm, ''), /DELETE\s+FROM\s+public\.attendance/i);
-      assert.match(b, /VALUES \(p_event_id, v_mid, false, false, NULL, v_caller_id\)/);
+      assert.match(b, /VALUES \(p_event_id, v_mid, false, false, NULL, v_caller_id, NULL\)/); // #2055: checked_in_at NULL
     });
 
     it('o lote verdadeiro AFIRMA present = true em vez de confiar no DEFAULT', () => {
