@@ -58,6 +58,9 @@ const ME_I18N = {
   fieldCvText: t('myEvals.field.cvText', lang),
   fieldCvError: t('myEvals.field.cvError', lang),
   fieldCvDenied: t('myEvals.field.cvDenied', lang),
+  fieldCvTextNoConsent: t('myEvals.field.cvTextNoConsent', lang),
+  fieldCvTextUnavailable: t('myEvals.field.cvTextUnavailable', lang),
+  fieldCvNone: t('myEvals.field.cvNone', lang),
   fieldWhatsapp: t('myEvals.field.whatsapp', lang),
   fieldPhone: t('myEvals.field.phone', lang),
   fieldCredly: t('myEvals.field.credly', lang),
@@ -336,6 +339,16 @@ const ME_I18N = {
       ? pmi.map((m: any) => `${esc(m?.chapterName ?? '')}${m?.expiryDate ? ` (${esc(I.fieldPmiUntil)} ${esc(m.expiryDate)})` : ''}`).join(' &middot; ')
       : esc(I.fieldPmiNone);
     const cvText = String(app.cv_extracted_text ?? '').trim();
+    // #1573: sem texto extraído o bloco não some calado. A extração só roda com o consentimento de análise por IA
+    // (extract_cv_text_batch); a vaga piloto não recebe o bloco de IA, então lá a mensagem não revela o consentimento.
+    const hasPdf = !!app.resume_storage_path;
+    const consentKnown = Object.prototype.hasOwnProperty.call(app, 'consent_ai_analysis_at');
+    const cvState = !hasPdf ? 'none' : (consentKnown && !app.consent_ai_analysis_at ? 'no_consent' : 'unavailable');
+    const cvNote = cvState === 'none'
+      ? I.fieldCvNone
+      : cvState === 'no_consent'
+        ? I.fieldCvTextNoConsent
+        : I.fieldCvTextUnavailable;
     const linkBtn = (href: string, label: string) =>
       `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer"
          class="inline-flex items-center px-3 py-1.5 rounded-lg border border-[var(--border)] text-sm font-semibold text-navy no-underline hover:bg-[var(--surface-hover)]">${esc(label)} &rarr;</a>`;
@@ -401,9 +414,9 @@ const ME_I18N = {
           <p class="text-sm text-[var(--text-primary)]">${pmiLine}</p>
         </div>
         ${cvText
-          ? `<details class="mt-2"><summary class="text-sm font-semibold text-navy cursor-pointer">${esc(I.fieldCvText)}</summary>
+          ? `<details class="mt-2" data-me-cv-state="text"><summary class="text-sm font-semibold text-navy cursor-pointer">${esc(I.fieldCvText)}</summary>
                <p class="mt-2 text-sm text-[var(--text-primary)] whitespace-pre-wrap max-h-96 overflow-y-auto">${esc(cvText)}</p></details>`
-          : ''}
+          : `<p class="mt-2 text-sm italic text-[var(--text-muted)]" data-me-cv-state="${cvState}">${esc(cvNote)}</p>`}
       </div>
 
       <div class="bg-white border border-[var(--border)] rounded-2xl p-5">
