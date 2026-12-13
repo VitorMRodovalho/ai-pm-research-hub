@@ -3,13 +3,20 @@ import StarterKit from '@tiptap/starter-kit';
 import Link from '@tiptap/extension-link';
 import Image from '@tiptap/extension-image';
 import Placeholder from '@tiptap/extension-placeholder';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 type ToolbarPreset = 'full' | 'basic' | 'minimal';
 
 interface RichTextEditorProps {
   content: string;
-  onChange: (html: string) => void;
+  /**
+   * Called on every document change. `meta.userEdit` is false when the change
+   * came from this component re-syncing the `content` prop into the editor
+   * (setContent), which re-parses and normalises HTML without any user action.
+   * Callers that persist on change (auto-save) must only treat
+   * `userEdit === true` as an edit (#2126).
+   */
+  onChange: (html: string, meta: { userEdit: boolean }) => void;
   placeholder?: string;
   minHeight?: string;
   toolbar?: ToolbarPreset;
@@ -22,6 +29,9 @@ export default function RichTextEditor({
   minHeight = '200px',
   toolbar = 'basic',
 }: RichTextEditorProps) {
+  // #2126: true only while the prop->editor sync below runs. setContent
+  // dispatches synchronously, so an onUpdate fired inside it is ours, not the user's.
+  const syncingFromPropRef = useRef(false);
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -39,13 +49,18 @@ export default function RichTextEditor({
     ],
     content: content || '',
     onUpdate: ({ editor: e }) => {
-      onChange(e.getHTML());
+      onChange(e.getHTML(), { userEdit: !syncingFromPropRef.current });
     },
   });
 
   useEffect(() => {
     if (editor && content !== editor.getHTML()) {
-      editor.commands.setContent(content || '');
+      syncingFromPropRef.current = true;
+      try {
+        editor.commands.setContent(content || '');
+      } finally {
+        syncingFromPropRef.current = false;
+      }
     }
   }, [content]);
 

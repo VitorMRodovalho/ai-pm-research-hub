@@ -3,7 +3,9 @@
  * governance_documents. Reuse de RichTextEditor (Tiptap, toolbar=full).
  *
  * Features:
- *  - Auto-save debounce 30s + save explicito
+ *  - Auto-save debounce 30s + save explicito. #2126: so arma depois de uma
+ *    edicao real do usuario (digitacao, colagem, comando de formatacao no
+ *    editor, ou campo de metadado). Carregar ou normalizar conteudo nao suja.
  *  - beforeunload guard se isDirty
  *  - Status "Salvo as HH:MM" inline
  *  - Modal de lock (UX-leader design — 3 secoes + label descritivo sem checkbox)
@@ -89,8 +91,20 @@ export default function DocumentVersionEditor({ docId, draftVersionId }: Props) 
   const [previewLoading, setPreviewLoading] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 
-  const lastSavedContentRef = useRef<string>('');
   const saveTimerRef = useRef<any>(null);
+  // #2126: incrementa a cada edicao do usuario. O save so limpa isDirty se
+  // nenhuma edicao chegou enquanto a gravacao estava em voo.
+  const editSeqRef = useRef(0);
+
+  // #2126: unico ponto em que o editor rico pode sujar o rascunho. Mudanca que
+  // nao veio do usuario (re-sincronizacao/normalizacao do HTML carregado) e
+  // ignorada por inteiro: nao altera `content` nem arma o auto-save.
+  const onEditorChange = useCallback((html: string, meta: { userEdit: boolean }) => {
+    if (!meta?.userEdit) return;
+    editSeqRef.current += 1;
+    setContent(html);
+    setIsDirty(true);
+  }, []);
 
   const getSb = useCallback(() => (window as any).navGetSb?.(), []);
 
@@ -139,7 +153,6 @@ export default function DocumentVersionEditor({ docId, draftVersionId }: Props) 
         return;
       }
       setContent(vRes.data.content_html || '');
-      lastSavedContentRef.current = vRes.data.content_html || '';
       setVersionLabel(vRes.data.version_label || '');
       setNotes(vRes.data.notes || '');
     }
@@ -156,7 +169,6 @@ export default function DocumentVersionEditor({ docId, draftVersionId }: Props) 
       // If no draft, pre-populate editor with the locked current version content
       if (!draftVersionId && curRes.data?.content_html) {
         setContent(curRes.data.content_html);
-        lastSavedContentRef.current = curRes.data.content_html;
       }
     }
 
@@ -166,9 +178,9 @@ export default function DocumentVersionEditor({ docId, draftVersionId }: Props) 
   useEffect(() => { load(); }, [load]);
 
   // ── isDirty tracking ──
-  useEffect(() => {
-    setIsDirty(content !== lastSavedContentRef.current);
-  }, [content]);
+  // #2126: isDirty NAO deriva de comparar `content` com o ultimo salvo. Ele so
+  // vira true nos handlers de edicao do usuario (onEditorChange e os campos de
+  // metadado) e so volta a false no save bem-sucedido.
 
   // ── beforeunload guard ──
   useEffect(() => {
@@ -191,6 +203,7 @@ export default function DocumentVersionEditor({ docId, draftVersionId }: Props) 
     }
     const sb = getSb();
     if (!sb) return;
+    const seqAtStart = editSeqRef.current;
     setSaving(true);
     const res = await sb.rpc('upsert_document_version', {
       p_document_id: doc.id,
@@ -207,9 +220,8 @@ export default function DocumentVersionEditor({ docId, draftVersionId }: Props) 
     }
     if (res.data?.version_id && !versionId) setVersionId(res.data.version_id);
     if (res.data?.version_label && !versionLabel) setVersionLabel(res.data.version_label);
-    lastSavedContentRef.current = content;
     setLastSavedAt(new Date());
-    setIsDirty(false);
+    if (editSeqRef.current === seqAtStart) setIsDirty(false);
   }, [doc, content, versionId, versionLabel, notes, getSb]);
 
   // ── Auto-save debounce 30s ──
@@ -380,7 +392,7 @@ export default function DocumentVersionEditor({ docId, draftVersionId }: Props) 
           <input
             type="text"
             value={versionLabel}
-            onChange={e => { setVersionLabel(e.target.value); setIsDirty(true); }}
+            onChange={e => { setVersionLabel(e.target.value); editSeqRef.current += 1; setIsDirty(true); }}
             placeholder="Ex: v3.0 — revisao pos-CBGPL"
             className="w-full rounded-lg border border-[var(--border-default)] px-3 py-2 text-[13px] bg-[var(--surface-base)]"
           />
@@ -390,7 +402,7 @@ export default function DocumentVersionEditor({ docId, draftVersionId }: Props) 
           <input
             type="text"
             value={notes}
-            onChange={e => { setNotes(e.target.value); setIsDirty(true); }}
+            onChange={e => { setNotes(e.target.value); editSeqRef.current += 1; setIsDirty(true); }}
             placeholder="Breve nota sobre o que mudou nesta versao"
             className="w-full rounded-lg border border-[var(--border-default)] px-3 py-2 text-[13px] bg-[var(--surface-base)]"
           />
@@ -406,7 +418,7 @@ export default function DocumentVersionEditor({ docId, draftVersionId }: Props) 
       <div className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-card)] p-2">
         <RichTextEditor
           content={content}
-          onChange={setContent}
+          onChange={onEditorChange}
           placeholder="Comece a escrever o conteudo da nova versao..."
           minHeight="500px"
           toolbar="full"
