@@ -32707,6 +32707,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      _anonymize_member_drive_emails: {
+        Args: { p_emails: string[]; p_member_id: string; p_person_id: string }
+        Returns: Json
+      }
       _anonymize_person_pii: {
         Args: { p_member_id: string; p_person_id: string }
         Returns: number
