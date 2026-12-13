@@ -8622,7 +8622,6 @@ const enUS: Record<string, string> = {
   'myEvals.justificationRequired': 'Justify the score below the minimum in',
   'myEvals.pickLevel': 'Pick a level in every item',
   'myEvals.field.cvDenied': 'You do not have access to this résumé: it opens for whoever has the application assigned or access to personal data.',
-  'myEvals.field.cvTextNoConsent': 'Résumé text not extracted: the applicant did not consent to AI analysis, and extraction only runs with that consent. Use the PDF button above.',
   'myEvals.field.cvTextUnavailable': 'Résumé text is not available on this screen. Use the PDF button above.',
   'myEvals.field.cvNone': 'This application has no résumé attached.',
   'myEvals.generalQueue': 'Cycle general queue',

@@ -8622,7 +8622,6 @@ const esLATAM: Record<string, string> = {
   'myEvals.justificationRequired': 'Justifique la nota por debajo del mínimo en',
   'myEvals.pickLevel': 'Marque un nivel en cada ítem',
   'myEvals.field.cvDenied': 'No tiene acceso a este currículum: se abre para quien tiene la postulación asignada o acceso a datos personales.',
-  'myEvals.field.cvTextNoConsent': 'Texto del currículum no extraído: el candidato no consintió el análisis por IA, y la extracción solo se ejecuta con ese consentimiento. Usa el botón del PDF arriba.',
   'myEvals.field.cvTextUnavailable': 'El texto del currículum no está disponible en esta pantalla. Usa el botón del PDF arriba.',
   'myEvals.field.cvNone': 'Esta postulación no tiene currículum adjunto.',
   'myEvals.generalQueue': 'Cola general del ciclo',

@@ -38,7 +38,8 @@ test('#1573: a saúde conta backlog e esgotados pelo mesmo critério do lote', (
   const { file, body } = cap('get_extraction_health');
   assert.match(body, new RegExp(
     String.raw`count\(\*\) FILTER \(WHERE f\.n < 3\b\),\s+count\(\*\) FILTER \(WHERE f\.n >= 3\b\)\s+INTO v_backlog, v_exhausted[\s\S]*?` +
-    String.raw`AND l\.prompt_hash = ${HASH}\s+\) f\s+WHERE a\.consent_ai_analysis_at IS NOT NULL\s+AND a\.consent_ai_analysis_revoked_at IS NULL\s+` +
+    // o critério de consentimento é do guard 1573-extracao-sem-consentimento-de-ia; aqui, a contagem e a origem.
+    String.raw`AND l\.prompt_hash = ${HASH}\s+\) f\s+WHERE [\s\S]*?` +
     String.raw`AND \(a\.resume_storage_path IS NOT NULL OR a\.resume_url IS NOT NULL\)`),
     `${file}: backlog (< 3) e esgotados (>= 3) saem da mesma contagem, com storage_path OU url`);
   assert.match(body, /'exhausted_after_3_failures', coalesce\(v_exhausted, 0\)/, `${file}: o esgotado aparece na resposta`);

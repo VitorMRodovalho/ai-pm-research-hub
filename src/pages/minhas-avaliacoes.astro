@@ -58,7 +58,6 @@ const ME_I18N = {
   fieldCvText: t('myEvals.field.cvText', lang),
   fieldCvError: t('myEvals.field.cvError', lang),
   fieldCvDenied: t('myEvals.field.cvDenied', lang),
-  fieldCvTextNoConsent: t('myEvals.field.cvTextNoConsent', lang),
   fieldCvTextUnavailable: t('myEvals.field.cvTextUnavailable', lang),
   fieldCvNone: t('myEvals.field.cvNone', lang),
   fieldWhatsapp: t('myEvals.field.whatsapp', lang),
@@ -342,13 +341,10 @@ const ME_I18N = {
     // #1573: sem texto extraído o bloco não some calado. A extração só roda com o consentimento de análise por IA
     // (extract_cv_text_batch); a vaga piloto não recebe o bloco de IA, então lá a mensagem não revela o consentimento.
     const hasPdf = !!app.resume_storage_path;
-    const consentKnown = Object.prototype.hasOwnProperty.call(app, 'consent_ai_analysis_at');
-    const cvState = !hasPdf ? 'none' : (consentKnown && !app.consent_ai_analysis_at ? 'no_consent' : 'unavailable');
-    const cvNote = cvState === 'none'
-      ? I.fieldCvNone
-      : cvState === 'no_consent'
-        ? I.fieldCvTextNoConsent
-        : I.fieldCvTextUnavailable;
+    // #1573 (GP 13/12/2026): a extração não espera mais o consentimento de IA, então a falta de texto com PDF
+    // não diz nada sobre consentimento: o arquivo ainda não foi lido ou não se deixa ler.
+    const cvState = !hasPdf ? 'none' : 'unavailable';
+    const cvNote = cvState === 'none' ? I.fieldCvNone : I.fieldCvTextUnavailable;
     const linkBtn = (href: string, label: string) =>
       `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer"
          class="inline-flex items-center px-3 py-1.5 rounded-lg border border-[var(--border)] text-sm font-semibold text-navy no-underline hover:bg-[var(--surface-hover)]">${esc(label)} &rarr;</a>`;
