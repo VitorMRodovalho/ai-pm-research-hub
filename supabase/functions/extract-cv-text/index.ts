@@ -5,7 +5,9 @@
  *   1. Receive { application_id, triggered_by? } (POST)
  *   2. Auth: service-role only (called by cron RPC, pmi-ai-triage lazy fallback, or admin)
  *   3. Load application (consent + resume_url + cv_extracted_text)
- *   4. Early returns: consent_missing | no_resume_url | already_extracted
+ *   4. Early returns: consent_revoked | consent_missing_closed_cycle | no_resume_url | already_extracted
+ *      #1573 (GP 13/12/2026): extrair não é IA (unpdf), então não espera o consentimento de IA; sem ele, só
+ *      candidatura de ciclo aberto. Quem revogou fica fora: a revogação apaga o texto (#3037).
  *   5. Fetch resume_url (User-Agent realista, 30s timeout)
  *   6. Detect content-type → unpdf for PDF, response.text() for text/plain
  *   7. Normalize + truncate at 50K chars (defense-in-depth; pmi-ai-triage truncates to 12K for prompt)
@@ -58,6 +60,7 @@ interface AppRow {
   cv_extracted_text: string | null;
   consent_ai_analysis_at: string | null;
   consent_ai_analysis_revoked_at: string | null;
+  selection_cycles: { status: string | null } | null;
 }
 
 async function sha256Hex(text: string): Promise<string> {
@@ -167,7 +170,7 @@ Deno.serve(async (req) => {
   // 1. Load application (p197c E1: include resume_storage_path)
   const { data: app, error: appErr } = await sb
     .from("selection_applications")
-    .select("id, resume_url, resume_storage_path, cv_extracted_text, consent_ai_analysis_at, consent_ai_analysis_revoked_at")
+    .select("id, resume_url, resume_storage_path, cv_extracted_text, consent_ai_analysis_at, consent_ai_analysis_revoked_at, selection_cycles(status)")
     .eq("id", application_id)
     .single<AppRow>();
   if (appErr || !app) {
@@ -175,8 +178,12 @@ Deno.serve(async (req) => {
   }
 
   // 2. Early returns (noop cases)
-  if (!app.consent_ai_analysis_at || app.consent_ai_analysis_revoked_at) {
-    return json({ application_id, noop_reason: "consent_missing" }, 200);
+  // #1573: mesmo critério de extract_cv_text_batch.
+  if (app.consent_ai_analysis_revoked_at) {
+    return json({ application_id, noop_reason: "consent_revoked" }, 200);
+  }
+  if (!app.consent_ai_analysis_at && app.selection_cycles?.status !== "open") {
+    return json({ application_id, noop_reason: "consent_missing_closed_cycle" }, 200);
   }
   // p197c E1: prefer storage_path (post-p195 sync), fallback resume_url (legacy)
   const hasStoragePath = !!app.resume_storage_path;
