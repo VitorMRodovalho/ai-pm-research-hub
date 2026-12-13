@@ -81,7 +81,8 @@ test('#3063 S: a fila põe a vaga dentro do objeto de cada candidatura, na geral
 test('#3063 S: o formulário devolve a vaga com as perguntas, e o corte diz que a coorte é ciclo + função', () => {
   const { corpo } = captura('get_evaluation_form');
   assert.match(corpo,
-    /'calc_at', v_app\.pert_calc_at, 'cohort_scope', 'ciclo_e_funcao' \), 'vaga', public\._vaga_da_candidatura\(p_application_id, true\), 'evaluation_type', p_evaluation_type,/,
+    // #1576: o corte virou um CASE por status; o último ramo fecha com o escopo da coorte antes do END.
+    /'cohort_scope', 'ciclo_e_funcao'\)\) END, 'vaga', public\._vaga_da_candidatura\(p_application_id, true\), 'evaluation_type', p_evaluation_type,/,
     'o formulário não devolve a vaga com as perguntas no RETURN, ou o corte não diz o escopo da coorte');
 });
 
