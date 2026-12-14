@@ -70,6 +70,13 @@ const ME_I18N = {
   fieldPmiUntil: t('myEvals.field.pmiUntil', lang),
   fieldContactHeading: t('myEvals.field.contactHeading', lang),
   scoreRequired: t('myEvals.scoreRequired', lang),
+  // #3301 fatia 3: no fit em vídeo do piloto, o avaliador vê as respostas gravadas e a transcrição
+  fitVideoHeading: t('myEvals.fitVideo.heading', lang),
+  fitVideoHint: t('myEvals.fitVideo.hint', lang),
+  fitVideoQuestion: t('myEvals.fitVideo.question', lang),
+  fitVideoOpen: t('myEvals.fitVideo.open', lang),
+  fitVideoTranscript: t('myEvals.fitVideo.transcript', lang),
+  fitVideoNoTranscript: t('myEvals.fitVideo.noTranscript', lang),
   // #3120: piloto da linha, por parte (objetiva, vídeo, fit), com a rubrica da vaga em 3 níveis
   partObjective: t('myEvals.part.objective', lang),
   partVideo: t('myEvals.part.video', lang),
@@ -300,6 +307,42 @@ const ME_I18N = {
     showOnly('list');
   }
 
+  /* ── #3301 fatia 3: vídeo do fit ───────────────────── */
+  async function loadFitVideos(applicationId: string): Promise<any[]> {
+    try {
+      const { data, error } = await sb.rpc('get_application_video_screenings', { p_application_id: applicationId });
+      if (error || data?.error) return [];
+      const rows = Array.isArray(data?.rows) ? data.rows : [];
+      return rows.filter((v: any) => v.pillar === 'fit' && v.status !== 'opted_out')
+        .sort((a: any, b: any) => (a.question_index ?? 0) - (b.question_index ?? 0));
+    } catch { return []; }
+  }
+
+  function fitVideoSection(rows: any[]): string {
+    const items = rows.map((v: any) => {
+      const fileId = String(v.drive_file_id || '');
+      const open = /^[A-Za-z0-9_-]+$/.test(fileId)
+        ? `<a href="https://drive.google.com/file/d/${esc(fileId)}/view" target="_blank" rel="noopener noreferrer"
+             class="inline-flex items-center px-3 py-1.5 rounded-lg bg-navy text-white text-xs font-semibold no-underline hover:opacity-90">${esc(I.fitVideoOpen)} ↗</a>`
+        : '';
+      const transcript = String(v.transcription || '').trim();
+      return `<div class="mb-4 pb-4 border-b border-[var(--border)] last:border-0 last:mb-0 last:pb-0" data-me-fit-video="${esc(v.question_index)}">
+        <p class="text-xs uppercase tracking-wide text-[var(--text-muted)] mb-1">${esc(I.fitVideoQuestion)} ${esc(v.question_index)}</p>
+        ${v.question_text ? `<p class="text-sm font-semibold text-navy mb-2">${esc(v.question_text)}</p>` : ''}
+        <div class="flex flex-wrap items-center gap-2 mb-2">${open}</div>
+        ${transcript
+          ? `<details><summary class="text-sm font-semibold text-navy cursor-pointer">${esc(I.fitVideoTranscript)}</summary>
+               <p class="mt-2 text-sm text-[var(--text-primary)] whitespace-pre-wrap max-h-72 overflow-y-auto">${esc(transcript)}</p></details>`
+          : `<p class="text-xs italic text-[var(--text-muted)]">${esc(I.fitVideoNoTranscript)}</p>`}
+      </div>`;
+    }).join('');
+    return `<div class="bg-white border border-[var(--border)] rounded-2xl p-5 mb-4" data-testid="me-fit-videos">
+      <h3 class="text-sm font-bold uppercase tracking-wide text-[var(--text-secondary)] mb-1">${esc(I.fitVideoHeading)}</h3>
+      <p class="text-xs text-[var(--text-muted)] mb-4">${esc(I.fitVideoHint)}</p>
+      ${items}
+    </div>`;
+  }
+
   /* ── formulário ──────────────────────────────────── */
   async function openForm(applicationId: string, part: string = 'objective', dueAt: string = '') {
     showOnly('loading');
@@ -314,6 +357,9 @@ const ME_I18N = {
 
     const app = data?.application || {};
     const criteria: any[] = Array.isArray(data?.criteria_with_weights) ? data.criteria_with_weights : [];
+    // #3301 fatia 3: no fit, as respostas em vídeo (pilar fit), pela mesma leitura da gestão, que já admite o
+    // avaliador atribuído ao piloto e registra o acesso. Conversa ao vivo: sem vídeo, a seção não aparece.
+    const fitVideos: any[] = part === 'fit' ? await loadFitVideos(applicationId) : [];
     const locked = !!data?.is_locked;
     const draft = data?.draft || null;
 
@@ -415,6 +461,7 @@ const ME_I18N = {
           : `<p class="mt-2 text-sm italic text-[var(--text-muted)]" data-me-cv-state="${cvState}">${esc(cvNote)}</p>`}
       </div>
 
+      ${fitVideos.length ? fitVideoSection(fitVideos) : ''}
       <div class="bg-white border border-[var(--border)] rounded-2xl p-5">
         <h3 class="text-sm font-bold uppercase tracking-wide text-[var(--text-secondary)] mb-4">
           ${esc(I.criteriaHeading)} &middot; ${esc(partLabel(part))}${data?.rubric_version ? ` &middot; ${esc(I.rubricVersion || 'rubrica v')}${esc(data.rubric_version)}` : ''}</h3>

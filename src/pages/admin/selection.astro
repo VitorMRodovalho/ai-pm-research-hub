@@ -3313,7 +3313,9 @@ const SEL_I18N = {
         </div>`;
 
       const rowsHtml = rows.map((v: any) => {
-        const pillarLabel = `${esc(T.modal.videosPillar)} ${esc(v.pillar || '—')} · Q${v.question_index ?? '?'}`;
+        // #3301 fatia 3: no fit da linha, a vaga é a pergunta da rubrica; mostra o texto dela junto do índice.
+        const pillarLabel = `${esc(T.modal.videosPillar)} ${esc(v.pillar || '—')} · Q${v.question_index ?? '?'}`
+          + (v.pillar === 'fit' && v.question_text ? ` · ${esc(v.question_text)}` : '');
         const statusColor = v.status === 'transcribed' ? 'bg-emerald-100 text-emerald-700'
           : v.status === 'uploaded' || v.status === 'transcribing' ? 'bg-amber-100 text-amber-700'
           : v.status === 'opted_out' ? 'bg-blue-100 text-blue-700'
