@@ -7761,6 +7761,8 @@ const enUS: Record<string, string> = {
   'pmi.onboarding.videoDueDate': 'Deadline to send your answers: by {date}.',
   'pmi.onboarding.videoSubmitButton': 'Send answers',
   'pmi.onboarding.videoSubmitNeedAll': 'Record all 5 videos to enable sending ({count} of 5).',
+  'pmi.onboarding.fitVideoIntro': 'Answer the {total} questions for this opening on video, one video per question, up to 3 minutes each. If you prefer, you can talk live with the person who leads the opening.',
+  'pmi.onboarding.fitVideoSubmitNeedAll': 'Record all {total} videos to enable sending ({count} of {total}).',
   'pmi.onboarding.videoSubmitConfirmTitle': 'Send all 5 answers?',
   'pmi.onboarding.videoSubmitConfirmBody': 'Once sent, videos can no longer be re-recorded. The selection team receives all 5 answers and you get a confirmation email.',
   'pmi.onboarding.videoSubmitConfirmYes': 'Yes, send',

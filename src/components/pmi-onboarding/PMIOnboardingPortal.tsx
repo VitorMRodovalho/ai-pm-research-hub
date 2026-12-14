@@ -107,6 +107,8 @@ interface ConsumePayload {
   account_state?: AccountState;
   onboarding_progress: OnboardingProgressEntry[];
   video_screenings?: VideoScreening[];
+  // #3301 fatia 2: perguntas do fit em vídeo da vaga de linha; vazio fora do piloto convidado.
+  fit_questions?: Array<{ index: number; key: string; label: string | null; question: string }>;
   token_metadata: {
     access_count: number;
     expires_at: string;
@@ -570,6 +572,22 @@ export default function PMIOnboardingPortal({
     }
   };
 
+  // #3301 fatia 2: cada vídeo é uma VAGA (pilar + pergunta). Nos pilares gerais há uma por pilar; no fit da vaga de
+  // linha há uma por pergunta da rubrica, todas no pilar 'fit'. O estado da tela é guardado pela chave da vaga.
+  type VideoItem = { key: string; pillar: string; questionIndex: number; label: string; question: string };
+  const fitQuestions = payload.fit_questions ?? [];
+  const isFitVideo = isLinePilot && fitQuestions.length > 0;
+  const videoItems: VideoItem[] = isFitVideo
+    ? fitQuestions.map(q => ({ key: `fit:${q.index}`, pillar: 'fit', questionIndex: q.index, label: q.label || q.key, question: q.question }))
+    : PILLARS.map(p => ({ key: p.key, pillar: p.key, questionIndex: p.questionIndex, label: pillarLabel(p.key), question: pillarQuestionFallback(p.key) }));
+  const isSlot = (v: VideoScreening, pillar: string, questionIndex: number) =>
+    v.pillar === pillar && (pillar !== 'fit' || v.question_index === questionIndex);
+  const videosRequired = videoItems.length;
+  const videosDone = videoItems.filter(it => {
+    const e = videoScreenings.find(v => isSlot(v, it.pillar, it.questionIndex));
+    return !!e && ['uploaded', 'transcribing', 'transcribed'].includes(e.status);
+  }).length;
+
   const handleVideoOptOut = async (pillar: string, questionIndex: number) => {
     setBusyVideo(pillar);
     setErrorMsg(null);
@@ -713,22 +731,23 @@ export default function PMIOnboardingPortal({
     }
   };
 
-  const handleReplaceVideo = (pillar: string) => {
+  const handleReplaceVideo = (key: string) => {
+    const item = videoItems.find(it => it.key === key);
     setReplaceConfirmPillar(null);
     setUploadState(s => {
       const next = { ...s };
-      delete next[pillar];
+      delete next[key];
       return next;
     });
     setPayload({
       ...payload,
-      video_screenings: videoScreenings.filter(v => v.pillar !== pillar),
+      video_screenings: item ? videoScreenings.filter(v => !isSlot(v, item.pillar, item.questionIndex)) : videoScreenings,
     });
-    setCollapsedPillar(s => ({ ...s, [pillar]: false }));
+    setCollapsedPillar(s => ({ ...s, [key]: false }));
   };
 
-  const handleVideoUpload = async (pillar: string, questionIndex: number, file: File) => {
-    setUploadState(s => ({ ...s, [pillar]: { progress: 0, status: 'uploading' } }));
+  const handleVideoUpload = async (key: string, pillar: string, questionIndex: number, questionText: string, file: File) => {
+    setUploadState(s => ({ ...s, [key]: { progress: 0, status: 'uploading' } }));
 
     try {
       // Client-side validation
@@ -772,7 +791,7 @@ export default function PMIOnboardingPortal({
 
         if (res.status === 200 || res.status === 201) {
           driveFile = await res.json();
-          setUploadState(s => ({ ...s, [pillar]: { progress: 100, status: 'finalizing' } }));
+          setUploadState(s => ({ ...s, [key]: { progress: 100, status: 'finalizing' } }));
           break;
         } else if (res.status === 308) {
           const range = res.headers.get('Range');
@@ -783,7 +802,7 @@ export default function PMIOnboardingPortal({
             offset = end;
           }
           const pct = Math.floor((offset / file.size) * 100);
-          setUploadState(s => ({ ...s, [pillar]: { progress: pct, status: 'uploading' } }));
+          setUploadState(s => ({ ...s, [key]: { progress: pct, status: 'uploading' } }));
         } else {
           const errBody = await res.text().catch(() => '');
           throw new Error(`Drive upload ${res.status}: ${errBody.slice(0, 200)}`);
@@ -798,7 +817,7 @@ export default function PMIOnboardingPortal({
           token,
           pillar,
           question_index: questionIndex,
-          question_text: pillarQuestionFallback(pillar),
+          question_text: questionText,
           drive_file_id: driveFile.id,
           drive_file_name: init.final_filename,
           drive_folder_id: init.folder_id,
@@ -813,17 +832,17 @@ export default function PMIOnboardingPortal({
       };
       setPayload({
         ...payload,
-        video_screenings: [...videoScreenings.filter(v => v.pillar !== pillar), newScreening]
+        video_screenings: [...videoScreenings.filter(v => !isSlot(v, pillar, questionIndex)), newScreening]
       });
       setUploadState(s => {
         const next = { ...s };
-        delete next[pillar];
+        delete next[key];
         return next;
       });
-      setCollapsedPillar(s => ({ ...s, [pillar]: true }));
+      setCollapsedPillar(s => ({ ...s, [key]: true }));
     } catch (e: any) {
       const msg = e?.message ?? String(e);
-      setUploadState(s => ({ ...s, [pillar]: { progress: 0, status: 'error', error: msg } }));
+      setUploadState(s => ({ ...s, [key]: { progress: 0, status: 'error', error: msg } }));
     }
   };
 
@@ -1276,7 +1295,9 @@ export default function PMIOnboardingPortal({
           🎥 {T('pmi.onboarding.videoScreeningTitle')}
         </h2>
         <p className="text-sm text-gray-600 mb-3">
-          {T('pmi.onboarding.videoScreeningIntro')}
+          {isFitVideo
+            ? T('pmi.onboarding.fitVideoIntro').replace('{total}', String(videosRequired))
+            : T('pmi.onboarding.videoScreeningIntro')}
         </p>
         {isVideoFormat && videoTrailOpen && (
           <p data-testid="video-due-date" className="text-sm font-semibold text-gray-900 mb-3">
@@ -1403,8 +1424,8 @@ export default function PMIOnboardingPortal({
 
         {!isInterviewMode && hasVoiceConsent && (<>
         <ul className="space-y-3">
-          {PILLARS.map(p => {
-            const existing = videoScreenings.find(v => v.pillar === p.key);
+          {videoItems.map(p => {
+            const existing = videoScreenings.find(v => isSlot(v, p.pillar, p.questionIndex));
             const status = existing?.status ?? 'pending';
             const optedOut = status === 'opted_out';
             const uploaded = ['uploaded','transcribing','transcribed'].includes(status);
@@ -1424,7 +1445,7 @@ export default function PMIOnboardingPortal({
                 >
                   <div className="flex-1 min-w-0">
                     <div className="font-medium text-gray-900">
-                      {p.questionIndex}. {pillarLabel(p.key)}
+                      {p.questionIndex}. {p.label}
                     </div>
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
@@ -1449,7 +1470,7 @@ export default function PMIOnboardingPortal({
                 {!collapsed && (
                   <div className="px-4 pb-4 border-t border-gray-100 pt-3">
                     <div className="text-sm text-gray-700 mb-3">
-                      {pillarQuestionFallback(p.key)}
+                      {p.question}
                     </div>
 
                     {upState?.status === 'uploading' && (
@@ -1496,7 +1517,7 @@ export default function PMIOnboardingPortal({
                             className="hidden"
                             onChange={(e) => {
                               const f = e.target.files?.[0];
-                              if (f) handleVideoUpload(p.key, p.questionIndex, f);
+                              if (f) handleVideoUpload(p.key, p.pillar, p.questionIndex, p.question, f);
                               e.target.value = '';
                             }}
                           />
@@ -1509,7 +1530,7 @@ export default function PMIOnboardingPortal({
                             className="hidden"
                             onChange={(e) => {
                               const f = e.target.files?.[0];
-                              if (f) handleVideoUpload(p.key, p.questionIndex, f);
+                              if (f) handleVideoUpload(p.key, p.pillar, p.questionIndex, p.question, f);
                               e.target.value = '';
                             }}
                           />
@@ -1542,15 +1563,17 @@ export default function PMIOnboardingPortal({
             <button
               type="button"
               data-testid="video-submit-answers"
-              disabled={videosUploadedCount < 5}
+              disabled={videosDone < videosRequired}
               onClick={() => setSubmitVideoConfirm(true)}
               className="bg-green-600 hover:bg-green-700 disabled:bg-gray-300 text-white px-6 py-3 rounded-lg font-semibold w-full sm:w-auto"
             >
               {T('pmi.onboarding.videoSubmitButton')}
             </button>
-            {videosUploadedCount < 5 && (
+            {videosDone < videosRequired && (
               <p className="text-xs text-gray-600 mt-2">
-                {T('pmi.onboarding.videoSubmitNeedAll').replace('{count}', String(videosUploadedCount))}
+                {isFitVideo
+                  ? T('pmi.onboarding.fitVideoSubmitNeedAll').replace(/\{total\}/g, String(videosRequired)).replace('{count}', String(videosDone))
+                  : T('pmi.onboarding.videoSubmitNeedAll').replace('{count}', String(videosDone))}
               </p>
             )}
           </div>

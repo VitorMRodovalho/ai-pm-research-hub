@@ -12,7 +12,7 @@
  * Body (JSON):
  *   {
  *     token: string,           // PMI onboarding token
- *     pillar: string,          // background | communication | proactivity | teamwork | culture_alignment
+ *     pillar: string,          // background | communication | proactivity | teamwork | culture_alignment | fit (#3301)
  *     question_index: number,  // 1-10
  *     filename: string,        // original filename from browser (used only for ext fallback)
  *     size_bytes: number,
@@ -47,7 +47,9 @@ function corsPara(origem: string | null): Record<string, string> {
   };
 }
 
-const PILLAR_KEYS = ["background", "communication", "proactivity", "teamwork", "culture_alignment"];
+// #3301 fatia 2: 'fit' é o vídeo do fit da vaga de linha (um por pergunta da rubrica). Quem decide se vale para a
+// candidatura e se o question_index existe é register_video_screening, no finalize.
+const PILLAR_KEYS = ["background", "communication", "proactivity", "teamwork", "culture_alignment", "fit"];
 const VIDEO_MIME_RE = /^video\//;
 const MAX_SIZE_BYTES = 500 * 1024 * 1024; // 500 MB
 

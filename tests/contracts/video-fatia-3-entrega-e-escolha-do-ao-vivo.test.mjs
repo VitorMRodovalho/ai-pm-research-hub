@@ -103,7 +103,8 @@ test('E6. portal: entrega por botão confirmado, ao vivo pela RPC própria, tril
   assert.match(PORTAL, /const videoTrailOpen = !videoSubmitted && !liveChosenAfterVideoInvite;/);
   assert.match(PORTAL, /const handleOptInterviewAll = async \(\) => \{ if \(isVideoFormat\) return handleChooseLive\(\);/);
   assert.match(PORTAL, /sb\.rpc\('choose_live_interview_via_token', \{ p_token: token \}\)/);
-  assert.match(PORTAL, /data-testid="video-submit-answers" disabled=\{videosUploadedCount < 5\} onClick=\{\(\) => setSubmitVideoConfirm\(true\)\}/);
+  // #3301 fatia 2: o total de vídeos vem da lista de vagas (5 pilares gerais ou as perguntas do fit da linha).
+  assert.match(PORTAL, /data-testid="video-submit-answers" disabled=\{videosDone < videosRequired\} onClick=\{\(\) => setSubmitVideoConfirm\(true\)\}/);
   assert.match(PORTAL, /\{submitVideoConfirm && \(.*?onClick=\{handleSubmitVideoAnswers\}/);
   assert.match(PORTAL, /sb\.rpc\('submit_video_answers_via_token', \{ p_token: token \}\)/);
   const abre = at(PORTAL, '{videoTrailOpen && (<> {!isInterviewMode && (');
