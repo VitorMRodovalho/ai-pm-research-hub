@@ -134,9 +134,9 @@ const CALLERS = {
   },
   anonymize_inactive_members: {
     capture: /SELECT array_remove\(ARRAY\[m\.email, p\.email\] \|\| coalesce\(m\.secondary_emails, ARRAY\[\]::text\[\]\)\s+\|\| coalesce\(p\.secondary_emails, ARRAY\[\]::text\[\]\), NULL\)\s+INTO v_drive_emails\s+FROM public\.members m LEFT JOIN public\.persons p ON p\.id = m\.person_id\s+WHERE m\.id = v_candidate\.member_id;/,
-    scrub: /IF NOT p_dry_run THEN\s+UPDATE public\.members SET/,
+    scrub: /IF NOT p_dry_run THEN\s+(?:PERFORM set_config\('app\.bypass_secondary_emails_lock', 'true', true\);\s+)?UPDATE public\.members SET/,
     call: /v_drive := public\._anonymize_member_drive_emails\(\s*v_candidate\.member_id, \(SELECT m\.person_id FROM public\.members m WHERE m\.id = v_candidate\.member_id\),\s+v_drive_emails\);/,
-    branch: /IF NOT p_dry_run THEN\s+UPDATE public\.members SET[\s\S]*?'lgpd_automated_anonymization'/,
+    branch: /IF NOT p_dry_run THEN\s+(?:PERFORM set_config\('app\.bypass_secondary_emails_lock', 'true', true\);\s+)?UPDATE public\.members SET[\s\S]*?'lgpd_automated_anonymization'/,
     audit: /'lgpd_automated_anonymization'[^;]*'drive_emails_pseudonymized', v_drive\s*\)\);/,
   },
   anonymize_by_engagement_kind: {

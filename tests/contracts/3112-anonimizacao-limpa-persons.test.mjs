@@ -57,7 +57,7 @@ test('#3112: admin_anonymize_member chama o helper para a pessoa do membro, logo
 test('#3112: anonymize_inactive_members chama o helper dentro do ramo que apaga, colado ao UPDATE de members', () => {
   const { file, body } = latest('anonymize_inactive_members');
   assert.match(body,
-    /IF NOT p_dry_run THEN\s+UPDATE public\.members SET[\s\S]*?anonymized_at = now\(\), anonymized_by = NULL,\s+updated_at = now\(\)\s+WHERE id = v_candidate\.member_id;\s+PERFORM public\._anonymize_person_pii\(\s*\(SELECT m\.person_id FROM public\.members m WHERE m\.id = v_candidate\.member_id\), v_candidate\.member_id\);/,
+    /IF NOT p_dry_run THEN\s+(?:PERFORM set_config\('app\.bypass_secondary_emails_lock', 'true', true\);\s+)?UPDATE public\.members SET[\s\S]*?anonymized_at = now\(\), anonymized_by = NULL,\s+updated_at = now\(\)\s+WHERE id = v_candidate\.member_id;\s+(?:PERFORM set_config\('app\.bypass_secondary_emails_lock', 'false', true\);\s+)?PERFORM public\._anonymize_person_pii\(\s*\(SELECT m\.person_id FROM public\.members m WHERE m\.id = v_candidate\.member_id\), v_candidate\.member_id\);/,
     `${file}: no ramo que não é ensaio, a pessoa do candidato é anonimizada logo depois de members`);
 });
 

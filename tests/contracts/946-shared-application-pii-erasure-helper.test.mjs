@@ -43,6 +43,10 @@ const sql = existsSync(MIGRATION) ? readFileSync(MIGRATION, 'utf8') : '';
 const premember = maskLineComments(latestFunctionCapture(join(__dirname, '../..'), 'anonymize_premember_applications').body);
 // #3112 (20/11/2026): o anonimizador de membro também foi redefinido depois desta migration (limpa persons). Mesma regra.
 const inactive = maskLineComments(latestFunctionCapture(join(__dirname, '../..'), 'anonymize_inactive_members').body);
+// #3320 (14/12/2026): o helper também foi redefinido (sai a limpeza do payload NOT NULL das anomalias). O corpo
+// dele se afirma na definição VIGENTE; os REVOKE/GRANT continuam lidos desta migration, que é onde estão.
+const REPO_ROOT = join(__dirname, '../..');
+const helper = maskLineComments(latestFunctionCapture(REPO_ROOT, '_erase_application_pii').body);
 
 // ─────────────────────────────────────────────────────────────────────────
 // (A) Static migration-file guard — always runs
@@ -90,7 +94,7 @@ test('#946 BOTH anonymizers are (re)defined and call the shared helper', () => {
 });
 
 test('#946 helper DELETEs every candidate-derived child table (biometric + 9 pure children)', () => {
-  assert.ok(sql);
+  assert.ok(helper);
   const deleteTables = [
     'pmi_video_screenings',            // biometric-adjacent (transcription + Drive/YouTube)
     'ai_analysis_runs',
@@ -105,30 +109,31 @@ test('#946 helper DELETEs every candidate-derived child table (biometric + 9 pur
   ];
   for (const t of deleteTables) {
     const re = new RegExp(`DELETE\\s+FROM\\s+public\\.${t}\\s+WHERE\\s+application_id\\s*=\\s*p_application_id`, 'i');
-    assert.ok(re.test(sql), `helper must DELETE FROM public.${t} WHERE application_id = p_application_id (silent erasure-scope reduction otherwise)`);
+    assert.ok(re.test(helper), `helper must DELETE FROM public.${t} WHERE application_id = p_application_id (silent erasure-scope reduction otherwise)`);
   }
 });
 
 test('#946 helper SCRUBs free-text-bearing children (keep structured scores)', () => {
-  assert.ok(sql);
+  assert.ok(helper);
   // each of these is UPDATE ... WHERE application_id = p_application_id
-  for (const t of ['selection_evaluations', 'selection_interviews', 'gate_attempts', 'selection_evaluation_anomalies']) {
+  // #3320: selection_evaluation_anomalies saiu da lista: payload é NOT NULL e não tem dado do candidato.
+  for (const t of ['selection_evaluations', 'selection_interviews', 'gate_attempts']) {
     const re = new RegExp(`UPDATE\\s+public\\.${t}[\\s\\S]*?WHERE\\s+application_id\\s*=\\s*p_application_id`, 'i');
-    assert.ok(re.test(sql), `helper must scrub public.${t} by application_id`);
+    assert.ok(re.test(helper), `helper must scrub public.${t} by application_id`);
   }
   // mother-row scrub sets the sentinel name + the anonymized_at marker
-  assert.ok(/UPDATE\s+public\.selection_applications\s+SET/i.test(sql), 'helper must scrub the selection_applications mother row');
-  assert.ok(sql.includes("applicant_name = 'Candidato Anonimizado'"), 'mother row must set the anonymized sentinel name');
-  assert.ok(/anonymized_at\s*=\s*now\(\)/i.test(sql), 'mother row must stamp anonymized_at');
+  assert.ok(/UPDATE\s+public\.selection_applications\s+SET/i.test(helper), 'helper must scrub the selection_applications mother row');
+  assert.ok(helper.includes("applicant_name = 'Candidato Anonimizado'"), 'mother row must set the anonymized sentinel name');
+  assert.ok(/anonymized_at\s*=\s*now\(\)/i.test(helper), 'mother row must stamp anonymized_at');
 });
 
 test('#946 helper scrubs ai_calibration_runs.sample_payload applicant_name (keeps scores)', () => {
-  assert.ok(sql);
-  assert.ok(/UPDATE\s+public\.ai_calibration_runs/i.test(sql), 'must UPDATE ai_calibration_runs');
-  assert.ok(sql.includes("jsonb_build_object('applicant_name', 'Candidato Anonimizado')"), 'must overwrite applicant_name in the jsonb element');
-  assert.ok(sql.includes("e->>'application_id' = p_application_id::text"), 'must match array elements by application_id');
+  assert.ok(helper);
+  assert.ok(/UPDATE\s+public\.ai_calibration_runs/i.test(helper), 'must UPDATE ai_calibration_runs');
+  assert.ok(helper.includes("jsonb_build_object('applicant_name', 'Candidato Anonimizado')"), 'must overwrite applicant_name in the jsonb element');
+  assert.ok(helper.includes("e->>'application_id' = p_application_id::text"), 'must match array elements by application_id');
   // the numeric calibration keys must NOT be nulled — the scrub keeps them (merge overwrites only applicant_name)
-  assert.ok(!/human_score_normalized\s*=\s*NULL/i.test(sql), 'must not null the calibration scores');
+  assert.ok(!/human_score_normalized\s*=\s*NULL/i.test(helper), 'must not null the calibration scores');
 });
 
 test('#946 member path resolves applications by email, snapshots ids, and guards the FOREACH', () => {
