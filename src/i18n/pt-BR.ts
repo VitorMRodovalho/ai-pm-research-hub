@@ -7774,6 +7774,8 @@ const ptBR: Record<string, string> = {
   'pmi.onboarding.videoDueDate': 'Prazo para enviar as respostas: até {date}.',
   'pmi.onboarding.videoSubmitButton': 'Enviar respostas',
   'pmi.onboarding.videoSubmitNeedAll': 'Grave os 5 vídeos para liberar o envio ({count} de 5).',
+  'pmi.onboarding.fitVideoIntro': 'Responda em vídeo às {total} perguntas da vaga, um vídeo por pergunta, com até 3 minutos cada. Se preferir, você pode conversar ao vivo com quem conduz a vaga.',
+  'pmi.onboarding.fitVideoSubmitNeedAll': 'Grave os {total} vídeos para liberar o envio ({count} de {total}).',
   'pmi.onboarding.videoSubmitConfirmTitle': 'Enviar as 5 respostas?',
   'pmi.onboarding.videoSubmitConfirmBody': 'Depois de enviar, não é possível regravar. A equipe de seleção recebe as 5 respostas e você recebe um e-mail de confirmação.',
   'pmi.onboarding.videoSubmitConfirmYes': 'Sim, enviar',

@@ -7766,6 +7766,8 @@ const esLATAM: Record<string, string> = {
   'pmi.onboarding.videoDueDate': 'Plazo para enviar las respuestas: hasta el {date}.',
   'pmi.onboarding.videoSubmitButton': 'Enviar respuestas',
   'pmi.onboarding.videoSubmitNeedAll': 'Grabe los 5 videos para habilitar el envío ({count} de 5).',
+  'pmi.onboarding.fitVideoIntro': 'Responda en video a las {total} preguntas de la vacante, un video por pregunta, de hasta 3 minutos cada uno. Si prefiere, puede conversar en vivo con quien conduce la vacante.',
+  'pmi.onboarding.fitVideoSubmitNeedAll': 'Grabe los {total} videos para habilitar el envío ({count} de {total}).',
   'pmi.onboarding.videoSubmitConfirmTitle': '¿Enviar las 5 respuestas?',
   'pmi.onboarding.videoSubmitConfirmBody': 'Después de enviar, no es posible volver a grabar. El equipo de selección recibe las 5 respuestas y usted recibe un correo de confirmación.',
   'pmi.onboarding.videoSubmitConfirmYes': 'Sí, enviar',

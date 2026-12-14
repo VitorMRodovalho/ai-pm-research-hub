@@ -43,7 +43,7 @@ test('#2393g: o consentimento de voz só aparece com o escopo de vídeo', () => 
 
 test('#2393g: a seção de vídeo e entrevista inteira fica no bloco do escopo, e sem ele vem o aviso neutro', () => {
   const { texto } = blocoDoVideo();
-  for (const marca of ["T('pmi.onboarding.videoScreeningTitle')", "T('pmi.onboarding.interviewCtaButton')", 'PILLARS.map(', "T('pmi.onboarding.videoRecordButton')", 'optInterviewConfirm && (', 'revertInterviewConfirm && (']) {
+  for (const marca of ["T('pmi.onboarding.videoScreeningTitle')", "T('pmi.onboarding.interviewCtaButton')", 'videoItems.map(', "T('pmi.onboarding.videoRecordButton')", 'optInterviewConfirm && (', 'revertInterviewConfirm && (']) {
     assert.ok(texto.includes(marca), `a seção condicionada não traz ${marca}`);
   }
   // #2393 A2: na candidatura piloto, a jornada da vaga (guard 2393l) ocupa esse lugar; o aviso fica para as outras.
