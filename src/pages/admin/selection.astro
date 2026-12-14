@@ -256,6 +256,12 @@ const SEL_I18N = {
     rescueStuckConfirm: t('admin.selection.modal.rescueStuckConfirm', lang),
     rescueStuckToast: t('admin.selection.modal.rescueStuckToast', lang),
     rescueStuckError: t('admin.selection.modal.rescueStuckError', lang),
+    // #1876 — reenvio deliberado do convite a quem nunca agendou (selection_rescue_unbooked_invite, teto manual 3)
+    resendInviteBtn: t('admin.selection.modal.resendInviteBtn', lang),
+    resendInviteHint: t('admin.selection.modal.resendInviteHint', lang),
+    resendInviteConfirm: t('admin.selection.modal.resendInviteConfirm', lang),
+    resendInviteToast: t('admin.selection.modal.resendInviteToast', lang),
+    resendInviteError: t('admin.selection.modal.resendInviteError', lang),
     // #472 corr.3 — admin offline-interview record
     offlineInterviewBtn: t('admin.selection.modal.offlineInterviewBtn', lang),
     offlineInterviewHint: t('admin.selection.modal.offlineInterviewHint', lang),
@@ -1058,6 +1064,11 @@ const SEL_I18N = {
       rescueStuckConfirm: 'Cancelar a entrevista perdida e reenviar o convite a',
       rescueStuckToast: 'Entrevista anterior cancelada · novo convite enviado',
       rescueStuckError: 'Erro ao reenviar convite',
+      resendInviteBtn: '🔁 Reenviar convite de agendamento',
+      resendInviteHint: 'O candidato ainda não marcou a entrevista. Reenviar manda um novo link de agendamento sem mudar o status dele (até 3 reenvios manuais por candidatura).',
+      resendInviteConfirm: 'Reenviar o convite de agendamento a',
+      resendInviteToast: 'Convite reenviado · reenvio manual',
+      resendInviteError: 'Erro ao reenviar convite',
       offlineInterviewBtn: '📅 Registrar entrevista realizada (offline)',
       offlineInterviewHint: 'A entrevista aconteceu fora da plataforma? Informe a data em que ocorreu para criar o registro e liberar o lançamento da nota (bypass auditado do gate de status).',
       offlineInterviewDateLabel: 'Data da entrevista',
@@ -5526,6 +5537,14 @@ const SEL_I18N = {
             ? ' <span class="font-normal">Aguardando o candidato agendar — se a entrevista ocorreu ou vai ocorrer sem agendamento formal, use “▶ Iniciar avaliação ao vivo” abaixo.</span>'
             : '';
           html += `<div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 mt-4 text-[12px] text-emerald-800 font-semibold" data-testid="cutoff-invite-sent-badge">${T.modal.cutoffInviteSent} ${esc(when)} SP${bridge}</div>`;
+          // #1876 — a porta deliberada de reenvio: o convite automático é idempotente de propósito (o cron não
+          // martela), e reenviar por "remarcação" gravaria needs_reschedule para quem nunca marcou.
+          if (row.status === 'interview_pending') {
+            html += `<div class="bg-[var(--surface-base)] border border-[var(--border-subtle)] rounded-xl p-3 mt-2" data-testid="resend-invite-control">
+              <p class="text-[12px] text-[var(--text-secondary)] mb-2">${T.modal.resendInviteHint}</p>
+              <button id="resend-invite-btn" data-app-name="${esc(row.applicant_name || '')}" class="px-3 py-1.5 bg-blue-700 text-white rounded-lg text-[12px] font-bold cursor-pointer border-0 hover:opacity-90">${T.modal.resendInviteBtn}</button>
+            </div>`;
+          }
         } else if (cutoffEligibleStatus) {
           html += `<div class="bg-blue-50 border border-blue-200 rounded-xl p-4 mt-4">
             <button id="cutoff-invite-btn" data-app-id="${esc(row.id)}" data-app-name="${esc(row.applicant_name || '')}" class="px-4 py-2 bg-blue-700 text-white rounded-xl text-sm font-bold cursor-pointer border-0 hover:opacity-90">${T.modal.cutoffInviteBtn}</button>
@@ -5681,6 +5700,30 @@ const SEL_I18N = {
             toast(e.message || 'Erro ao gravar o formato', 'error');
           } finally {
             btn.disabled = false;
+          }
+        });
+
+        // #1876 — reenvio manual pela porta governada (selection_rescue_unbooked_invite: autoridade, ciclo aberto,
+        // status interview_pending, teto 3, recusa de gate devolvida sem queimar o teto).
+        scoringDiv.querySelector('#resend-invite-btn')?.addEventListener('click', async (ev) => {
+          const btn = ev.currentTarget as HTMLButtonElement;
+          const name = (btn.dataset.appName || row.applicant_name || '').trim();
+          if (!confirm(`${T.modal.resendInviteConfirm} ${name}?`)) return;
+          btn.disabled = true; btn.textContent = '⏳ Reenviando…';
+          try {
+            const { data, error } = await sb.rpc('selection_rescue_unbooked_invite', { p_application_id: row.id });
+            if (error) throw error;
+            if (data?.error) throw new Error(data.error);
+            // A recusa de gate volta como success:false e nenhum e-mail sai; o teto não é consumido.
+            if (data?.success === false) throw new Error(data.message || data.gate_failed_reason || 'Gate recusou o reenvio — nenhum e-mail enviado');
+            const used = data?.new_count ?? '?';
+            const cap = data?.cap ?? 3;
+            toast(`${T.modal.resendInviteToast} ${used}/${cap}`);
+            loadInterviewForm(row);
+            loadDashboard();
+          } catch (e: any) {
+            toast(e.message || T.modal.resendInviteError, 'error');
+            btn.disabled = false; btn.textContent = T.modal.resendInviteBtn;
           }
         });
 
