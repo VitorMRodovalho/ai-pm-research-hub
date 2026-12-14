@@ -8616,6 +8616,12 @@ const ptBR: Record<string, string> = {
   // #3250: currículo, contato e PMI para quem avalia (GP, 04/12/2026)
   'myEvals.field.cvPdf': 'Baixar currículo (PDF)',
   'myEvals.field.cvText': 'Texto do currículo',
+  'myEvals.fitVideo.heading': 'Respostas em vídeo',
+  'myEvals.fitVideo.hint': 'A pessoa escolheu responder às perguntas de fit em vídeo. Avalie com a mesma rubrica da conversa ao vivo.',
+  'myEvals.fitVideo.question': 'Pergunta',
+  'myEvals.fitVideo.open': 'Abrir o vídeo',
+  'myEvals.fitVideo.transcript': 'Transcrição',
+  'myEvals.fitVideo.noTranscript': 'Transcrição ainda não disponível.',
   'myEvals.field.cvError': 'Não foi possível abrir o currículo agora. Tente de novo em instantes.',
   'myEvals.field.whatsapp': 'Abrir WhatsApp',
   'myEvals.field.phone': 'Telefone',
