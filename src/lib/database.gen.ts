@@ -28195,6 +28195,43 @@ export type Database = {
         }
         Relationships: []
       }
+      storage_deletion_queue: {
+        Row: {
+          attempts: number
+          bucket_id: string
+          claimed_at: string | null
+          deleted_at: string | null
+          enqueued_at: string
+          id: string
+          last_error: string | null
+          object_name: string
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          bucket_id: string
+          claimed_at?: string | null
+          deleted_at?: string | null
+          enqueued_at?: string
+          id?: string
+          last_error?: string | null
+          object_name: string
+          source: string
+        }
+        Update: {
+          attempts?: number
+          bucket_id?: string
+          claimed_at?: string | null
+          deleted_at?: string | null
+          enqueued_at?: string
+          id?: string
+          last_error?: string | null
+          object_name?: string
+          source?: string
+        }
+        Relationships: []
+      }
       sustainability_kpi_targets: {
         Row: {
           created_at: string | null
@@ -33704,6 +33741,18 @@ export type Database = {
       }
       _should_offer_enrichment: {
         Args: { p_ai_analysis: Json }
+        Returns: boolean
+      }
+      _storage_deletion_claim: {
+        Args: { p_limit?: number }
+        Returns: {
+          bucket_id: string
+          id: string
+          object_name: string
+        }[]
+      }
+      _storage_deletion_mark: {
+        Args: { p_error?: string; p_id: string }
         Returns: boolean
       }
       _sync_attendance_points_worker: {
