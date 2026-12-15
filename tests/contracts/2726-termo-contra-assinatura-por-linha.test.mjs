@@ -33,9 +33,11 @@ test('#2726 o botão de contra-assinar da linha obedece à permissão da linha',
 });
 
 test('#2726 a seleção em lote obedece à permissão da linha', () => {
+  // #2106: o predicado virou awaitsCounterSign, compartilhado com a fila e a contagem; a permissão continua por linha
+  assert.match(PANEL, /const canBulkSelect = \(m: MemberRow\): boolean => awaitsCounterSign\(m, canCounterSign\);/);
   assert.match(
     PANEL,
-    /const canBulkSelect = \(m: MemberRow\): boolean =>\s*rowCanCounterSign\(m\) && m\.signed && !m\.counter_signed && m\.agreement_status === 'issued'/,
+    /function awaitsCounterSign\(m: MemberRow, globalCanCounterSign: boolean\): boolean \{\s*return \(m\.can_counter_sign \?\? globalCanCounterSign\) && m\.signed && !m\.counter_signed\s*&& m\.agreement_status === 'issued'/,
   );
 });
 
