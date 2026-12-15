@@ -24,9 +24,10 @@ const SRC = maskJsComments(BRUTO).replace(/\s+/g, ' ');
 
 // O bloco condicionado da seção de vídeo e entrevista: do {hasVideoScope && ( até o )} que fecha antes do rodapé.
 function blocoDoVideo() {
-  const ini = SRC.indexOf('{hasVideoScope && ( <section className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">');
+  // Renovacao (item interno 66): alem do escopo, a secao some da candidatura aprovada (a selecao acabou).
+  const ini = SRC.indexOf('{hasVideoScope && !isApprovedApp && ( <section className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">');
   const fim = SRC.indexOf('</section> )} <footer', ini);
-  assert.ok(ini !== -1 && fim > ini, 'a seção de vídeo e entrevista não está dentro de {hasVideoScope && ( ... )} antes do rodapé');
+  assert.ok(ini !== -1 && fim > ini, 'a seção de vídeo e entrevista não está dentro de {hasVideoScope && !isApprovedApp && ( ... )} antes do rodapé');
   return { ini, fim, texto: SRC.slice(ini, fim) };
 }
 
@@ -37,7 +38,8 @@ test('#2393g: o portal decide pelo escopo de vídeo do token', () => {
 });
 
 test('#2393g: o consentimento de voz só aparece com o escopo de vídeo', () => {
-  assert.match(SRC, /\{hasVideoScope && \( <section data-testid="voice-biometric-consent-section"/,
+  // Renovacao (item interno 66): depois de aprovada, so para quem gravou (para poder revogar); o escopo segue exigido.
+  assert.match(SRC, /\{hasVideoScope && \(!isApprovedApp \|\| videosUploadedCount > 0\) && \( <section data-testid="voice-biometric-consent-section"/,
     'o consentimento de voz não está condicionado ao escopo de vídeo');
 });
 
@@ -47,7 +49,7 @@ test('#2393g: a seção de vídeo e entrevista inteira fica no bloco do escopo, 
     assert.ok(texto.includes(marca), `a seção condicionada não traz ${marca}`);
   }
   // #2393 A2: na candidatura piloto, a jornada da vaga (guard 2393l) ocupa esse lugar; o aviso fica para as outras.
-  assert.match(SRC, /\{!hasVideoScope && !isLinePilot && \( <section data-testid="no-video-scope-notice" [^>]*> <p [^>]*>\{T\('pmi\.onboarding\.noVideoScopeNotice'\)\}<\/p> <\/section> \)\}/,
+  assert.match(SRC, /\{!hasVideoScope && !isLinePilot && !isApprovedApp && \( <section data-testid="no-video-scope-notice" [^>]*> <p [^>]*>\{T\('pmi\.onboarding\.noVideoScopeNotice'\)\}<\/p> <\/section> \)\}/,
     'sem o escopo, o aviso neutro não ocupa o lugar');
 });
 

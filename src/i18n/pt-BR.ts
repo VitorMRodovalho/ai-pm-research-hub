@@ -7795,6 +7795,10 @@ const ptBR: Record<string, string> = {
   'pmi.onboarding.noVideoScopeNotice': 'Nesta vaga, as próximas etapas são combinadas com o líder da linha, e o contato chega por e-mail.',
   // #2393 A2: o portal da candidatura de vaga piloto da linha
   'pmi.onboarding.introPilot': 'Sua candidatura à vaga {opening} foi recebida. A vaga vai de {start} a {end}. Use esta página para acompanhar o processo e completar seu cadastro.',
+  'pmi.onboarding.introApproved': 'Sua candidatura como {role} foi aprovada no ciclo {cycle}. Use esta página para ver com qual e-mail entrar e o que falta, se faltar algo.',
+  'pmi.onboarding.introApprovedOpening': 'Sua candidatura à vaga {opening} foi aprovada. A vaga vai de {start} a {end}. Use esta página para ver com qual e-mail entrar e o que falta, se faltar algo.',
+  'pmi.onboarding.approvedRenewalTitle': 'Você já é membro do Núcleo',
+  'pmi.onboarding.approvedRenewalBody': 'Sua candidatura está aprovada e seu acesso à plataforma já existe. Não é preciso criar acesso nem gravar vídeo. Entre com o e-mail abaixo: o que faltar da sua renovação, como o termo de voluntariado, aparece lá.',
   'pmi.onboarding.periodLabel': 'Período da vaga',
   'pmi.onboarding.periodValue': '{start} a {end}',
   'pmi.onboarding.expiresOn': 'Este link vale até {date}. Salve-o nos favoritos.',

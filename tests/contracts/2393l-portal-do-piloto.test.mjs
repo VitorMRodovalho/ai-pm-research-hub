@@ -33,11 +33,14 @@ test('#2393l: a trilha vem da vaga no payload, e sem ela o portal fica como era'
 });
 
 test('#2393l C1: no piloto, a abertura e o selo falam do período da vaga, não do ciclo', () => {
+  // Renovacao (item interno 66): a abertura da vaga com periodo vale para toda candidatura com vaga datada (o piloto
+  // inclusive, pois toda vaga do piloto tem periodo), e a candidatura aprovada tem texto proprio, sem "em avaliacao".
+  assert.match(SRC, /const isLinePilot = opening\?\.evaluation_track === 'line_pilot'; .*?const hasOpeningPeriod = Boolean\(opening\?\.start_date && opening\?\.end_date\);/);
   assert.match(SRC,
-    /\{isLinePilot \? T\('pmi\.onboarding\.introPilot'\) \.replace\('\{opening\}', openingName\) \.replace\('\{start\}', fmtData\(opening\?\.start_date\)\) \.replace\('\{end\}', fmtData\(opening\?\.end_date\)\) : T\('pmi\.onboarding\.intro'\) \.replace\('\{role\}', roleLabel\) \.replace\('\{cycle\}', cycle\.title\)\}/,
+    /\{\(isApprovedApp \? \(hasOpeningPeriod \? T\('pmi\.onboarding\.introApprovedOpening'\) : T\('pmi\.onboarding\.introApproved'\)\) : \(hasOpeningPeriod \? T\('pmi\.onboarding\.introPilot'\) : T\('pmi\.onboarding\.intro'\)\)\) \.replace\('\{opening\}', openingName\) \.replace\('\{start\}', fmtData\(opening\?\.start_date\)\) \.replace\('\{end\}', fmtData\(opening\?\.end_date\)\) \.replace\('\{role\}', roleLabel\) \.replace\('\{cycle\}', cycle\.title\)\}/,
     'a abertura do piloto voltou a falar do ciclo');
   assert.match(SRC,
-    /\{isLinePilot \? \( <span [^>]*> \{T\('pmi\.onboarding\.periodLabel'\)\}: <strong>\{T\('pmi\.onboarding\.periodValue'\)\.replace\('\{start\}', fmtData\(opening\?\.start_date\)\)\.replace\('\{end\}', fmtData\(opening\?\.end_date\)\)\}<\/strong> <\/span> \) : \( <span [^>]*> \{T\('pmi\.onboarding\.cycleCode'\)\}: <strong>\{cycle\.cycle_code\}<\/strong> <\/span> \)\}/,
+    /\{hasOpeningPeriod \? \( <span [^>]*> \{T\('pmi\.onboarding\.periodLabel'\)\}: <strong>\{T\('pmi\.onboarding\.periodValue'\)\.replace\('\{start\}', fmtData\(opening\?\.start_date\)\)\.replace\('\{end\}', fmtData\(opening\?\.end_date\)\)\}<\/strong> <\/span> \) : \( <span [^>]*> \{T\('pmi\.onboarding\.cycleCode'\)\}: <strong>\{cycle\.cycle_code\}<\/strong> <\/span> \)\}/,
     'o selo do piloto voltou a mostrar o ciclo');
 });
 
