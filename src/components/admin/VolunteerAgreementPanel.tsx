@@ -44,6 +44,9 @@ interface MemberRow {
   // (#2104: volunteer-director route, president escalation, no self counter-signature). Optional:
   // until the function ships it, the row falls back to the global can_counter_sign.
   can_counter_sign?: boolean;
+  // #2106: population by instrument; a row of someone who left appears only through the pending term
+  is_active?: boolean;
+  has_volunteer_engagement?: boolean;
 }
 
 interface TemplateData {
@@ -75,6 +78,14 @@ interface FocalPoint {
   role: string;
 }
 
+// #2106: the director's queue. A row awaits THIS caller's counter-signature where the single-cert gate would pass:
+// the caller can counter-sign this row (#2726 per-row authority, global flag as fallback), the volunteer signed,
+// the most recent term is issued and not yet counter-signed. The filter, its count and bulk selection share it.
+function awaitsCounterSign(m: MemberRow, globalCanCounterSign: boolean): boolean {
+  return (m.can_counter_sign ?? globalCanCounterSign) && m.signed && !m.counter_signed
+    && m.agreement_status === 'issued' && !!m.agreement_cert_id;
+}
+
 const L: Record<string, Record<string, string>> = {
   'pt-BR': {
     title: 'Termo de Voluntariado',
@@ -87,6 +98,9 @@ const L: Record<string, Record<string, string>> = {
     all: 'Todos',
     signedOnly: 'Assinados',
     pendingOnly: 'Pendentes',
+    awaitingMine: 'Aguardando minha contra-assinatura',
+    leftProgram: 'saiu do programa',
+    leftProgramTitle: 'Esta pessoa não está mais ativa. A linha aparece porque o Termo dela foi assinado e ainda espera a contra-assinatura.',
     name: 'Nome',
     chapter: 'Capítulo',
     role: 'Papel',
@@ -156,6 +170,9 @@ const L: Record<string, Record<string, string>> = {
     all: 'All',
     signedOnly: 'Signed',
     pendingOnly: 'Pending',
+    awaitingMine: 'Awaiting my counter-signature',
+    leftProgram: 'left the program',
+    leftProgramTitle: 'This person is no longer active. The row is listed because their Agreement was signed and still awaits the counter-signature.',
     name: 'Name',
     chapter: 'Chapter',
     role: 'Role',
@@ -225,6 +242,9 @@ const L: Record<string, Record<string, string>> = {
     all: 'Todos',
     signedOnly: 'Firmados',
     pendingOnly: 'Pendientes',
+    awaitingMine: 'Esperando mi contrafirma',
+    leftProgram: 'salió del programa',
+    leftProgramTitle: 'Esta persona ya no está activa. La fila aparece porque su Acuerdo fue firmado y aún espera la contrafirma.',
     name: 'Nombre',
     chapter: 'Capítulo',
     role: 'Rol',
@@ -318,7 +338,7 @@ export default function VolunteerAgreementPanel({ lang: propLang }: Props) {
   const [canCounterSign, setCanCounterSign] = useState(false);
   const [callerChapter, setCallerChapter] = useState<string>('');
   const [authorized, setAuthorized] = useState(false);
-  const [filter, setFilter] = useState<'all' | 'signed' | 'pending'>('all');
+  const [filter, setFilter] = useState<'all' | 'signed' | 'pending' | 'awaiting'>('all');
   const [chapterFilter, setChapterFilter] = useState<string>('');
   const [unverifiedOnly, setUnverifiedOnly] = useState(false);
   const [versionFilter, setVersionFilter] = useState<string>('');
@@ -353,6 +373,8 @@ export default function VolunteerAgreementPanel({ lang: propLang }: Props) {
       setIsManager(d.is_manager || false);
       setCanCounterSign(d.can_counter_sign || false);
       setCallerChapter(d.caller_chapter || '');
+      // #2106: who has terms awaiting their counter-signature opens on that queue, not on "All"
+      if ((d.members || []).some((m: MemberRow) => awaitsCounterSign(m, d.can_counter_sign || false))) setFilter('awaiting');
     }
   }, []);
 
@@ -363,6 +385,7 @@ export default function VolunteerAgreementPanel({ lang: propLang }: Props) {
   const filtered = members.filter(m => {
     if (filter === 'signed' && !m.signed) return false;
     if (filter === 'pending' && m.signed) return false;
+    if (filter === 'awaiting' && !awaitsCounterSign(m, canCounterSign)) return false;
     if (chapterFilter && m.chapter !== chapterFilter) return false;
     if (unverifiedOnly && m.pmi_id_verified) return false;
     if (versionFilter && (m.agreement_template_id || '') !== versionFilter) return false;
@@ -386,8 +409,8 @@ export default function VolunteerAgreementPanel({ lang: propLang }: Props) {
   // #2726: authority is per row (the route depends on whose term it is); the global flag is only the
   // fallback for a function that does not send the per-row one yet.
   const rowCanCounterSign = (m: MemberRow): boolean => m.can_counter_sign ?? canCounterSign;
-  const canBulkSelect = (m: MemberRow): boolean =>
-    rowCanCounterSign(m) && m.signed && !m.counter_signed && m.agreement_status === 'issued' && !!m.agreement_cert_id;
+  const canBulkSelect = (m: MemberRow): boolean => awaitsCounterSign(m, canCounterSign);
+  const awaitingCount = members.filter(m => awaitsCounterSign(m, canCounterSign)).length;
   const bulkEligibleInView = filtered.filter(canBulkSelect);
   const selectedInView = bulkEligibleInView.filter(m => selectedIds.has(m.agreement_cert_id!));
   const allInViewSelected = bulkEligibleInView.length > 0 && selectedInView.length === bulkEligibleInView.length;
@@ -891,7 +914,7 @@ export default function VolunteerAgreementPanel({ lang: propLang }: Props) {
           )}
 
           <div className="flex rounded-lg border border-[var(--border-default)] overflow-hidden">
-            {(['all', 'signed', 'pending'] as const).map(f => (
+            {(['all', 'signed', 'pending', ...(awaitingCount > 0 ? ['awaiting' as const] : [])] as const).map(f => (
               <button
                 key={f}
                 onClick={() => setFilter(f)}
@@ -899,7 +922,7 @@ export default function VolunteerAgreementPanel({ lang: propLang }: Props) {
                   filter === f ? 'bg-navy text-white' : 'bg-[var(--surface-base)] text-[var(--text-secondary)] hover:bg-[var(--surface-hover)]'
                 }`}
               >
-                {f === 'all' ? t.all : f === 'signed' ? t.signedOnly : t.pendingOnly}
+                {f === 'all' ? t.all : f === 'signed' ? t.signedOnly : f === 'pending' ? t.pendingOnly : `✍️ ${t.awaitingMine} (${awaitingCount})`}
               </button>
             ))}
           </div>
@@ -985,6 +1008,12 @@ export default function VolunteerAgreementPanel({ lang: propLang }: Props) {
                   )}
                   <td className="px-4 py-2 font-medium text-[var(--text-primary)]">
                     <a href={`/admin/members/${m.id}`} className="text-navy hover:underline no-underline">{m.name}</a>
+                    {m.is_active === false && (
+                      <span
+                        title={t.leftProgramTitle}
+                        className="ml-1.5 inline-block px-1.5 py-0.5 rounded-full text-[8px] font-bold bg-slate-200 text-slate-700 align-middle"
+                      >{t.leftProgram}</span>
+                    )}
                     {!m.pmi_id_verified && (
                       <span
                         title={t.affiliationBadgeTitle}
