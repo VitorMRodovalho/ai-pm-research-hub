@@ -9,6 +9,8 @@
  *   M2b (emenda de 06/11/2026 à §4): _impedimento_na_linha. No vídeo, todo vínculo na iniciativa da vaga impede. Na
  *     objetiva, entra o líder ativo da vaga, e só se nenhum outro avaliador ativo da candidatura for de dentro.
  *   Revisão cega (ADR-0059): o formulário só lê a avaliação de quem chama, e as notas do piloto só a gestão lê.
+ *   Emenda de 15/12/2026 à ADR-0059 (#3351, decisão do GP): a única exceção é o fit do piloto, que recebe as
+ *   objetivas ENVIADAS da candidatura (fase já fechada para ela: o fit só abre com a objetiva completa).
  *   Corte: a candidatura piloto não entra no corte do ciclo, nem como candidata nem na mediana.
  *   D23: o avaliador de fora não recebe nome, e-mail nem LinkedIn, nem a triagem por IA antes da nota.
  *   (Revista pelo GP em 04/12/2026, #3250: LinkedIn e telefone passam a sair ao avaliador atribuído.)
@@ -131,7 +133,16 @@ test('#2393n: o formulário abre ao avaliador atribuído, esconde o contato e s�
     'o registro de acesso não lista o contato que o avaliador recebe');
   const leituras = [...c.matchAll(/FROM public\.selection_evaluations\b[^;]*;/g)].map((m) => m[0]);
   assert.ok(leituras.length >= 1, 'o formulário não lê o rascunho');
-  for (const l of leituras) assert.match(l, /evaluator_id = v_caller\.id/, 'o formulário lê avaliação de outra pessoa: a revisão cega quebrou');
+  // Emenda de 15/12/2026 à ADR-0059 (#3351): fora a leitura de quem chama, só UMA leitura de outra pessoa existe, a
+  // objetiva ENVIADA, e só dentro do ramo do fit do piloto. Rascunho, outra parte ou trilha geral quebram a cega.
+  const alheias = leituras.filter((l) => !/evaluator_id = v_caller\.id/.test(l));
+  assert.ok(alheias.length <= 1, 'o formulário lê avaliação de outra pessoa: a revisão cega quebrou');
+  for (const l of alheias) {
+    assert.equal(l, "FROM public.selection_evaluations e WHERE e.application_id = p_application_id AND e.evaluation_type = 'objective' AND e.submitted_at IS NOT NULL;",
+      'o formulário lê avaliação de outra pessoa além da objetiva enviada: a revisão cega quebrou');
+    assert.match(c, /IF p_evaluation_type = 'fit' AND NOT public\._na_avaliacao_geral\(p_application_id\) THEN SELECT jsonb_build_object\([^;]*INTO v_objetiva_no_fit FROM public\.selection_evaluations e WHERE e\.application_id = p_application_id AND e\.evaluation_type = 'objective' AND e\.submitted_at IS NOT NULL; END IF;/,
+      'a leitura da objetiva saiu do ramo do fit do piloto (emenda da ADR-0059)');
+  }
 });
 
 test('#2393n: o envio abre ao avaliador atribuído e tira o piloto do corte do ciclo e da mediana', () => {

@@ -262,3 +262,29 @@ E o gatilho nunca gravava `payload.evaluator_id`, que é a chave pela qual
 
 **Fica para a etapa seguinte da ADR-0134:** levar o caso marcado a um terceiro avaliador. Por ora, o
 alerta alimenta a calibragem do comitê.
+
+## Emenda (15/12/2026, #3351): o fit do piloto da linha vê a objetiva já enviada
+
+**Decisão do GP.** No piloto da linha (ADR-0134), quem avalia o fit recebe, no formulário, as notas por
+critério, os comentários e a opinião geral de **todas as avaliações objetivas enviadas** da candidatura,
+a do outro avaliador incluída. Motivo, nas palavras do GP: a conversa ou o vídeo do fit servem para tirar
+dúvidas e ir a fundo nas perguntas que ficaram abertas; sem o contexto e as notas, o fit deixa de capturar
+percepções necessárias; e quem avalia o fit é o dono da vaga.
+
+**Por que cabe na regra desta ADR.** A cegueira vale enquanto a fase está aberta, e a revelação vem depois
+que ela fecha. No piloto, o fit só abre para uma candidatura quando todas as objetivas dela foram enviadas
+(`_objetiva_completa`), então a objetiva já está fechada para ela e as notas não mudam mais. O fit tem um
+avaliador só, sem par que possa ser ancorado.
+
+**Alcance, e nada além dele:**
+
+- só a parte `fit`, e só na trilha do piloto (`NOT _na_avaliacao_geral`);
+- só avaliações `objective` com `submitted_at` preenchido; rascunho de ninguém é lido;
+- a trilha geral, a objetiva e o vídeo continuam cegos como antes.
+
+O guard `2393n-avaliador-do-piloto` admite exatamente essa leitura e reprova qualquer outra (rascunho, outra
+parte, leitura fora do ramo do fit), com uma mutação para cada uma.
+
+**Registro do erro que a trouxe.** A opção foi aplicada em 15/12 sem esta emenda, porque a ADR e o guard
+ficaram fora da leitura prévia. O veredito completo pegou a divergência antes da PR, e nenhum avaliador
+viu a tela nesse intervalo.

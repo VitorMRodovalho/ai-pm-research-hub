@@ -20,6 +20,9 @@ CREATE TABLE IF NOT EXISTS public.selection_evaluation_supersessions (
 CREATE INDEX IF NOT EXISTS idx_sel_eval_supersessions_app ON public.selection_evaluation_supersessions (application_id);
 ALTER TABLE public.selection_evaluation_supersessions ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.selection_evaluation_supersessions FROM PUBLIC, anon, authenticated;
+-- #2854: declaracao do service_role acrescentada depois do apply; a mesma linha roda na migration seguinte
+-- (20261215_3351b), entao o estado final do banco e o deste arquivo coincidem.
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.selection_evaluation_supersessions TO service_role;
 COMMENT ON TABLE public.selection_evaluation_supersessions IS
   '#3351: notas de avaliacao substituidas, inteiras. So de acrescimo: a unica escrita depois do INSERT e o apagamento '
   'do texto livre pela LGPD (_erase_application_pii); o DELETE so acontece em cascata, com a candidatura.';

@@ -27143,8 +27143,8 @@ export type Database = {
           evaluator_id: string
           id: string
           organization_id: string | null
-          reason: string
           snapshot: NonNullable<Json>
+          supersede_reason: string
           superseded_at: string
           superseded_by: string
         }
@@ -27156,8 +27156,8 @@ export type Database = {
           evaluator_id: string
           id?: string
           organization_id?: string | null
-          reason: string
           snapshot: NonNullable<Json>
+          supersede_reason: string
           superseded_at?: string
           superseded_by: string
         }
@@ -27168,8 +27168,8 @@ export type Database = {
           evaluator_id?: string
           id?: string
           organization_id?: string | null
-          reason?: string
           snapshot?: NonNullable<Json>
+          supersede_reason?: string
           superseded_at?: string
           superseded_by?: string
         }

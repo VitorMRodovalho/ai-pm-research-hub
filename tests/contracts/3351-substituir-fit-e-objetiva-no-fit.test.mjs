@@ -35,7 +35,7 @@ test('#3351: the history table exists, is closed to clients and is append-only',
     `${file}: a direct DELETE must not pass`);
   // The only UPDATE let through is the exact LGPD scrub, every other column unchanged.
   assert.match(b,
-    /IF TG_OP = 'UPDATE'\s+AND NEW\.snapshot = \(OLD\.snapshot - 'notes' - 'criterion_notes'\)\s+AND NEW\.reason = '\[removido pela LGPD\]'[\s\S]*?AND NEW\.superseded_by = OLD\.superseded_by AND NEW\.superseded_at = OLD\.superseded_at[\s\S]*?THEN\s+RETURN NEW;\s+END IF;\s+RAISE EXCEPTION/,
+    /IF TG_OP = 'UPDATE'\s+AND NEW\.snapshot = \(OLD\.snapshot - 'notes' - 'criterion_notes'\)\s+AND NEW\.supersede_reason = '\[removido pela LGPD\]'[\s\S]*?AND NEW\.superseded_by = OLD\.superseded_by AND NEW\.superseded_at = OLD\.superseded_at[\s\S]*?THEN\s+RETURN NEW;\s+END IF;\s+RAISE EXCEPTION/,
     `${file}: an UPDATE other than the LGPD scrub must raise`);
 });
 
@@ -65,7 +65,7 @@ test('#3351: superseding snapshots the WHOLE row before reopening it, and only t
 test('#3351: the LGPD erasure scrubs the history free text by application', () => {
   const { file, body } = latestFunctionCapture(ROOT, '_erase_application_pii');
   assert.match(maskLineComments(body),
-    /UPDATE public\.selection_evaluation_supersessions\s+SET snapshot = snapshot - 'notes' - 'criterion_notes', reason = '\[removido pela LGPD\]'\s+WHERE application_id = p_application_id;/,
+    /UPDATE public\.selection_evaluation_supersessions\s+SET snapshot = snapshot - 'notes' - 'criterion_notes', supersede_reason = '\[removido pela LGPD\]'\s+WHERE application_id = p_application_id;/,
     `${file}: erasure must reach the superseded copy`);
 });
 
@@ -82,6 +82,14 @@ test('#3351: the page shows the objective block only on the fit, and escapes eve
   assert.match(PAGE, /\$\{part === 'fit' && data\?\.objective_evaluations \? fitObjectiveSection\(data\.objective_evaluations\) : ''\}/);
   assert.match(PAGE, /\$\{nt \? `<p class="mt-1 text-xs text-\[var\(--text-secondary\)\] whitespace-pre-wrap">\$\{esc\(nt\)\}<\/p>` : ''\}/);
   assert.match(PAGE, /<p class="text-sm text-\[var\(--text-primary\)\] whitespace-pre-wrap">\$\{esc\(general\)\}<\/p>/);
+});
+
+test('#3351: the history declares every Data API role and a domain for evaluation_type (#2854, #1822)', () => {
+  const all = readdirSync(MIG_DIR).filter((f) => f.endsWith('.sql')).sort()
+    .map((f) => readFileSync(resolve(MIG_DIR, f), 'utf8')).join('\n');
+  assert.match(all, /GRANT SELECT, INSERT, UPDATE, DELETE ON public\.selection_evaluation_supersessions TO service_role;/);
+  assert.match(all, /ADD CONSTRAINT selection_evaluation_supersessions_type_check\s+CHECK \(evaluation_type = ANY \(ARRAY\['objective'::text, 'interview'::text, 'leader_extra'::text, 'video'::text, 'fit'::text\]\)\);/);
+  assert.match(all, /ALTER TABLE public\.selection_evaluation_supersessions RENAME COLUMN reason TO supersede_reason;/);
 });
 
 test('#3351: the texts exist in the three languages', () => {

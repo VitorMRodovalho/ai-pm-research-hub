@@ -221,6 +221,8 @@ const CHAMADORES = [
   // escolha do ao vivo ganham o ramo do piloto (guard 3301-video-no-fit-do-piloto).
   '_convidar_piloto_para_video_do_fit', '_piloto_convidado_ao_video_do_fit', 'register_video_screening',
   'submit_video_answers_via_token', 'choose_live_interview_via_token',
+  // #3351: a gestão substitui a nota de fit só no piloto (guard 3351-substituir-fit-e-objetiva-no-fit).
+  'supersede_fit_evaluation',
 ].sort();
 
 test('#2393c S: as funções que chamam o helper são exatamente as auditadas', () => {
