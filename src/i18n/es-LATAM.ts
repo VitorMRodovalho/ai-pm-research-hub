@@ -7787,6 +7787,10 @@ const esLATAM: Record<string, string> = {
   'pmi.onboarding.noVideoScopeNotice': 'En esta vacante, las próximas etapas se acuerdan con quien lidera la línea, y el contacto llega por correo electrónico.',
   // #2393 A2: o portal da candidatura de vaga piloto da linha
   'pmi.onboarding.introPilot': 'Su candidatura a la vacante {opening} fue recibida. La vacante va del {start} al {end}. Use esta página para seguir el proceso y completar su registro.',
+  'pmi.onboarding.introApproved': 'Su candidatura como {role} fue aprobada en el ciclo {cycle}. Use esta página para ver con qué correo ingresar y lo que falta, si falta algo.',
+  'pmi.onboarding.introApprovedOpening': 'Su candidatura a la vacante {opening} fue aprobada. La vacante va del {start} al {end}. Use esta página para ver con qué correo ingresar y lo que falta, si falta algo.',
+  'pmi.onboarding.approvedRenewalTitle': 'Usted ya es miembro del Núcleo',
+  'pmi.onboarding.approvedRenewalBody': 'Su candidatura está aprobada y su acceso a la plataforma ya existe. No es necesario crear acceso ni grabar video. Ingrese con el correo de abajo: lo que falte de su renovación, como el término de voluntariado, aparece allí.',
   'pmi.onboarding.periodLabel': 'Período de la vacante',
   'pmi.onboarding.periodValue': '{start} al {end}',
   'pmi.onboarding.expiresOn': 'Este enlace vale hasta el {date}. Guárdelo en sus favoritos.',

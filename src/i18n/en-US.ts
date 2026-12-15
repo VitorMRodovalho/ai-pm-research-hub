@@ -7787,6 +7787,10 @@ const enUS: Record<string, string> = {
   'pmi.onboarding.noVideoScopeNotice': 'For this opening, the next steps are arranged with the line leader, and you will be contacted by email.',
   // #2393 A2: o portal da candidatura de vaga piloto da linha
   'pmi.onboarding.introPilot': 'Your application for {opening} was received. The opening runs from {start} to {end}. Use this page to follow the process and complete your registration.',
+  'pmi.onboarding.introApproved': 'Your application as {role} was approved in cycle {cycle}. Use this page to see which e-mail to sign in with and what is left, if anything.',
+  'pmi.onboarding.introApprovedOpening': 'Your application for {opening} was approved. The opening runs from {start} to {end}. Use this page to see which e-mail to sign in with and what is left, if anything.',
+  'pmi.onboarding.approvedRenewalTitle': 'You are already a Núcleo member',
+  'pmi.onboarding.approvedRenewalBody': 'Your application is approved and you already have access to the platform. There is no need to create access or record a video. Sign in with the e-mail below: anything left for your renewal, such as the volunteer agreement, shows up there.',
   'pmi.onboarding.periodLabel': 'Opening period',
   'pmi.onboarding.periodValue': '{start} to {end}',
   'pmi.onboarding.expiresOn': 'This link is valid until {date}. Bookmark it.',

@@ -301,6 +301,10 @@ export default function PMIOnboardingPortal({
   // (D27) e a data prometida do convite do vídeo (N1). Sem 'opening' no payload, o portal fica como era.
   const opening = payload.opening ?? null;
   const isLinePilot = opening?.evaluation_track === 'line_pilot';
+  // Renovacao 2027 (item interno 66): com a vaga e o periodo no payload, o topo mostra a VAGA, nao o titulo da
+  // pasta interna de selecao. As vagas de 2027 entram na pasta "Ciclo 4 — 2026/2" ate a pasta de 2027 existir.
+  const hasOpeningPeriod = Boolean(opening?.start_date && opening?.end_date);
+  const isApprovedApp = payload.application?.status === 'approved';
   const openingName = (opening?.title ?? '').split(/\s+-\s+Núcleo\b/)[0].trim();
   const fmtData = (iso: string | null | undefined): string => {
     if (!iso) return '';
@@ -856,6 +860,7 @@ export default function PMIOnboardingPortal({
 
   const isInPreOnboarding = ['submitted', 'screening', 'objective_eval', 'objective_cutoff', 'interview_pending', 'interview_scheduled', 'interview_done', 'final_eval'].includes(app.status);
   const isApproved = app.status === 'approved';
+  const isRenewal = isApproved && Boolean(accountState?.member_exists && accountState?.has_account);
 
   return (
     <div className="space-y-6">
@@ -864,17 +869,18 @@ export default function PMIOnboardingPortal({
           {T('pmi.onboarding.greeting').replace('{name}', app.applicant_name.split(/\s+/)[0] ?? '')}
         </h1>
         <p className="text-gray-700">
-          {isLinePilot
-            ? T('pmi.onboarding.introPilot')
-                .replace('{opening}', openingName)
-                .replace('{start}', fmtData(opening?.start_date))
-                .replace('{end}', fmtData(opening?.end_date))
-            : T('pmi.onboarding.intro')
-                .replace('{role}', roleLabel)
-                .replace('{cycle}', cycle.title)}
+          {/* O texto do topo segue o status: candidatura aprovada nao diz "em avaliacao". */}
+          {(isApprovedApp
+            ? (hasOpeningPeriod ? T('pmi.onboarding.introApprovedOpening') : T('pmi.onboarding.introApproved'))
+            : (hasOpeningPeriod ? T('pmi.onboarding.introPilot') : T('pmi.onboarding.intro')))
+              .replace('{opening}', openingName)
+              .replace('{start}', fmtData(opening?.start_date))
+              .replace('{end}', fmtData(opening?.end_date))
+              .replace('{role}', roleLabel)
+              .replace('{cycle}', cycle.title)}
         </p>
         <div className="mt-4 flex flex-wrap gap-2 text-sm">
-          {isLinePilot ? (
+          {hasOpeningPeriod ? (
             <span className="bg-white border border-blue-200 text-blue-800 px-3 py-1 rounded-full">
               {T('pmi.onboarding.periodLabel')}: <strong>{T('pmi.onboarding.periodValue').replace('{start}', fmtData(opening?.start_date)).replace('{end}', fmtData(opening?.end_date))}</strong>
             </span>
@@ -946,7 +952,8 @@ export default function PMIOnboardingPortal({
 
       {/* Issue #331 — destacado consent for voice biometric data (LGPD Art. 11 §I).
           Visually distinct (amber) from the AI analysis consent above per Art. 8 destaque rule. */}
-      {hasVideoScope && (
+      {/* Candidatura aprovada: a selecao acabou. O consentimento de voz so fica para quem gravou (revogar). */}
+      {hasVideoScope && (!isApprovedApp || videosUploadedCount > 0) && (
       <section
         data-testid="voice-biometric-consent-section"
         className="bg-amber-50 border-2 border-amber-300 rounded-xl p-6 shadow-sm"
@@ -1205,11 +1212,12 @@ export default function PMIOnboardingPortal({
       */}
       {isApproved && (
         <section className="bg-green-50 border border-green-200 rounded-xl p-6">
+          {/* Renovacao: quem ja e membro e ja tem conta nao cria acesso nem recomeca a jornada. */}
           <h2 className="text-lg font-semibold text-green-900 mb-2">
-            🎉 {T('pmi.onboarding.approvedTitle')}
+            🎉 {T(isRenewal ? 'pmi.onboarding.approvedRenewalTitle' : 'pmi.onboarding.approvedTitle')}
           </h2>
           <p className="text-green-800 text-sm mb-4">
-            {T('pmi.onboarding.approvedBody')}
+            {T(isRenewal ? 'pmi.onboarding.approvedRenewalBody' : 'pmi.onboarding.approvedBody')}
           </p>
 
           {accountState?.masked_email && (
@@ -1282,14 +1290,14 @@ export default function PMIOnboardingPortal({
       )}
 
       {/* #2393 D4: sem o escopo de vídeo, um aviso neutro no lugar da seção de vídeo e entrevista */}
-      {!hasVideoScope && !isLinePilot && (
+      {!hasVideoScope && !isLinePilot && !isApprovedApp && (
         <section data-testid="no-video-scope-notice" className="bg-gray-50 border border-gray-200 rounded-xl p-6">
           <p className="text-sm text-gray-700">{T('pmi.onboarding.noVideoScopeNotice')}</p>
         </section>
       )}
 
-      {/* Video screening — 5 pillars × question + opt-out + Drive Resumable upload */}
-      {hasVideoScope && (
+      {/* Video screening — 5 pillars × question + opt-out + Drive Resumable upload. Fora da candidatura aprovada. */}
+      {hasVideoScope && !isApprovedApp && (
       <section className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
         <h2 className="text-lg font-semibold text-gray-900 mb-2">
           🎥 {T('pmi.onboarding.videoScreeningTitle')}
