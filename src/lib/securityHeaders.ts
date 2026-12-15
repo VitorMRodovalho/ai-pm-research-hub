@@ -57,7 +57,7 @@ export const CSP =
   "font-src 'self' https://fonts.gstatic.com; " +
   "img-src 'self' data: blob: https://ldrfrvwhxsmgaabwmaik.supabase.co https://*.googleusercontent.com https://i.ytimg.com https://d3t3ozftmdmh3i.cloudfront.net; " +
   "media-src 'self' https://anchor.fm https://d3ctxlq1ktw2nl.cloudfront.net; " +
-  "connect-src 'self' data: https://ldrfrvwhxsmgaabwmaik.supabase.co wss://ldrfrvwhxsmgaabwmaik.supabase.co https://us.posthog.com https://us.i.posthog.com https://us-assets.i.posthog.com https://*.sentry.io https://cloudflareinsights.com https://viacep.com.br; " +
+  "connect-src 'self' data: https://ldrfrvwhxsmgaabwmaik.supabase.co wss://ldrfrvwhxsmgaabwmaik.supabase.co https://us.posthog.com https://us.i.posthog.com https://us-assets.i.posthog.com https://*.sentry.io https://cloudflareinsights.com https://viacep.com.br https://www.googleapis.com; " +
   "worker-src 'self' blob:; " +
   "frame-src https://calendar.google.com https://www.youtube-nocookie.com; " +
   "object-src 'none'; " +
