@@ -21,6 +21,7 @@ const ui = {
   wait: t('authModal.wait', lang),
   sent: t('authModal.sent', lang),
   errorPrefix: t('authModal.errorPrefix', lang),
+  rateLimited: t('authModal.rateLimited', lang),
 };
 ---
 
@@ -115,7 +116,13 @@ const ui = {
       email: email,
       options: { emailRedirectTo: location.origin + redirectTo }
     });
-    if (res.error) { msg.style.color='#BE2027'; msg.textContent=ui.errorPrefix + res.error.message; }
+    if (res.error) {
+      // #1557: o limite de envio do e-mail de autenticacao nao pode trancar o membro fora na hora da reuniao.
+      var e = res.error;
+      var limited = e.status === 429 || /rate.?limit/i.test(String(e.code || '') + ' ' + String(e.message || ''));
+      msg.style.color='#BE2027';
+      msg.textContent = limited ? ui.rateLimited : ui.errorPrefix + e.message;
+    }
     else { msg.style.color='#10B981'; msg.textContent=ui.sent; }
   });
 </script>

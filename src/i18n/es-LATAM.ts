@@ -2187,6 +2187,7 @@ const esLATAM: Record<string, string> = {
   'authModal.wait': 'Espera a que cargue y vuelve a intentarlo.',
   'authModal.sent': '📩 ¡Enlace enviado! Revisa tu e-mail.',
   'authModal.errorPrefix': 'Error: ',
+  'authModal.rateLimited': 'Demasiadas solicitudes de enlace mágico ahora. Inicia sesión con Google, Microsoft o LinkedIn arriba, o intenta el enlace de nuevo en unos minutos.',
 
   // ── Artifacts page ──
   'artifacts.title': 'Artefactos — Núcleo IA & GP',

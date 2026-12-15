@@ -2187,6 +2187,7 @@ const enUS: Record<string, string> = {
   'authModal.wait': 'Wait for page load and try again.',
   'authModal.sent': '📩 Link sent! Check your email.',
   'authModal.errorPrefix': 'Error: ',
+  'authModal.rateLimited': 'Too many magic link requests right now. Sign in with Google, Microsoft or LinkedIn above, or try the link again in a few minutes.',
 
   // ── Artifacts page ──
   'artifacts.title': 'Artifacts — AI & PM Hub',
