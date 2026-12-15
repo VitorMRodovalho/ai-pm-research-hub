@@ -530,8 +530,13 @@ export async function upsertSelectionApplication(
       // p195 Opção B+: include storage mirror path + sync timestamp in commonRefresh
       // so cross-cycle partial refresh also updates these (each new SAS rotation may
       // bring a fresh storage upload if Worker download succeeded).
-      resume_storage_path: payload.resume_storage_path ?? null,
-      resume_synced_at: payload.resume_synced_at ?? null,
+      // #3332: only when THIS run uploaded the CV. The mapper defaults both to null, and
+      // `?? null` wrote NULL over a good path whenever a re-import did not download the
+      // file again: the PDF stayed in the bucket with no application pointing at it, out of
+      // reach of the evaluator and of the LGPD anonymisation (#3329). `undefined` drops out
+      // of the PATCH body, so the existing path is kept.
+      resume_storage_path: payload.resume_storage_path ?? undefined,
+      resume_synced_at: payload.resume_storage_path ? (payload.resume_synced_at ?? undefined) : undefined,
       chapter: payload.chapter,
       membership_status: payload.membership_status,
       certifications: doPerfil(payload.certifications),
