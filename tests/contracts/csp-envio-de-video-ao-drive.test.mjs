@@ -29,6 +29,6 @@ for (const [fonte, texto] of [
   ['public/_headers', ler('public/_headers')],
 ]) {
   test(`${fonte}: connect-src libera https://www.googleapis.com`, () => {
-    assert.ok(connectSrc(texto, fonte).includes('https://www.googleapis.com'), `${fonte}: connect-src sem googleapis`);
+    assert.ok(connectSrc(texto, fonte).some((h) => h === 'https://www.googleapis.com'), `${fonte}: connect-src sem googleapis`);
   });
 }
