@@ -71,6 +71,8 @@ Deno.serve(async (req) => {
     // Sem nomes de arquivo na resposta: o caminho pode identificar a pessoa.
     return jsonResponse({ success: true, claimed: items.length, deleted, failed });
   } catch (error) {
-    return jsonResponse({ success: false, error: extractError(error) }, 500);
+    // O detalhe vai para o log da função, nunca para a resposta (CodeQL js/stack-trace-exposure).
+    console.error("storage-deletion-drain:", extractError(error));
+    return jsonResponse({ success: false, error: "internal_error" }, 500);
   }
 });
