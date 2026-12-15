@@ -2193,6 +2193,7 @@ const ptBR: Record<string, string> = {
   'authModal.wait': 'Aguarde carregar e tente novamente.',
   'authModal.sent': '📩 Link enviado! Verifique seu email.',
   'authModal.errorPrefix': 'Erro: ',
+  'authModal.rateLimited': 'Muitos pedidos de link mágico agora. Entre com Google, Microsoft ou LinkedIn acima, ou tente o link de novo em alguns minutos.',
 
   // ── Artifacts page ──
   'artifacts.title': 'Artefatos — Núcleo IA & GP',
