@@ -35595,6 +35595,10 @@ export type Database = {
         Returns: Json
       }
       express_reacceptance: { Args: { p_obligation_id: string }; Returns: Json }
+      extend_onboarding_link: {
+        Args: { p_application_id: string; p_days?: number; p_dry_run?: boolean }
+        Returns: Json
+      }
       extract_cv_text_batch: { Args: { p_limit?: number }; Returns: Json }
       finalize_decisions: {
         Args: { p_cycle_id: string; p_decisions: Json }
