@@ -5,6 +5,7 @@ import { isSandboxMode } from '../_shared/email-utils.ts'
 import { suppressedAmong, normalizeEmail } from '../_shared/suppression.ts'
 import { escapeHtml, renderFreeform, resolveReplyTo } from '../_shared/freeform-message.ts'
 import { buildAgendaIcs, icsAttachment, langFromKey, renderAgendaGuestMessage } from '../_shared/agenda-guest-invite.ts'
+import { loadTermAttachment } from '../_shared/term-delivery.ts'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -99,6 +100,8 @@ Deno.serve(async (req) => {
     ])
     const replyTo = resolveReplyTo(themeRow?.reply_to, typeof defaultReply?.value === 'string' ? defaultReply.value : null)
     const isFreeform = send.audience_filter?.freeform === true
+    // #2023: via assinada do Termo de Voluntariado, com o PDF do certificado em anexo
+    const isTermDelivery = send.audience_filter?.source === 'term_delivery'
     // #2593: convite/cancelamento ao convidado externo da Agenda Viva (valores escapados + anexo ICS)
     const isAgendaGuest = send.audience_filter?.source === 'agenda_guest'
 
@@ -368,6 +371,18 @@ Deno.serve(async (req) => {
         }
       }
 
+      // #2023: sem a via em anexo o e-mail nao sai; um e-mail que diz "segue em anexo" sem anexo engana
+      let termDelivery: { memberId: string; certificateId: string } | null = null
+      if (isTermDelivery) {
+        const term = await loadTermAttachment(sb, String((send.audience_filter?.variables ?? {}).certificate_id ?? ''), toEmail)
+        if (!term.ok) {
+          errors.push(`${toEmail}: term ${term.reason}`)
+          continue
+        }
+        attachments = [term.attachment]
+        termDelivery = { memberId: term.memberId, certificateId: term.certificateId }
+      }
+
       // #2130: a pagina abre no idioma de quem recebeu; o POST de um clique (RFC 8058) vai para a mesma URL.
       const unsubLang = langKey === 'en' ? 'en-US' : langKey === 'es' ? 'es-LATAM' : 'pt-BR'
       const unsubUrl = `${platformUrl}/unsubscribe?token=${r.unsubscribe_token}&lang=${unsubLang}`
@@ -436,6 +451,19 @@ Deno.serve(async (req) => {
           }).eq('id', r.id)
           delivered++
           if (r.member_id) sentThisRun.add(r.member_id)
+          // #2023/#2044: a entrega so e registrada depois que o provedor ACEITOU, e nunca em sandbox (o e-mail
+          // foi para a caixa de teste, nao para o voluntario). O registro guarda o hash do endereco, nao o endereco.
+          if (termDelivery && !sandbox) {
+            const { error: logErr } = await sb.rpc('log_certificate_delivery', {
+              p_certificate_id: termDelivery.certificateId,
+              p_channel: 'email',
+              p_recipient_kind: 'volunteer',
+              p_recipient_member_id: termDelivery.memberId,
+              p_recipient_secret: toEmail,
+              p_details: { resend_id: resendId ?? null, send_id: sendId },
+            })
+            if (logErr) console.error('[campaign] term delivery log:', logErr.message)
+          }
           // #2593: o nome do convidado só fica público depois que o convite com o aviso de privacidade foi ACEITO
           // pelo provedor; o carimbo é deste envio, e só se o bloco ainda não tinha sido avisado
           // em sandbox o e-mail foi para a caixa de teste, não para o convidado: nada a carimbar
