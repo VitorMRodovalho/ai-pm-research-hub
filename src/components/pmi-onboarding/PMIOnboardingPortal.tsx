@@ -391,6 +391,9 @@ export default function PMIOnboardingPortal({
   };
 
   const roleLabel = (() => {
+    // Com vaga no payload, o papel e a vaga: o sync grava role_applied='researcher' para toda vaga geral, e o
+    // portal dizia "Pesquisador" a quem se candidatou a curadoria ou publicacoes (relato de 12/12).
+    if (openingName) return openingName;
     const map: Record<string, string> = {
       researcher: lang === 'en-US' ? 'Researcher' : lang === 'es-LATAM' ? 'Investigador' : 'Pesquisador',
       leader: lang === 'en-US' ? 'Tribe Leader' : lang === 'es-LATAM' ? 'Líder de Tribu' : 'Líder de Tribo',
