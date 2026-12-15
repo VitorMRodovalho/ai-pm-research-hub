@@ -20,7 +20,7 @@ const corpo = (n) => maskLineComments(latestFunctionCapture(ROOT, n).block);
 
 const blocoDaContagem = () => {
   const b = corpo('reissue_onboarding_link');
-  const m = b.match(/SELECT\s+count\(\*\)\s+INTO\s+v_ativos[\s\S]*?;/i);
+  const m = b.match(/SELECT\s+count\(\*\)(?:\s*,\s*max\(t\.expires_at\))?\s+INTO\s+v_ativos[\s\S]*?;/i);
   assert.ok(m, 'a contagem de links ativos (SELECT count(*) INTO v_ativos ...;) sumiu da funcao');
   return m[0];
 };
@@ -39,7 +39,8 @@ test('#3302 A: a contagem exige token ainda valido (expires_at > now())', () => 
 
 test('#3302 B: contagem > 0 recusa com link_ativo_existente antes de emitir token e e-mail', () => {
   const b = corpo('reissue_onboarding_link');
-  const recusa = b.search(/IF\s+v_ativos\s*>\s*0\s+AND\s+NOT\s+p_dry_run\s+THEN\s+RETURN\s+jsonb_build_object\([\s\S]{0,120}'link_ativo_existente'/i);
+  // #3341: a recusa deixou de depender de `NOT p_dry_run` (vale no ensaio tambem); o guard 3341 amarra isso.
+  const recusa = b.search(/IF\s+v_ativos\s*>\s*0\s+THEN\s+RETURN\s+jsonb_build_object\([\s\S]{0,120}'link_ativo_existente'/i);
   const insert = b.search(/INSERT\s+INTO\s+public\.onboarding_tokens/i);
   const email = b.search(/campaign_send_one_off\(/i);
   assert.ok(recusa >= 0, 'a recusa com link_ativo_existente sumiu ou deixou de depender de v_ativos > 0');
