@@ -33771,6 +33771,10 @@ export type Database = {
         }
         Returns: Json
       }
+      _term_delivery_enqueue: {
+        Args: { p_certificate_id: string; p_dry_run?: boolean }
+        Returns: Json
+      }
       _test_2696_publication_authority_roundtrip: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -39314,6 +39318,10 @@ export type Database = {
       }
       send_notification_to_tribe: {
         Args: { p_body: string; p_link?: string; p_title: string }
+        Returns: Json
+      }
+      send_term_copy: {
+        Args: { p_certificate_id: string; p_dry_run?: boolean }
         Returns: Json
       }
       set_affiliation_nudge_enabled: {
