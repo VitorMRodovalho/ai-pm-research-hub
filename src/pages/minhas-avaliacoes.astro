@@ -77,6 +77,14 @@ const ME_I18N = {
   fitVideoOpen: t('myEvals.fitVideo.open', lang),
   fitVideoTranscript: t('myEvals.fitVideo.transcript', lang),
   fitVideoNoTranscript: t('myEvals.fitVideo.noTranscript', lang),
+  // #3351: no fit do piloto, a objetiva enviada da candidatura (decisão do GP, opção C)
+  fitObjHeading: t('myEvals.fitObjective.heading', lang),
+  fitObjHint: t('myEvals.fitObjective.hint', lang),
+  fitObjYou: t('myEvals.fitObjective.you', lang),
+  fitObjOther: t('myEvals.fitObjective.other', lang),
+  fitObjSubtotal: t('myEvals.fitObjective.subtotal', lang),
+  fitObjGeneral: t('myEvals.fitObjective.general', lang),
+  fitObjNone: t('myEvals.fitObjective.none', lang),
   // #3120: piloto da linha, por parte (objetiva, vídeo, fit), com a rubrica da vaga em 3 níveis
   partObjective: t('myEvals.part.objective', lang),
   partVideo: t('myEvals.part.video', lang),
@@ -343,6 +351,48 @@ const ME_I18N = {
     </div>`;
   }
 
+  /* ── #3351: objetiva enviada, no fit do piloto ───── */
+  function fitObjectiveSection(block: any): string {
+    const crit: any[] = Array.isArray(block?.criteria) ? block.criteria : [];
+    const evals: any[] = Array.isArray(block?.evaluations) ? block.evaluations : [];
+    if (!evals.length) {
+      return `<div class="bg-white border border-[var(--border)] rounded-2xl p-5 mb-4" data-testid="me-fit-objective">
+        <h3 class="text-sm font-bold uppercase tracking-wide text-[var(--text-secondary)] mb-1">${esc(I.fitObjHeading)}</h3>
+        <p class="text-xs italic text-[var(--text-muted)]">${esc(I.fitObjNone)}</p></div>`;
+    }
+    const cards = evals.map((e: any) => {
+      const scores = e?.scores || {};
+      const notes = e?.criterion_notes || {};
+      const rows = crit.map((c: any) => {
+        const k = String(c.key || '');
+        const sc = scores[k];
+        const nt = String(notes[k] || '').trim();
+        return `<li class="py-2 border-b border-[var(--border)] last:border-0">
+          <div class="flex items-baseline justify-between gap-3">
+            <span class="text-sm text-[var(--text-primary)]">${esc(c.label || k)}</span>
+            <span class="text-sm font-bold text-navy">${sc === undefined || sc === null ? '-' : esc(sc)}</span>
+          </div>
+          ${nt ? `<p class="mt-1 text-xs text-[var(--text-secondary)] whitespace-pre-wrap">${esc(nt)}</p>` : ''}
+        </li>`;
+      }).join('');
+      const general = String(e?.notes || '').trim();
+      return `<div class="mb-4 last:mb-0 p-4 rounded-xl border border-[var(--border)]" data-me-fit-objective="${e?.is_you ? 'you' : 'other'}">
+        <div class="flex items-baseline justify-between gap-3 mb-2">
+          <p class="text-sm font-semibold text-navy">${esc(e?.is_you ? I.fitObjYou : I.fitObjOther)}</p>
+          <p class="text-xs text-[var(--text-muted)]">${esc(I.fitObjSubtotal)}: <strong>${esc(e?.weighted_subtotal ?? '-')}</strong></p>
+        </div>
+        <ul>${rows}</ul>
+        ${general ? `<p class="mt-3 text-xs uppercase tracking-wide text-[var(--text-muted)]">${esc(I.fitObjGeneral)}</p>
+                     <p class="text-sm text-[var(--text-primary)] whitespace-pre-wrap">${esc(general)}</p>` : ''}
+      </div>`;
+    }).join('');
+    return `<div class="bg-white border border-[var(--border)] rounded-2xl p-5 mb-4" data-testid="me-fit-objective">
+      <h3 class="text-sm font-bold uppercase tracking-wide text-[var(--text-secondary)] mb-1">${esc(I.fitObjHeading)}</h3>
+      <p class="text-xs text-[var(--text-muted)] mb-4">${esc(I.fitObjHint)}</p>
+      ${cards}
+    </div>`;
+  }
+
   /* ── formulário ──────────────────────────────────── */
   async function openForm(applicationId: string, part: string = 'objective', dueAt: string = '') {
     showOnly('loading');
@@ -461,6 +511,7 @@ const ME_I18N = {
           : `<p class="mt-2 text-sm italic text-[var(--text-muted)]" data-me-cv-state="${cvState}">${esc(cvNote)}</p>`}
       </div>
 
+      ${part === 'fit' && data?.objective_evaluations ? fitObjectiveSection(data.objective_evaluations) : ''}
       ${fitVideos.length ? fitVideoSection(fitVideos) : ''}
       <div class="bg-white border border-[var(--border)] rounded-2xl p-5">
         <h3 class="text-sm font-bold uppercase tracking-wide text-[var(--text-secondary)] mb-4">
