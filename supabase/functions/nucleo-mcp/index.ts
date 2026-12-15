@@ -11477,7 +11477,9 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       if (error) { await logUsage(sb, member.id, "selection_decide", false, error.message, start); return ok(buildSemanticError({ tool: "selection_decide", semantic_domain: dom, code: selErr("selection_decide", error.message), message: error.message })); }
       if ((data as any)?.error) { const em = String((data as any).error); await logUsage(sb, member.id, "selection_decide", false, em, start); return ok(buildSemanticError({ tool: "selection_decide", semantic_domain: dom, code: selErr("selection_decide", em), message: em })); }
       // #1594 — notify_cutoff aborta o e-mail por RETORNO quando um gate do candidato recusa.
-      if ((data as any)?.success === false) { const em = String((data as any).message || (data as any).gate_failed_reason || "refused"); await logUsage(sb, member.id, "selection_decide", false, em, start); return ok(buildSemanticError({ tool: "selection_decide", semantic_domain: dom, code: selErr("selection_decide", em), message: em })); }
+      // #3341 — a recusa por retorno leva `reason`/`detail` da RPC (ex.: reemissao com link vivo); so `refused`
+      // escondia de quem chamou por que a emissao nao aconteceu.
+      if ((data as any)?.success === false) { const d = data as any; const em = String(d.message || d.gate_failed_reason || [d.reason, d.detail].filter(Boolean).join(": ") || "refused"); await logUsage(sb, member.id, "selection_decide", false, em, start); return ok(buildSemanticError({ tool: "selection_decide", semantic_domain: dom, code: selErr("selection_decide", em), message: em })); }
       await logUsage(sb, member.id, "selection_decide", true, undefined, start);
       return semanticOk({
         data: { action: params.action, result: data ?? null },

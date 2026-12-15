@@ -34,7 +34,8 @@ test('a reemissao em candidatura aprovada usa o modelo proprio, nunca o de boas-
 });
 
 test('o modelo pmi_portal_link_approved existe nos 3 idiomas, sem "Recebemos sua candidatura"', () => {
-  const { file } = latestFunctionCapture(ROOT, 'reissue_onboarding_link');
+  // O modelo nasce na migration da renovacao; a funcao pode ser redefinida depois (#3341) sem recriar o modelo.
+  const file = '20261215032409_renovacao_portal_acha_membro_e_email_da_reemissao.sql';
   const sql = readFileSync(join(ROOT, 'supabase/migrations', file), 'utf8');
   const m = sql.match(/INSERT INTO public\.campaign_templates[\s\S]*?'pmi_portal_link_approved',([\s\S]*?)FROM public\.campaign_templates t/);
   assert.ok(m, 'a migration da reemissao cria o modelo pmi_portal_link_approved');
