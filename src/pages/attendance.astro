@@ -260,6 +260,8 @@ const i18nBundle = buildPageI18n(['attendance', 'meetings', 'comp.common', 'comp
   deleteWarning: t('attendance.deleteWarning', lang),
   deleteSuccess: t('attendance.msg.deleteSuccess', lang),
   deleteForcePrompt: t('attendance.deleteForcePrompt', lang),
+  cancelAffected: t('attendance.cancelAffected', lang),
+  cancelAffectedMore: t('attendance.cancelAffectedMore', lang),
   deleteSuccessWithAttendance: t('attendance.msg.deleteSuccessWithAttendance', lang),
   recurrenceTitle: t('attendance.recurrence.title', lang),
   recurrenceThisOnly: t('attendance.recurrence.thisOnly', lang),
@@ -1503,8 +1505,26 @@ const i18nBundle = buildPageI18n(['attendance', 'meetings', 'comp.common', 'comp
     }
 
     // Default: soft-cancel
+    // #2028: antes de cancelar, quem cancela ve QUANTAS presencas e DE QUEM. Elas saem da grade e
+    // vao para attendance_cancelled_archive; hoje o operador so descobria depois.
+    let affected = '';
+    try {
+      const { data: prev } = await sb.rpc('preview_event_cancel_attendance', { p_event_id: eventId });
+      const n = Number(prev?.attendance_count || 0);
+      if (prev?.success && n > 0) {
+        const people = (prev.people || []) as Array<{ name: string }>;
+        const shown = people.slice(0, 15).map((p) => `• ${p.name}`);
+        if (people.length > 15) {
+          shown.push(String(I18N.cancelAffectedMore || '… e mais {count}').replace('{count}', String(people.length - 15)));
+        }
+        affected = '\n\n' + String(I18N.cancelAffected || 'Esta reunião tem {count} registro(s) de presença:\n{names}')
+          .replace('{count}', String(n))
+          .replace('{names}', shown.join('\n'));
+      }
+    } catch { /* a previa e informativa; o cancelamento segue o caminho de sempre */ }
+
     const reason = prompt(
-      `${I18N.cancelConfirm || 'Cancelar esta reunião?'}\n\n${eventTitle}\n\n${I18N.cancelReasonPrompt || 'Motivo (opcional):'}`,
+      `${I18N.cancelConfirm || 'Cancelar esta reunião?'}\n\n${eventTitle}${affected}\n\n${I18N.cancelReasonPrompt || 'Motivo (opcional):'}`,
       ''
     );
     if (reason === null) return; // user clicked Cancel on prompt

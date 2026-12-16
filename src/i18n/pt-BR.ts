@@ -1904,6 +1904,8 @@ const ptBR: Record<string, string> = {
   'attendance.deleteEvent': 'Cancelar esta reunião',
   'attendance.deleteConfirm': 'Tem certeza que deseja cancelar esta reunião?',
   'attendance.deleteWarning': 'Esta ação não pode ser desfeita.',
+  'attendance.cancelAffected': 'Esta reunião tem {count} registro(s) de presença, que saem da grade e ficam guardados no histórico:\n{names}',
+  'attendance.cancelAffectedMore': '… e mais {count}',
   'attendance.deleteForcePrompt': 'Este evento tem {count} presença(s) registrada(s).\n\nConfirmar remoção das presenças E cancelamento do evento?',
   'attendance.msg.deleteSuccess': 'Evento cancelado com sucesso.',
   'attendance.msg.deleteSuccessWithAttendance': 'Evento cancelado. {count} presença(s) também foram removidas.',

@@ -1893,6 +1893,144 @@ export type Database = {
           },
         ]
       }
+      attendance_cancelled_archive: {
+        Row: {
+          archived_at: string
+          archived_reason: string
+          attendance_created_at: string | null
+          attendance_id: string
+          cancellation_reason: string | null
+          cancelled_by: string | null
+          checked_in_at: string | null
+          event_date: string | null
+          event_id: string
+          event_title: string | null
+          excuse_reason: string | null
+          excused: boolean | null
+          id: string
+          marked_by: string | null
+          member_id: string
+          notes: string | null
+          organization_id: string | null
+          present: boolean | null
+          registered_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string
+          archived_reason?: string
+          attendance_created_at?: string | null
+          attendance_id: string
+          cancellation_reason?: string | null
+          cancelled_by?: string | null
+          checked_in_at?: string | null
+          event_date?: string | null
+          event_id: string
+          event_title?: string | null
+          excuse_reason?: string | null
+          excused?: boolean | null
+          id?: string
+          marked_by?: string | null
+          member_id: string
+          notes?: string | null
+          organization_id?: string | null
+          present?: boolean | null
+          registered_by?: string | null
+        }
+        Update: {
+          archived_at?: string
+          archived_reason?: string
+          attendance_created_at?: string | null
+          attendance_id?: string
+          cancellation_reason?: string | null
+          cancelled_by?: string | null
+          checked_in_at?: string | null
+          event_date?: string | null
+          event_id?: string
+          event_title?: string | null
+          excuse_reason?: string | null
+          excused?: boolean | null
+          id?: string
+          marked_by?: string | null
+          member_id?: string
+          notes?: string | null
+          organization_id?: string | null
+          present?: boolean | null
+          registered_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_cancelled_archive_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "active_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_cancelled_archive_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "member_attendance_summary"
+            referencedColumns: ["member_id"]
+          },
+          {
+            foreignKeyName: "attendance_cancelled_archive_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_cancelled_archive_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members_public_safe"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_cancelled_archive_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "public_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_cancelled_archive_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "v_active_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_cancelled_archive_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "v_initiative_roster"
+            referencedColumns: ["member_id"]
+          },
+          {
+            foreignKeyName: "attendance_cancelled_archive_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "v_member_operational_tiers"
+            referencedColumns: ["member_id"]
+          },
+          {
+            foreignKeyName: "attendance_cancelled_archive_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "v_operational_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_cancelled_archive_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "v_tribe_active_members"
+            referencedColumns: ["member_id"]
+          },
+        ]
+      }
       audit_event_collapse_backup: {
         Row: {
           collapsed_at: string
@@ -38722,6 +38860,10 @@ export type Database = {
         Returns: string
       }
       prepare_member_offboard: { Args: { p_member_id: string }; Returns: Json }
+      preview_event_cancel_attendance: {
+        Args: { p_event_id: string }
+        Returns: Json
+      }
       preview_gate_eligibles: {
         Args: { p_doc_type: string; p_submitter_id: string }
         Returns: Json

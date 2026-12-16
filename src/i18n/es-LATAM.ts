@@ -1899,6 +1899,8 @@ const esLATAM: Record<string, string> = {
   'attendance.deleteEvent': 'Cancelar esta reunión',
   'attendance.deleteConfirm': '¿Está seguro que desea cancelar esta reunión?',
   'attendance.deleteWarning': 'Esta acción no se puede deshacer.',
+  'attendance.cancelAffected': 'Esta reunión tiene {count} registro(s) de asistencia, que salen de la grilla y quedan guardados en el historial:\n{names}',
+  'attendance.cancelAffectedMore': '… y {count} más',
   'attendance.deleteForcePrompt': 'Este evento tiene {count} asistencia(s) registrada(s).\n\n¿Confirmar eliminación de asistencias Y cancelación del evento?',
   'attendance.msg.deleteSuccess': 'Evento cancelado exitosamente.',
   'attendance.msg.deleteSuccessWithAttendance': 'Evento cancelado. {count} asistencia(s) también fueron eliminadas.',
