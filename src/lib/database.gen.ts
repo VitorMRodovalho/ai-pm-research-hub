@@ -35818,6 +35818,10 @@ export type Database = {
         Args: { p_application_id: string; p_has_relation: boolean }
         Returns: Json
       }
+      declare_interview_relationship: {
+        Args: { p_has_relation: boolean; p_interview_id: string }
+        Returns: Json
+      }
       decrypt_sensitive: { Args: { val: string }; Returns: string }
       delete_board_item: {
         Args: { p_item_id: string; p_reason?: string }
