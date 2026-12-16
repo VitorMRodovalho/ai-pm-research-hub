@@ -28358,6 +28358,126 @@ export type Database = {
           },
         ]
       }
+      selection_relationship_declarations: {
+        Row: {
+          application_id: string
+          declared_at: string
+          evaluator_member_id: string
+          has_relation: boolean
+          id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          application_id: string
+          declared_at?: string
+          evaluator_member_id: string
+          has_relation: boolean
+          id?: string
+          updated_at?: string
+        }
+        Update: {
+          application_id?: string
+          declared_at?: string
+          evaluator_member_id?: string
+          has_relation?: boolean
+          id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "selection_relationship_declarations_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "selection_applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "selection_relationship_declarations_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "v_application_interview_state"
+            referencedColumns: ["application_id"]
+          },
+          {
+            foreignKeyName: "selection_relationship_declarations_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "v_nucleo_contract_status"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "selection_relationship_declarations_evaluator_member_id_fkey"
+            columns: ["evaluator_member_id"]
+            isOneToOne: false
+            referencedRelation: "active_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "selection_relationship_declarations_evaluator_member_id_fkey"
+            columns: ["evaluator_member_id"]
+            isOneToOne: false
+            referencedRelation: "member_attendance_summary"
+            referencedColumns: ["member_id"]
+          },
+          {
+            foreignKeyName: "selection_relationship_declarations_evaluator_member_id_fkey"
+            columns: ["evaluator_member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "selection_relationship_declarations_evaluator_member_id_fkey"
+            columns: ["evaluator_member_id"]
+            isOneToOne: false
+            referencedRelation: "members_public_safe"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "selection_relationship_declarations_evaluator_member_id_fkey"
+            columns: ["evaluator_member_id"]
+            isOneToOne: false
+            referencedRelation: "public_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "selection_relationship_declarations_evaluator_member_id_fkey"
+            columns: ["evaluator_member_id"]
+            isOneToOne: false
+            referencedRelation: "v_active_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "selection_relationship_declarations_evaluator_member_id_fkey"
+            columns: ["evaluator_member_id"]
+            isOneToOne: false
+            referencedRelation: "v_initiative_roster"
+            referencedColumns: ["member_id"]
+          },
+          {
+            foreignKeyName: "selection_relationship_declarations_evaluator_member_id_fkey"
+            columns: ["evaluator_member_id"]
+            isOneToOne: false
+            referencedRelation: "v_member_operational_tiers"
+            referencedColumns: ["member_id"]
+          },
+          {
+            foreignKeyName: "selection_relationship_declarations_evaluator_member_id_fkey"
+            columns: ["evaluator_member_id"]
+            isOneToOne: false
+            referencedRelation: "v_operational_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "selection_relationship_declarations_evaluator_member_id_fkey"
+            columns: ["evaluator_member_id"]
+            isOneToOne: false
+            referencedRelation: "v_tribe_active_members"
+            referencedColumns: ["member_id"]
+          },
+        ]
+      }
       selection_topic_views: {
         Row: {
           application_id: string
@@ -35693,6 +35813,10 @@ export type Database = {
       current_cycle_number: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      declare_evaluator_relationship: {
+        Args: { p_application_id: string; p_has_relation: boolean }
+        Returns: Json
       }
       decrypt_sensitive: { Args: { val: string }; Returns: string }
       delete_board_item: {
