@@ -4198,6 +4198,30 @@ const SEL_I18N = {
   }
 
   /* ── evaluation form ──────────────────────────────── */
+  // #3352: a pergunta de relação antes da nota. "Não" é registrado junto com o envio; "sim" retira a atribuição e
+  // avisa a gestão. O servidor recusa a nota sem a declaração "não", então estes dois só antecipam a resposta.
+  async function declareNoRelation(scope: HTMLElement, prefix: string, applicationId: string): Promise<boolean> {
+    const v = scope.querySelector<HTMLInputElement>(`input[name="${prefix}-relation"]:checked`)?.value;
+    if (v !== 'no') {
+      (window as any).toast?.('Antes de enviar, responda se você tem relação pessoal ou profissional com esta pessoa.', 'error');
+      return false;
+    }
+    const { data, error } = await sb.rpc('declare_evaluator_relationship', { p_application_id: applicationId, p_has_relation: false });
+    if (error || data?.error) { (window as any).toast?.(error?.message || data?.error || 'Erro ao registrar a declaração', 'error'); return false; }
+    return true;
+  }
+
+  function wireRelationYes(scope: HTMLElement, prefix: string, applicationId: string, reload: () => void) {
+    scope.querySelector<HTMLInputElement>(`input[name="${prefix}-relation"][value="yes"]`)?.addEventListener('change', async (ev) => {
+      const radio = ev.currentTarget as HTMLInputElement;
+      if (!confirm('Confirmar que você tem relação pessoal ou profissional com esta pessoa?\n\nSua atribuição sai, a gestão é avisada para pôr outro avaliador, e esta resposta não se desfaz pela tela.')) { radio.checked = false; return; }
+      const { data, error } = await sb.rpc('declare_evaluator_relationship', { p_application_id: applicationId, p_has_relation: true });
+      if (error || data?.error) { radio.checked = false; (window as any).toast?.(error?.message || data?.error || 'Erro', 'error'); return; }
+      (window as any).toast?.('Declaração registrada. A gestão vai pôr outro avaliador.');
+      reload();
+    });
+  }
+
   async function loadEvaluationForm(applicationId: string) {
     const container = document.getElementById('eval-form-container');
     if (!container) return;
@@ -4314,6 +4338,7 @@ const SEL_I18N = {
             </div>`;
           }).join('') : ''}
           ${!isObserver ? `<textarea id="eval-notes" class="w-full px-3 py-2 text-sm border border-[var(--border-default)] rounded-lg bg-[var(--surface-input)] h-16" placeholder="Notas privadas (só você vê)..." ${!canScore ? 'disabled' : ''}>${esc(draft?.notes || '')}</textarea>` : ''}
+          ${canScore ? `<fieldset data-relation="eval" class="px-3 py-2 rounded-lg border border-amber-200 bg-amber-50 text-sm"><p class="font-semibold">Você tem relação pessoal ou profissional com esta pessoa?</p><p class="text-xs text-[var(--text-muted)]">Parentesco, colega de trabalho, orientação ou amizade. Fica registrado com a nota; só a gestão vê.</p><label class="mr-4"><input type="radio" name="eval-relation" value="no" /> Não</label><label><input type="radio" name="eval-relation" value="yes" /> Sim</label></fieldset>` : ''}
           ${canScore ? `<button id="submit-evaluation-btn" data-app-id="${esc(applicationId)}" class="w-full px-4 py-2.5 bg-navy text-white rounded-xl text-sm font-bold cursor-pointer border-0 hover:opacity-90">Submeter Avaliação (bloqueia edição)</button>` : ''}
           ${isLocked || isObserver ? `<button id="view-results-btn" data-app-id="${esc(applicationId)}" class="w-full px-4 py-2.5 bg-purple-600 text-white rounded-xl text-sm font-bold cursor-pointer border-0 hover:opacity-90 mt-2">Ver Resultados Consolidados</button>` : ''}
           <div id="leader-extra-container"></div>
@@ -4406,6 +4431,7 @@ const SEL_I18N = {
       });
 
       // Submit evaluation
+      wireRelationYes(container, 'eval', applicationId, () => loadEvaluationForm(applicationId));
       container.querySelector('#submit-evaluation-btn')?.addEventListener('click', async () => {
         const scores: Record<string, number> = {};
         container.querySelectorAll<HTMLInputElement>('input[type="range"][data-eval-key]').forEach(slider => {
@@ -4419,6 +4445,7 @@ const SEL_I18N = {
         const notes = (container.querySelector('#eval-notes') as HTMLTextAreaElement)?.value || '';
         // #3250: o parecer é obrigatório (o servidor confere igual); avisa antes de travar o botão.
         if (notes.trim().length < 30) { (window as any).toast?.('Escreva o parecer geral (mínimo 30 caracteres): ele explica as notas.', 'error'); return; }
+        if (!(await declareNoRelation(container, 'eval', applicationId))) return;
         const btn = container.querySelector('#submit-evaluation-btn') as HTMLButtonElement;
         if (btn) { btn.disabled = true; btn.textContent = 'Submetendo...'; }
         try {
@@ -4484,6 +4511,7 @@ const SEL_I18N = {
             </div>
           `).join('')}
           <textarea id="leader-eval-notes" class="w-full px-3 py-2 text-sm border border-[var(--border-default)] rounded-lg bg-[var(--surface-input)] h-16" placeholder="Notas sobre lideranca..." ${isLocked ? 'disabled' : ''}>${esc(draft?.notes || '')}</textarea>
+          ${!isLocked ? `<fieldset data-relation="leader" class="px-3 py-2 rounded-lg border border-amber-200 bg-amber-50 text-sm"><p class="font-semibold">Você tem relação pessoal ou profissional com esta pessoa?</p><p class="text-xs text-[var(--text-muted)]">Parentesco, colega de trabalho, orientação ou amizade. Fica registrado com a nota; só a gestão vê.</p><label class="mr-4"><input type="radio" name="leader-relation" value="no" /> Não</label><label><input type="radio" name="leader-relation" value="yes" /> Sim</label></fieldset>` : ''}
           ${!isLocked ? `<button id="submit-leader-eval-btn" class="w-full px-4 py-2.5 bg-purple-600 text-white rounded-xl text-sm font-bold cursor-pointer border-0 hover:opacity-90">Submeter Avaliacao de Lideranca</button>` : ''}
         </div>
       `;
@@ -4498,6 +4526,7 @@ const SEL_I18N = {
       });
 
       // Submit leader extra evaluation
+      wireRelationYes(leaderContainer, 'leader', applicationId, () => loadLeaderExtraCriteria(applicationId));
       leaderContainer.querySelector('#submit-leader-eval-btn')?.addEventListener('click', async () => {
         const scores: Record<string, number> = {};
         leaderContainer.querySelectorAll<HTMLInputElement>('input[type="range"]').forEach(slider => {
@@ -4511,6 +4540,7 @@ const SEL_I18N = {
         const notes = (leaderContainer.querySelector('#leader-eval-notes') as HTMLTextAreaElement)?.value || '';
         // #3250: o parecer é obrigatório (o servidor confere igual); avisa antes de travar o botão.
         if (notes.trim().length < 30) { (window as any).toast?.('Escreva o parecer geral (mínimo 30 caracteres): ele explica as notas.', 'error'); return; }
+        if (!(await declareNoRelation(leaderContainer, 'leader', applicationId))) return;
         const btn = leaderContainer.querySelector('#submit-leader-eval-btn') as HTMLButtonElement;
         if (btn) { btn.disabled = true; btn.textContent = 'Submetendo...'; }
         try {
