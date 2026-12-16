@@ -35,3 +35,11 @@ test('D3. o lote fecha as duas etapas do líder pela reunião da tribo depois da
     /UPDATE onboarding_progress op\s+SET status = 'completed', completed_at = now\(\), updated_at = now\(\),\s+metadata = COALESCE\(op\.metadata, '\{\}'::jsonb\) \|\| jsonb_build_object\('completed_via', 'd3_tribo_ja_se_reuniu'\)\s+FROM members m, onboarding_steps s\s+WHERE op\.member_id = m\.id AND s\.id = op\.step_key\s+AND op\.step_key IN \('leader_roadmap', 'leader_review_tribe'\)\s+AND op\.status IN \('pending', 'overdue'\)\s+AND m\.is_active\s+AND public\.onboarding_step_applies\(s\.applies_to_role, public\._onboarding_journey_role\(m\.id\)\)\s+AND EXISTS \(SELECT 1 FROM events e JOIN initiatives i ON i\.id = e\.initiative_id\s+WHERE i\.legacy_tribe_id = m\.tribe_id\s+AND e\.date >= op\.created_at::date AND e\.date <= current_date\);/,
     'D3: só etapa aberta, só de quem ela vale, só pela tribo do líder e só reunião desde a abertura da etapa');
 });
+
+test('Leitor. a esteira do voluntário só conta etapa que vale para o papel da jornada da pessoa', () => {
+  const PIPE = maskLineComments(latestFunctionCapture(ROOT, 'get_volunteer_pipeline').body);
+  assert.match(PIPE,
+    /LEFT JOIN \(public\.onboarding_progress op\s+JOIN public\.onboarding_steps os\s+ON os\.id = op\.step_key\s+AND public\.onboarding_step_applies\(os\.applies_to_role, public\._onboarding_journey_role\(op\.member_id\)\)\)\s+ON op\.member_id = b\.member_id\s+GROUP BY b\.member_id/,
+    'etapa que não vale volta a contar em steps_total e prende a pessoa em onboarding');
+  assert.match(PIPE, /count\(op\.id\) AS steps_total,\s+count\(op\.id\) FILTER \(WHERE op\.status = 'completed'\) AS steps_done,/);
+});

@@ -7,6 +7,7 @@
 -- D3: "Monte o roadmap" e "Revise as pendências da tribo" fecham quando a tribo do líder já se reuniu depois que a
 --     etapa abriu. Não há evento do tipo kickoff registrado desde junho, então a reunião da tribo é o fato.
 --     No dia: 11 roadmap e 9 revisão abertas, todas com tribo que já se reuniu.
+-- Leitor: get_volunteer_pipeline passa a contar só etapa que vale para a pessoa (8 ativos presos em 'onboarding').
 -- Os dois lados: o lote diário (auto_detect_onboarding_completions) e, para D2, o gatilho da presença.
 
 CREATE OR REPLACE FUNCTION public.auto_detect_onboarding_completions()
@@ -155,6 +156,138 @@ BEGIN
                    AND public.onboarding_step_applies(s.applies_to_role, public._onboarding_journey_role(m.id)));
   RETURN NEW;
 END; $function$;
+
+CREATE OR REPLACE FUNCTION public.get_volunteer_pipeline()
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  v_caller_id uuid;
+  v_caller_chapter text;
+  v_caller_person_id uuid;
+  v_is_manage_member boolean;
+  v_is_chapter_board boolean;
+  v_is_vol_director boolean;
+  v_rows jsonb;
+BEGIN
+  SELECT m.id, m.chapter, m.person_id INTO v_caller_id, v_caller_chapter, v_caller_person_id
+  FROM public.members m WHERE m.auth_id = auth.uid();
+  IF v_caller_id IS NULL THEN
+    RETURN jsonb_build_object('error', 'Unauthorized');
+  END IF;
+
+  v_is_manage_member := public.can_by_member(v_caller_id, 'manage_member');
+  v_is_chapter_board := EXISTS (
+    SELECT 1 FROM public.auth_engagements ae
+    WHERE ae.person_id = v_caller_person_id AND ae.kind = 'chapter_board' AND ae.status = 'active');
+  v_is_vol_director := EXISTS (
+    SELECT 1 FROM public.members m WHERE m.id = v_caller_id AND 'voluntariado_director' = ANY(m.designations));
+  IF NOT v_is_manage_member AND NOT v_is_chapter_board AND NOT v_is_vol_director THEN
+    RETURN jsonb_build_object('error', 'Unauthorized');
+  END IF;
+
+  WITH aprovadas AS (
+    SELECT sa.id AS application_id,
+           public._portal_member_for_application(sa.id) AS member_id,
+           (SELECT max(h.changed_at) FROM public.selection_application_status_history h
+             WHERE h.application_id = sa.id AND h.to_status = 'approved') AS approved_at
+    FROM public.selection_applications sa
+    WHERE sa.status = 'approved'
+  ),
+  por_membro AS (
+    SELECT a.member_id, max(a.approved_at) AS approved_at, true AS from_selection
+    FROM aprovadas a WHERE a.member_id IS NOT NULL
+    GROUP BY a.member_id
+  ),
+  base AS (
+    SELECT m.id AS member_id, m.name, m.chapter, m.is_active, m.created_at AS member_created_at,
+           pm.approved_at, COALESCE(pm.from_selection, false) AS from_selection,
+           EXISTS (SELECT 1 FROM public.auth_engagements ae
+                    WHERE ae.person_id = m.person_id AND ae.kind = 'volunteer' AND ae.status = 'active') AS volunteer_active,
+           t.issued_at AS signed_at, t.counter_signed_at,
+           EXISTS (SELECT 1 FROM public.certificates c
+                    WHERE c.member_id = m.id AND c.type = 'volunteer_agreement' AND c.status = 'superseded')
+             AND t.issued_at IS NULL AS reissue_pending
+    FROM public.members m
+    LEFT JOIN por_membro pm ON pm.member_id = m.id
+    LEFT JOIN LATERAL (
+      SELECT c.issued_at, c.counter_signed_at FROM public.certificates c
+      WHERE c.member_id = m.id AND c.type = 'volunteer_agreement' AND c.status = 'issued'
+      ORDER BY c.issued_at DESC LIMIT 1
+    ) t ON true
+    WHERE (pm.member_id IS NOT NULL
+           OR (m.is_active AND EXISTS (SELECT 1 FROM public.auth_engagements ae
+                                        WHERE ae.person_id = m.person_id AND ae.kind = 'volunteer' AND ae.status = 'active'))
+           OR (t.issued_at IS NOT NULL AND t.counter_signed_at IS NULL))
+      AND (v_is_manage_member OR v_is_vol_director OR m.chapter = v_caller_chapter)
+  ),
+  passos AS (
+    SELECT b.member_id,
+           count(op.id) AS steps_total,
+           count(op.id) FILTER (WHERE op.status = 'completed') AS steps_done,
+           min(op.created_at) FILTER (WHERE op.status <> 'completed') AS open_since,
+           max(op.completed_at) AS last_completed_at,
+           COALESCE(jsonb_agg(jsonb_build_object(
+             'key', op.step_key, 'label', COALESCE(os.label_pt, op.step_key), 'closed_by', os.closed_by,
+             'since', op.created_at) ORDER BY os.step_order NULLS LAST, op.created_at)
+             FILTER (WHERE op.status <> 'completed'), '[]'::jsonb) AS open_steps
+    FROM base b
+    -- #3357: só conta etapa que vale para o papel da jornada da pessoa (a mesma régua de _onboarding_member_steps).
+    -- Sem isso, etapa que não vale e ficou aberta prendia a pessoa em 'onboarding': medido em 16/12, 8 ativos.
+    LEFT JOIN (public.onboarding_progress op
+               JOIN public.onboarding_steps os
+                 ON os.id = op.step_key
+                AND public.onboarding_step_applies(os.applies_to_role, public._onboarding_journey_role(op.member_id)))
+      ON op.member_id = b.member_id
+    GROUP BY b.member_id
+  ),
+  etapa AS (
+    SELECT b.*, p.steps_total, p.steps_done, p.open_since, p.last_completed_at, p.open_steps,
+           CASE
+             WHEN NOT b.is_active AND b.signed_at IS NOT NULL AND b.counter_signed_at IS NULL THEN 'left_open'
+             WHEN NOT b.is_active THEN 'left'
+             WHEN NOT b.volunteer_active THEN 'awaiting_engagement'
+             WHEN b.signed_at IS NULL THEN 'awaiting_term'
+             WHEN b.counter_signed_at IS NULL THEN 'awaiting_countersign'
+             WHEN p.steps_total > p.steps_done THEN 'onboarding'
+             ELSE 'complete'
+           END AS etapa_da_esteira
+    FROM base b JOIN passos p ON p.member_id = b.member_id
+  )
+  SELECT jsonb_build_object(
+    'generated_at', now(),
+    'caller_chapter', v_caller_chapter,
+    'summary', (SELECT jsonb_object_agg(s.etapa_da_esteira, s.n) FROM (SELECT etapa_da_esteira, count(*) AS n FROM etapa GROUP BY etapa_da_esteira) s),
+    'rows', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+        'member_id', e.member_id, 'name', e.name, 'chapter', e.chapter, 'stage', e.etapa_da_esteira,
+        'from_selection', e.from_selection,
+        'approved_at', e.approved_at, 'member_created_at', e.member_created_at,
+        'signed_at', e.signed_at, 'counter_signed_at', e.counter_signed_at, 'reissue_pending', e.reissue_pending,
+        'steps_total', e.steps_total, 'steps_done', e.steps_done, 'last_completed_at', e.last_completed_at,
+        'open_steps', e.open_steps,
+        -- desde quando a pessoa está nesta etapa; a fonte da data vai junto, porque a aprovação antiga não tem data
+        'stage_since', CASE e.etapa_da_esteira
+            WHEN 'awaiting_engagement' THEN COALESCE(e.approved_at, e.member_created_at)
+            WHEN 'awaiting_term' THEN COALESCE(e.approved_at, e.member_created_at)
+            WHEN 'awaiting_countersign' THEN e.signed_at
+            WHEN 'left_open' THEN e.signed_at
+            WHEN 'onboarding' THEN COALESCE(e.open_since, e.counter_signed_at)
+            ELSE NULL END,
+        'stage_since_source', CASE
+            WHEN e.etapa_da_esteira IN ('awaiting_engagement', 'awaiting_term')
+              THEN CASE WHEN e.approved_at IS NOT NULL THEN 'approval' ELSE 'member_created' END
+            WHEN e.etapa_da_esteira IN ('awaiting_countersign', 'left_open') THEN 'signature'
+            WHEN e.etapa_da_esteira = 'onboarding' THEN 'open_step'
+            ELSE NULL END
+      ) ORDER BY e.chapter, e.name) FROM etapa e WHERE e.etapa_da_esteira <> 'left'), '[]'::jsonb)
+  ) INTO v_rows;
+
+  RETURN v_rows;
+END;
+$function$;
 
 -- Aplica as regras novas agora, sem esperar o lote da madrugada.
 SELECT public.auto_detect_onboarding_completions();
