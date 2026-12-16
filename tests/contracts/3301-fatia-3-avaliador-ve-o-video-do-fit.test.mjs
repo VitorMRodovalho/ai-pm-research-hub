@@ -18,7 +18,7 @@ const PAGE = readFileSync(resolve(ROOT, 'src/pages/minhas-avaliacoes.astro'), 'u
 const ADMIN = readFileSync(resolve(ROOT, 'src/pages/admin/selection.astro'), 'utf8');
 
 test('#3301 f3: a proposta de decisão informa o formato do fit pela entrega registrada', () => {
-  const { file, body } = latestFunctionCapture(ROOT, 'get_pilot_decision_proposal');
+  const { file, body } = latestFunctionCapture(ROOT, '_pilot_decision_proposal');
   assert.match(maskLineComments(body),
     /'fit_format', CASE WHEN EXISTS \(SELECT 1 FROM public\.selection_interviews si\s+WHERE si\.application_id = p\.application_id AND si\.format = 'video'\)\s+THEN 'video' ELSE 'live' END,/,
     `${file}: vídeo só com a entrega em vídeo daquela candidatura`);

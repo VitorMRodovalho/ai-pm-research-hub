@@ -30,11 +30,20 @@ test('#2393e: a tela chama só as duas RPCs da leitura por vaga', () => {
   const rpcs = [...new Set([...SCRIPT.matchAll(/\.rpc\(\s*'([a-z_]+)'/g)].map((m) => m[1]))].sort();
   // #3261 (GP 11/12/2026): o dono da vaga configura ali a própria agenda e a rubrica do fit. As três RPCs leem e
   // gravam a configuração da vaga, nunca nota de avaliador nem saída de IA, e a lista de proibidas segue abaixo.
-  assert.deepEqual(rpcs, ['get_my_opening_setup', 'get_opening_application', 'list_opening_applications',
-    'save_selection_rubric', 'set_my_interview_booking_url'], 'a tela chama outra RPC');
-  for (const proibido of ['get_selection_dashboard', 'get_evaluation_form', 'submit_evaluation', 'ai_suggestion', 'ai_analysis', 'ai_triage']) {
+  assert.deepEqual(rpcs, ['get_my_opening_setup', 'get_opening_application', 'get_opening_interview_panel',
+    'list_opening_applications', 'save_selection_rubric', 'set_my_interview_booking_url'], 'a tela chama outra RPC');
+  for (const proibido of ['get_selection_dashboard', 'get_evaluation_form', 'submit_evaluation', 'ai_suggestion', 'ai_triage',
+    'get_pilot_decision_proposal']) {
     assert.ok(!SCRIPT.includes(proibido), `a tela cita ${proibido}`);
   }
+  // Emenda à D2 (a) (GP 16/12/2026, #3261): nota de avaliador, IA e proposta entram SÓ pela aba Entrevistas, que lê
+  // get_opening_interview_panel; a RPC é quem abre cada candidatura depois do fit de quem lê. Fora do trecho da aba,
+  // a tela segue sem IA.
+  const iAba = SCRIPT.indexOf('const P = (k: string)');
+  const fimAba = SCRIPT.indexOf('async function openPanel(');
+  assert.ok(iAba >= 0 && fimAba > iAba, 'o trecho da aba Entrevistas não está onde o guard procura');
+  const foraDaAba = SCRIPT.slice(0, iAba) + SCRIPT.slice(SCRIPT.indexOf("showOnly('panel');", fimAba));
+  assert.ok(!foraDaAba.includes('ai_analysis'), 'a tela lê ai_analysis fora da aba Entrevistas');
 });
 
 test('#2393e: as duas recusas viram aviso neutro, antes do ramo de erro, nas duas leituras', () => {

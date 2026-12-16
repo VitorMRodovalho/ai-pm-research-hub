@@ -4,8 +4,9 @@
 // Lista as candidaturas das vagas de linha que o líder pode ler e abre o detalhe de cada uma. Usa SÓ
 // list_opening_applications e get_opening_application, que já fazem o portão (view_opening_applications na
 // iniciativa da vaga, iniciativa confidencial e organização), a recusa por conflito de interesse e o registro
-// obrigatório em pii_access_log. Não chama get_selection_dashboard, nenhuma avaliação e nenhuma IA (D2 (a)):
-// a página não mostra nota de avaliador nem saída de IA.
+// obrigatório em pii_access_log. Não chama get_selection_dashboard nem o formulário de avaliação. Emenda à D2 (a)
+// (GP 16/12/2026, #3261): a aba Entrevistas mostra notas, IA consentida e proposta pela get_opening_interview_panel,
+// que só abre cada candidatura depois do fit de quem lê.
 //
 // Cada leitura da lista grava um registro por candidatura listada, então a lista só é pedida quando a
 // pessoa abre a página, nunca em pré-carga. O item de menu não existe nesta fatia: a entrada é o link do
@@ -26,6 +27,12 @@ const SETUP_KEYS = ['agendaTitle', 'agendaHint', 'guide', 'noLink', 'currentLink
   'rubricHint', 'noRubric', 'version', 'locked', 'common', 'line', 'question', 'noQuestion', 'minLevel', 'noMinimum',
   'edit', 'label', 'weak', 'medium', 'strong', 'addItem', 'removeItem', 'saveRubric', 'cancel', 'rubricSaved',
   'lockWarning'];
+
+// #3261 (emenda à D2 (a), GP 16/12/2026): textos da aba Entrevistas.
+const PANEL_KEYS = ['openBtn', 'title', 'hint', 'print', 'back', 'notPilot', 'cutoff', 'provisional', 'positions',
+  'colObjective', 'colFit', 'colFinal', 'colProposal', 'locked', 'self', 'evaluator', 'partObjective', 'partFit',
+  'subtotal', 'comment', 'ai', 'aiNone', 'strengths', 'redFlags', 'probe', 'proposalNote', 'prop.propor_aprovacao',
+  'prop.lista_de_espera', 'prop.convidar_comunidade', 'prop.pendente'];
 
 const MV_I18N = {
   heading: t('myOpenings.heading', lang),
@@ -77,11 +84,12 @@ const MV_I18N = {
   status: Object.fromEntries(STATUS_KEYS.map((k) => [k, t(`meStatus.statusBadge.${k}`, lang)])),
   locale: lang === 'es-LATAM' ? 'es' : lang,
   setup: Object.fromEntries(SETUP_KEYS.map((k) => [k, t(`myOpenings.setup.${k}`, lang)])),
+  panel: Object.fromEntries(PANEL_KEYS.map((k) => [k, t(`myOpenings.panel.${k}`, lang)])),
 };
 ---
 <BaseLayout title={t('myOpenings.title', lang)} activePage="my-openings" lang={lang}>
   <div class="max-w-[960px] mx-auto px-4 py-8">
-    <header class="mb-6">
+    <header class="mb-6 print:hidden">
       <h1 class="text-2xl font-bold text-navy">{MV_I18N.heading}</h1>
       <p class="text-sm text-[var(--text-secondary)] mt-1">{t('myOpenings.subtitle', lang)}</p>
       <p class="text-xs text-[var(--text-muted)] mt-1">{t('myOpenings.logNote', lang)}</p>
@@ -93,7 +101,7 @@ const MV_I18N = {
 
     <!-- #3261: o que o dono da vaga configura sozinho (agenda e rubrica do fit). Nasce escondido e só aparece
          para quem a RPC devolve ao menos uma vaga; não depende de haver candidatura. -->
-    <section id="mv-setup" class="hidden mb-8 space-y-5">
+    <section id="mv-setup" class="hidden mb-8 space-y-5 print:hidden">
       <div id="mv-agenda" class="bg-white border border-[var(--border)] rounded-2xl p-5"></div>
       <div id="mv-rubrics"></div>
     </section>
@@ -113,6 +121,16 @@ const MV_I18N = {
       <div id="mv-filter" class="hidden mb-4 text-sm text-[var(--text-secondary)]"></div>
       <div id="mv-omitted" class="hidden mb-4 text-xs text-[var(--text-muted)]"></div>
       <div id="mv-groups"></div>
+    </section>
+
+    <!-- #3261 (emenda à D2 (a), GP 16/12/2026): a aba Entrevistas de uma vaga. Quem decide o que abre é a RPC:
+         notas, IA e proposta só das candidaturas em que quem lê já enviou o próprio fit. -->
+    <section id="mv-panel" class="hidden">
+      <div class="mb-4 flex items-center justify-between gap-3 print:hidden">
+        <button id="mv-panel-back" type="button" class="text-sm font-semibold text-navy hover:underline">&larr; {MV_I18N.panel.back}</button>
+        <button id="mv-panel-print" type="button" class="px-3 py-1.5 rounded-xl border border-navy text-navy text-xs font-semibold hover:bg-navy hover:text-white">{MV_I18N.panel.print}</button>
+      </div>
+      <div id="mv-panel-body"></div>
     </section>
 
     <section id="mv-detail" class="hidden">
@@ -138,8 +156,8 @@ const MV_I18N = {
       ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
   const urlSegura = (s: unknown) => (/^https?:\/\//i.test(String(s ?? '')) ? String(s) : '');
 
-  function showOnly(which: 'loading' | 'notice' | 'guest' | 'failed' | 'list' | 'detail') {
-    ['mv-loading', 'mv-notice', 'mv-guest', 'mv-failed', 'mv-list', 'mv-detail'].forEach((id) => {
+  function showOnly(which: 'loading' | 'notice' | 'guest' | 'failed' | 'list' | 'detail' | 'panel') {
+    ['mv-loading', 'mv-notice', 'mv-guest', 'mv-failed', 'mv-list', 'mv-detail', 'mv-panel'].forEach((id) => {
       $(id)?.classList.toggle('hidden', id !== `mv-${which}`);
     });
     // #3166 A7: o próximo passo é de líder com candidaturas, e a lista só aparece quando há candidaturas.
@@ -214,6 +232,8 @@ const MV_I18N = {
         <div class="mb-3">
           <p class="font-bold text-navy">${esc(g.titulo)}</p>
           <p class="text-xs text-[var(--text-muted)]"><span class="font-mono">${esc(vaga)}</span> · ${esc(I.countLabel)} ${g.itens.length}</p>
+          <button type="button" data-mv-panel="${esc(vaga)}"
+            class="mt-2 px-3 py-1.5 rounded-xl border border-navy text-navy text-xs font-semibold hover:bg-navy hover:text-white">${esc(I.panel.openBtn)}</button>
         </div>
         <ul class="md:hidden divide-y divide-[var(--border)]">${g.itens.map((a) => `
           <li class="py-3 flex items-start justify-between gap-3">
@@ -250,7 +270,110 @@ const MV_I18N = {
     host.querySelectorAll<HTMLButtonElement>('button[data-mv-app]').forEach((btn) => {
       btn.addEventListener('click', () => openDetail(btn.dataset.mvApp as string));
     });
+    host.querySelectorAll<HTMLButtonElement>('button[data-mv-panel]').forEach((btn) => {
+      btn.addEventListener('click', () => openPanel(btn.dataset.mvPanel as string));
+    });
     showOnly('list');
+  }
+
+  /* ── aba Entrevistas (#3261, emenda à D2 (a)) ────── */
+  const P = (k: string) => (I.panel && I.panel[k]) || k;
+  const num = (v: unknown, casas = 2) => (v === null || v === undefined || v === '' || Number.isNaN(Number(v))
+    ? '—' : Number(v).toLocaleString(I.locale || 'pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas }));
+  const pct = (v: unknown) => (v === null || v === undefined || Number.isNaN(Number(v)) ? '—' : `${num(Number(v) * 100, 1)}%`);
+  const lista = (v: unknown) => (Array.isArray(v) ? v : v ? [v] : []).map((x) => texto(x)).filter(Boolean);
+  const itens = (v: unknown) => {
+    const xs = lista(v);
+    return xs.length ? `<ul class="list-disc pl-5 text-sm space-y-1">${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+  };
+  const posicao = (x: any) => (x?.rank ? ` (#${esc(x.rank)})` : '');
+  const rotuloAvaliador = (ev: any) => (ev?.evaluator === 'self' ? P('self') : `${P('evaluator')} ${esc(ev?.evaluator_number)}`);
+
+  function cartaoAvaliacao(ev: any) {
+    const notas = ev?.scores && typeof ev.scores === 'object' ? Object.entries(ev.scores) : [];
+    const just = ev?.criterion_notes && typeof ev.criterion_notes === 'object' ? ev.criterion_notes : {};
+    return `
+      <div class="border border-[var(--border)] rounded-xl p-3 mb-2 break-inside-avoid">
+        <p class="text-xs font-semibold text-navy">${esc(ev?.part === 'fit' ? P('partFit') : P('partObjective'))} · ${rotuloAvaliador(ev)}
+          · ${esc(P('subtotal'))} ${esc(num(ev?.weighted_subtotal))}</p>
+        <ul class="mt-1 text-xs space-y-0.5">${notas.map(([crit, nota]) => `
+          <li><span class="font-mono">${esc(crit)}</span>: ${esc(texto(nota))}${just[crit] ? ` · ${esc(texto(just[crit]))}` : ''}</li>`).join('')}
+        </ul>
+        ${ev?.notes ? `<p class="mt-1 text-xs whitespace-pre-line"><span class="font-semibold">${esc(P('comment'))}:</span> ${esc(ev.notes)}</p>` : ''}
+      </div>`;
+  }
+
+  function cartaoCandidatura(a: any) {
+    const ia = a?.ai_analysis && typeof a.ai_analysis === 'object' ? a.ai_analysis : null;
+    const avals: any[] = Array.isArray(a?.evaluations) ? a.evaluations : [];
+    return `
+      <article class="bg-white border border-[var(--border)] rounded-2xl p-5 mb-5 break-before-page">
+        <header class="mb-3">
+          <p class="font-bold text-navy">${esc(a.applicant_name)}</p>
+          <p class="text-xs text-[var(--text-muted)]">${esc(P('colObjective'))} ${esc(num(a.objective_average))} · ${esc(P('colFit'))} ${esc(pct(a.fit_normalized))}
+            · ${esc(P('colFinal'))} ${esc(pct(a.final_score))} · ${esc(P('colProposal'))}: ${esc(P('prop.' + (a.proposal || 'pendente')))}${posicao(a)}</p>
+        </header>
+        <div class="mb-4 rounded-xl bg-teal-50 border border-teal-200 p-3">
+          <p class="text-xs uppercase tracking-wide text-teal-900 font-semibold mb-1">${esc(P('probe'))}</p>
+          ${ia ? itens(ia.areas_to_probe) : ''}${ia ? itens(ia.red_flags) : ''}
+          ${ia ? '' : `<p class="text-xs text-[var(--text-muted)]">${esc(P('aiNone'))}</p>`}
+        </div>
+        <div class="mb-4">${avals.map(cartaoAvaliacao).join('')}</div>
+        ${ia ? `
+          <div class="text-sm">
+            <p class="text-xs uppercase tracking-wide text-[var(--text-muted)] mb-1">${esc(P('ai'))}</p>
+            ${ia.summary ? `<p class="mb-2 whitespace-pre-line">${esc(texto(ia.summary))}</p>` : ''}
+            ${lista(ia.key_strengths).length ? `<p class="text-xs font-semibold mt-2">${esc(P('strengths'))}</p>${itens(ia.key_strengths)}` : ''}
+            ${lista(ia.red_flags).length ? `<p class="text-xs font-semibold mt-2">${esc(P('redFlags'))}</p>${itens(ia.red_flags)}` : ''}
+          </div>` : ''}
+      </article>`;
+  }
+
+  async function openPanel(vaga: string) {
+    showOnly('loading');
+    const { data, error } = await sb.rpc('get_opening_interview_panel', { p_opportunity_id: vaga });
+    if (recusa(data)) return;
+    if (data?.error === 'not_line_pilot') { showNotice(P('notPilot')); return; }
+    if (error || data?.error) { showNotice(I.errorLoad); return; }
+
+    const apps: any[] = Array.isArray(data?.applications) ? data.applications : [];
+    const abertas = apps.filter((a) => a.unlocked === true);
+    const ordem = [...apps].sort((x, y) => (Number(x.rank) || 999) - (Number(y.rank) || 999));
+    const provisorio = data?.cutoff_provisional === true ? ` (${esc(P('provisional'))})` : '';
+    const corte = data?.cutoff === null || data?.cutoff === undefined ? '—' : num(data.cutoff);
+    const body = $('mv-panel-body');
+    if (!body) return;
+    body.innerHTML = `
+      <header class="mb-4">
+        <h2 class="text-xl font-bold text-navy">${esc(P('title'))}: ${esc(data?.opening_title || vaga)}</h2>
+        <p class="text-xs text-[var(--text-muted)] mt-1">${esc(P('hint'))}</p>
+        <p class="text-xs text-[var(--text-muted)] mt-1">${esc(P('cutoff'))} ${esc(corte)}${provisorio}
+          · ${esc(P('positions'))} ${esc(texto(data?.positions_available) || '—')} · ${esc(P('proposalNote'))}</p>
+      </header>
+      <div class="bg-white border border-[var(--border)] rounded-2xl p-5 mb-6 overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead><tr class="text-left text-xs text-[var(--text-muted)]">
+            <th class="py-1 pr-3">${esc(I.colName)}</th><th class="py-1 pr-3">${esc(P('colObjective'))}</th>
+            <th class="py-1 pr-3">${esc(P('colFit'))}</th><th class="py-1 pr-3">${esc(P('colFinal'))}</th>
+            <th class="py-1 pr-3">${esc(P('colProposal'))}</th>
+          </tr></thead>
+          <tbody>${ordem.map((a) => a.unlocked === true ? `
+            <tr class="border-t border-[var(--border)]">
+              <td class="py-2 pr-3 font-semibold text-navy">${esc(a.applicant_name)}</td>
+              <td class="py-2 pr-3">${esc(num(a.objective_average))}</td>
+              <td class="py-2 pr-3">${esc(pct(a.fit_normalized))}</td>
+              <td class="py-2 pr-3">${esc(pct(a.final_score))}</td>
+              <td class="py-2 pr-3">${esc(P('prop.' + (a.proposal || 'pendente')))}${posicao(a)}</td>
+            </tr>` : `
+            <tr class="border-t border-[var(--border)] text-[var(--text-muted)]">
+              <td class="py-2 pr-3">${esc(a.applicant_name)}</td>
+              <td class="py-2 pr-3" colspan="4">${esc(P('locked'))}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      ${abertas.map(cartaoCandidatura).join('')}`;
+    showOnly('panel');
   }
 
   /* ── detalhe ─────────────────────────────────────── */
@@ -537,6 +660,8 @@ const MV_I18N = {
     sb = (window as any).navGetSb?.();
     // Voltar só reexibe a lista já carregada: pedir de novo gravaria outro registro por candidatura.
     loadSetup();
+    $('mv-panel-back')?.addEventListener('click', () => { showOnly('list'); });
+    $('mv-panel-print')?.addEventListener('click', () => window.print());
     $('mv-back')?.addEventListener('click', () => { showOnly('list'); });
     loadList();
   }
