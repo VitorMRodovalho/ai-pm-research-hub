@@ -39,7 +39,8 @@ test('#2023 A: o enfileiramento recusa antes de chamar o envio', () => {
   antes(/AND s\.created_at > now\(\) - interval '24 hours'; IF v_recent_send IS NOT NULL THEN RETURN jsonb_build_object\('success', false, 'reason', 'envio_recente'/,
     'a recusa de envio recente sumiu');
   antes(/IF p_dry_run THEN RETURN jsonb_build_object\('success', true, 'dry_run', true/, 'o ensaio sumiu');
-  assert.match(b, /p_template_slug := 'volunteer_term_countersigned'/);
+  // #2023 C: o modelo vem da data de contra-assinatura (guard 2023c-via-dos-termos-antigos).
+  assert.match(b, /p_template_slug := v_template,/);
   assert.match(b, /'source', 'term_delivery'/, 'sem a origem term_delivery a EF nao anexa o PDF');
 });
 
