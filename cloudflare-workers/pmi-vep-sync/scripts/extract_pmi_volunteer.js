@@ -164,8 +164,9 @@
     // 76080: pesquisador da linha Segundo Cérebro & Comunicação de Times (2026/27).
     // 76624 a 76630 e 76632: vagas de apoio e a de líder de linha 2027 (2026/27).
     // 77467: Gestor(a) de Programa Adjunto(a) 2027.
+    // 77468: Gestor(a) de Programa 2027 (ativada e listada no site a pedido do GP em 16/12/2026).
     // 77724 a 77733: pesquisador das 10 linhas, piloto (2027, #3295).
-    NUCLEO_OPPORTUNITY_ALLOWLIST: [64966, 64967, 66470, 72562, 76080, 76624, 76625, 76626, 76627, 76628, 76629, 76630, 76631, 76632, 76661, 76662, 76663, 76664, 77467, 77724, 77725, 77726, 77727, 77728, 77729, 77730, 77731, 77732, 77733],
+    NUCLEO_OPPORTUNITY_ALLOWLIST: [64966, 64967, 66470, 72562, 76080, 76624, 76625, 76626, 76627, 76628, 76629, 76630, 76631, 76632, 76661, 76662, 76663, 76664, 77467, 77468, 77724, 77725, 77726, 77727, 77728, 77729, 77730, 77731, 77732, 77733],
     // #2843 — a allowlist e o mapa de baldes abaixo são lidos daqui antes do modal.
     // As duas listas fixas só valem quando esta leitura falha.
     NUCLEO_OPPORTUNITIES_URL: 'https://pmi-vep-sync.ai-pm-research-hub.workers.dev/opportunities',

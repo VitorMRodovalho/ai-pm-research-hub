@@ -118,7 +118,7 @@ test('G7. as cinco funções da #3156 tiram o papel do helper e recortam por ele
   assert.match(cap('_onboarding_member_steps'), /SELECT public\._onboarding_journey_role\(m\.id\) AS journey_role,/);
 
   const e = cap('_trg_complete_meet_tribe_on_presence');
-  assert.match(e, /AND i\.legacy_tribe_id = m\.tribe_id\s+AND public\.onboarding_step_applies\(s\.applies_to_role, public\._onboarding_journey_role\(m\.id\)\)\);/);
+  assert.match(e, /AND \(i\.legacy_tribe_id = m\.tribe_id\s+OR \(m\.tribe_id IS NULL AND EXISTS \(SELECT 1 FROM public\.persons p\s+JOIN public\.engagements g ON g\.person_id = p\.id AND g\.status = 'active'\s+WHERE p\.legacy_member_id = m\.id AND g\.initiative_id = e\.initiative_id\)\)\)\s+AND public\.onboarding_step_applies\(s\.applies_to_role, public\._onboarding_journey_role\(m\.id\)\)\);/);
 
   for (const [n, body] of [['complete_onboarding_step', a], ['get_candidate_onboarding_progress', b],
     ['admin_complete_onboarding_step', c], ['get_onboarding_dashboard', d], ['_trg_complete_meet_tribe_on_presence', e]]) {
@@ -150,7 +150,7 @@ test('G8. nenhuma função da jornada recorta etapa pelo cache de autoridade, sa
   for (const name of [...cand].sort()) {
     if (name === 'onboarding_step_applies') continue;
     const body = maskLineComments(latestFunctionCapture(ROOT, name).body);
-    const calls = [...body.matchAll(/onboarding_step_applies\(s\.applies_to_role,\s*((?:[^()]|\([^()]*\))+)\)/g)].map((x) => x[1].trim());
+    const calls = [...body.matchAll(/onboarding_step_applies\((?:s|os)\.applies_to_role,\s*((?:[^()]|\([^()]*\))+)\)/g)].map((x) => x[1].trim());
     if (/onboarding_step_applies\(/.test(body) && calls.length === 0) assert.fail(`${name}: chamada de onboarding_step_applies em forma que o guard não lê`);
     if (calls.length === 0) continue;
     if (EXCECOES[name]) { checked.push(`${name} (exceção)`); continue; }
