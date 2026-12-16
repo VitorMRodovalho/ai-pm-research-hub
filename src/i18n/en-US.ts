@@ -1899,6 +1899,8 @@ const enUS: Record<string, string> = {
   'attendance.deleteEvent': 'Cancel this meeting',
   'attendance.deleteConfirm': 'Are you sure you want to cancel this meeting?',
   'attendance.deleteWarning': 'This action cannot be undone.',
+  'attendance.cancelAffected': 'This meeting has {count} attendance record(s). They leave the grid and are kept in the history:\n{names}',
+  'attendance.cancelAffectedMore': '… and {count} more',
   'attendance.deleteForcePrompt': 'This event has {count} attendance record(s).\n\nConfirm removing attendance AND cancelling the event?',
   'attendance.msg.deleteSuccess': 'Event cancelled successfully.',
   'attendance.msg.deleteSuccessWithAttendance': 'Event cancelled. {count} attendance record(s) also removed.',
