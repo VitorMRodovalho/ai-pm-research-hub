@@ -34031,6 +34031,10 @@ export type Database = {
         Args: { p_application_id: string }
         Returns: Json
       }
+      _pilot_decision_proposal: {
+        Args: { p_opportunity_id: string }
+        Returns: Json
+      }
       _piloto_convida_video_do_fit_cron: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -37217,6 +37221,10 @@ export type Database = {
       }
       get_opening_application: {
         Args: { p_application_id: string }
+        Returns: Json
+      }
+      get_opening_interview_panel: {
+        Args: { p_opportunity_id: string }
         Returns: Json
       }
       get_operational_arms: {
