@@ -37555,6 +37555,10 @@ export type Database = {
         Args: { p_cycle_id?: string }
         Returns: Json
       }
+      get_volunteer_pipeline: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_webinar_lifecycle: { Args: { p_webinar_id: string }; Returns: Json }
       get_webinars_count: {
         Args: { p_end?: string; p_mode?: string; p_start?: string }

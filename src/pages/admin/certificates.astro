@@ -1,6 +1,7 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import VolunteerAgreementPanel from '../../components/admin/VolunteerAgreementPanel';
+import VolunteerPipelinePanel from '../../components/admin/VolunteerPipelinePanel';
 import { getLangFromURL, t, type Lang } from '../../i18n/utils';
 const lang: Lang = getLangFromURL(Astro.url.pathname + Astro.url.search);
 const langPrefix = lang === 'pt-BR' ? '' : lang === 'en-US' ? '/en' : '/es';
@@ -15,6 +16,9 @@ const langPrefix = lang === 'pt-BR' ? '' : lang === 'en-US' ? '/en' : '/es';
       <button data-cert-tab="termos" class="cert-tab-btn px-4 py-2 text-sm font-semibold border-0 bg-transparent cursor-pointer -mb-px border-b-2 border-navy text-navy">
         {t('admin.certificates.tabTerms', lang)}
       </button>
+      <button data-cert-tab="esteira" class="cert-tab-btn px-4 py-2 text-sm font-semibold border-0 bg-transparent cursor-pointer -mb-px border-b-2 border-transparent text-[var(--text-muted)]">
+        {t('admin.certificates.tabPipeline', lang)}
+      </button>
       <button data-cert-tab="certificados" class="cert-tab-btn px-4 py-2 text-sm font-semibold border-0 bg-transparent cursor-pointer -mb-px border-b-2 border-transparent text-[var(--text-muted)]">
         {t('admin.certificates.tabCerts', lang)}
       </button>
@@ -27,6 +31,11 @@ const langPrefix = lang === 'pt-BR' ? '' : lang === 'en-US' ? '/en' : '/es';
     <section data-cert-panel="termos" class="space-y-6">
       <VolunteerAgreementPanel client:load lang={lang} />
       <div id="admin-pending-agreements" class="space-y-3"></div>
+    </section>
+
+    <!-- Tab: #2107 a esteira do voluntário, da aprovação à saída (get_volunteer_pipeline; o portão é da RPC) -->
+    <section data-cert-panel="esteira" class="space-y-6 hidden">
+      <VolunteerPipelinePanel client:load lang={lang} />
     </section>
 
     <!-- Tab: Certificates (cycle completion + recognition; terms excluded) -->

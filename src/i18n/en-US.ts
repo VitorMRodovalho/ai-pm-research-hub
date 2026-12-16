@@ -7136,6 +7136,7 @@ const enUS: Record<string, string> = {
   'admin.certificates.errorGeneric': 'Error',
   'admin.certificates.tabTerms': 'Volunteer Agreements',
   'admin.certificates.tabCerts': 'Certificates',
+  'admin.certificates.tabPipeline': 'Volunteer pipeline',
   'admin.certificates.filterAllTypes': 'All types',
   'admin.certificates.filterAllCycles': 'All cycles',
   'admin.certificates.certsTabHint': 'Cycle-completion and recognition certificates. Volunteer agreements live in their own tab.',
