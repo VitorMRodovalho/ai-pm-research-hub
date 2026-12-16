@@ -3876,8 +3876,9 @@ function registerTools(mcp: McpServer, sb: Sb) {
     theme: z.string().optional().describe("Optional theme/topic discussed"),
     notes: z.string().optional().describe("Optional general notes about the interview"),
     criterion_notes_json: z.string().optional().describe("Optional JSON string com per-criterion notes (ex: '{\"depth\":\"deep technical knowledge\"}'"),
-    confirm: z.boolean().optional().describe("Pass confirm=true to execute. Without confirm: rich preview with weighted_subtotal_preview + pert_cutoff + cohort_position.")
-  }) }, async (params: { interview_id: string; scores_json: string; theme?: string; notes?: string; criterion_notes_json?: string; confirm?: boolean }) => {
+    confirm: z.boolean().optional().describe("Pass confirm=true to execute. Without confirm: rich preview with weighted_subtotal_preview + pert_cutoff + cohort_position."),
+    relationship: z.enum(["none"]).optional().describe("#3352 — REQUIRED 'none' with confirm=true: you declare no personal or professional relationship with the candidate. If you have one, use evaluation_submit mode='declare_relationship'.")
+  }) }, async (params: { interview_id: string; scores_json: string; theme?: string; notes?: string; criterion_notes_json?: string; confirm?: boolean; relationship?: "none" }) => {
     let scores: Record<string, number>;
     let criterion_notes: Record<string, string> = {};
     try { scores = JSON.parse(params.scores_json); }
@@ -3959,6 +3960,17 @@ function registerTools(mcp: McpServer, sb: Sb) {
           ? "Fix validation errors above, then re-call with confirm=true."
           : "Re-call submit_interview_scores with confirm=true to execute. Verify weighted_subtotal_preview vs pert_cutoff band before confirming."
       });
+    }
+    // #3352 D1: a nota da entrevista só entra com a declaração "não" de relação com a pessoa candidata.
+    if (params.relationship !== "none") {
+      await logUsage(sb, member.id, "submit_interview_scores", false, "Missing relationship declaration", start);
+      return err("confirm=true requires relationship='none': declare that you have no personal or professional relationship with this candidate. If you do, use evaluation_submit mode='declare_relationship'.");
+    }
+    {
+      // selection_interviews é só por RPC: a candidatura da entrevista é achada no servidor.
+      const dec = await sb.rpc("declare_interview_relationship", { p_interview_id: params.interview_id, p_has_relation: false });
+      const decErr = dec.error?.message ?? (dec.data as any)?.error;
+      if (decErr) { await logUsage(sb, member.id, "submit_interview_scores", false, decErr, start); return err(decErr); }
     }
     const { data, error } = await sb.rpc("submit_interview_scores", {
       p_interview_id: params.interview_id,
@@ -11220,10 +11232,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   // ── W4 · evaluation_submit (R/W) — the evaluator loop; committee self-scoped ──
   mcp.registerTool(
     "evaluation_submit",
-    { description: "The evaluator loop (absorbs get_my_pending_evaluations + get_evaluation_form + submit_evaluation + submit_interview_scores + get_evaluation_results + get_my_evaluation_feedback). Set `mode`: 'queue' (my pending evaluations), 'form' (application_id + evaluation_type → blank scoring form), 'submit' (application_id + evaluation_type + scores{criterion:score} + relationship='none' (#3352) + notes (required, at least 30 characters) [+ criterion_notes, ai_suggestion_id] — WRITE, idempotent: a locked evaluation cannot be re-submitted), 'interview_scores' (interview_id + scores [+ theme, notes, criterion_notes] — WRITE), 'results' (application_id → consolidated results), 'feedback' (my received evaluator feedback). Authority: committee membership of the cycle (RPC-gated; manage_platform bypass). Stable envelope.",
+    { description: "The evaluator loop (absorbs get_my_pending_evaluations + get_evaluation_form + submit_evaluation + submit_interview_scores + get_evaluation_results + get_my_evaluation_feedback). Set `mode`: 'queue' (my pending evaluations), 'form' (application_id + evaluation_type → blank scoring form), 'submit' (application_id + evaluation_type + scores{criterion:score} + relationship='none' (#3352) + notes (required, at least 30 characters) [+ criterion_notes, ai_suggestion_id] — WRITE, idempotent: a locked evaluation cannot be re-submitted), 'interview_scores' (interview_id + scores + relationship='none' (#3352) [+ theme, notes, criterion_notes] — WRITE), 'results' (application_id → consolidated results), 'feedback' (my received evaluator feedback). Authority: committee membership of the cycle (RPC-gated; manage_platform bypass). Stable envelope.",
     inputSchema: z.object({
       mode: z.enum(["queue", "form", "submit", "interview_scores", "results", "feedback", "declare_relationship"]).describe("Evaluator operation."),
-      relationship: z.enum(["none", "has_relation"]).optional().describe("#3352 — submit: REQUIRED 'none' (you declare no personal or professional relationship with the candidate; recorded with the score). declare_relationship: 'has_relation' withdraws your assignment on this application and tells management to assign another evaluator; it cannot be undone here."),
+      relationship: z.enum(["none", "has_relation"]).optional().describe("#3352 — submit and interview_scores: REQUIRED 'none' (you declare no personal or professional relationship with the candidate; recorded with the score). declare_relationship: 'has_relation' withdraws your assignment on this application and tells management to assign another evaluator; it cannot be undone here."),
       application_id: z.string().optional().describe("Application UUID — form / submit / results."),
       evaluation_type: z.enum(["objective", "interview", "leader_extra"]).optional().describe("form / submit — which rubric."),
       scores: z.record(z.string(), z.number()).optional().describe("submit / interview_scores — {criterion_id: score}."),
@@ -11256,6 +11268,13 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
           ({ data, error } = await sb.rpc("submit_evaluation", { p_application_id: params.application_id, p_evaluation_type: params.evaluation_type, p_scores: params.scores, p_notes: params.notes ?? null, p_criterion_notes: params.criterion_notes ?? null, p_ai_suggestion_id: params.ai_suggestion_id ?? null })); source = "submit_evaluation"; break;
         case "interview_scores":
           if (!isUUID(params.interview_id) || !params.scores) return invalid("mode='interview_scores' requires interview_id + scores.");
+          // #3352 D1: a nota da entrevista também só entra com a declaração "não" (o servidor recusa sem ela).
+          if (params.relationship !== "none") return invalid("mode='interview_scores' requires relationship='none': declare that you have no personal or professional relationship with this candidate. If you do, use mode='declare_relationship' with the application_id and relationship='has_relation'.");
+          {
+            // selection_interviews é só por RPC: a candidatura da entrevista é achada no servidor.
+            const dec = await sb.rpc("declare_interview_relationship", { p_interview_id: params.interview_id, p_has_relation: false });
+            if (dec.error || (dec.data as any)?.error) { data = dec.data; error = dec.error; source = "declare_interview_relationship"; break; }
+          }
           ({ data, error } = await sb.rpc("submit_interview_scores", { p_interview_id: params.interview_id, p_scores: params.scores, p_theme: params.theme ?? null, p_notes: params.notes ?? null, p_criterion_notes: params.criterion_notes ?? null })); source = "submit_interview_scores"; break;
         case "results":
           if (!isUUID(params.application_id)) return invalid("mode='results' requires application_id.");
