@@ -18,7 +18,9 @@ test('#3250: o servidor recusa parecer curto antes de calcular e gravar a nota',
   assert.ok(cap, 'submit_evaluation: nenhuma migration cria esta função');
   const c = maskLineComments(cap.block).replace(/\s+/g, ' ');
   assert.match(c,
-    /RAISE EXCEPTION 'Evaluation already submitted and locked'; END IF; IF length\(btrim\(coalesce\(p_notes, ''\)\)\) < 30 THEN RAISE EXCEPTION '[^']+' USING ERRCODE = 'check_violation'; END IF; v_criteria := CASE p_evaluation_type/,
+    // #3352: a declaração de relação do avaliador pode vir entre o "já enviada" e o parecer; o parecer continua
+    // antes do cálculo (v_criteria) e da gravação.
+    /RAISE EXCEPTION 'Evaluation already submitted and locked'; END IF;(?: IF NOT EXISTS \(SELECT 1 FROM public\.selection_relationship_declarations [\s\S]*?RAISE EXCEPTION 'Antes da nota[^']*' USING ERRCODE = 'check_violation'; END IF;)? IF length\(btrim\(coalesce\(p_notes, ''\)\)\) < 30 THEN RAISE EXCEPTION '[^']+' USING ERRCODE = 'check_violation'; END IF; v_criteria := CASE p_evaluation_type/,
     'o parecer obrigatório saiu de antes do cálculo e da gravação');
 });
 
