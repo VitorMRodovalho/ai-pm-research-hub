@@ -5899,6 +5899,8 @@ const SEL_I18N = {
             html += `<input type="text" id="intv-theme" class="w-full px-3 py-2 text-sm border border-[var(--border-default)] rounded-lg bg-[var(--surface-input)]" placeholder="Tema discutido..." value="${esc(draft?.theme || '')}" ${isLocked ? 'disabled' : ''} />`;
             html += `<textarea id="intv-notes" class="w-full px-3 py-2 text-sm border border-[var(--border-default)] rounded-lg bg-[var(--surface-input)] h-16" placeholder="Notas da entrevista..." ${isLocked ? 'disabled' : ''}>${esc(draft?.notes || '')}</textarea>`;
             if (!isLocked) {
+              // #3352 D1: a mesma pergunta de relação da nota objetiva, antes da nota da entrevista.
+              html += `<fieldset data-relation="intv" class="px-3 py-2 rounded-lg border border-amber-200 bg-amber-50 text-sm"><p class="font-semibold">Você tem relação pessoal ou profissional com esta pessoa?</p><p class="text-xs text-[var(--text-muted)]">Parentesco, colega de trabalho, orientação ou amizade. Fica registrado com a nota; só a gestão vê.</p><label class="mr-4"><input type="radio" name="intv-relation" value="no" /> Não</label><label><input type="radio" name="intv-relation" value="yes" /> Sim</label></fieldset>`;
               html += `<button id="submit-interview-scores-btn" data-interview-id="${esc(interview.id)}" class="w-full px-4 py-2.5 bg-navy text-white rounded-xl text-sm font-bold cursor-pointer border-0 hover:opacity-90">Submeter Avaliacao da Entrevista</button>`;
             }
           }
@@ -5982,8 +5984,12 @@ const SEL_I18N = {
         if (agendarSection) agendarSection.classList.toggle('hidden');
       });
 
+      // #3352 D1: "sim" retira e avisa a gestão; "não" é registrado junto com o envio.
+      wireRelationYes(scoringDiv, 'intv', row.id, () => loadInterviewForm(row));
+
       // Wire up interview scoring submit (Gap 2)
       scoringDiv.querySelector('#submit-interview-scores-btn')?.addEventListener('click', async () => {
+        if (!(await declareNoRelation(scoringDiv!, 'intv', row.id))) return;
         const scores: Record<string, number> = {};
         scoringDiv!.querySelectorAll<HTMLInputElement>('input[type="range"]').forEach(slider => {
           if (slider.dataset.intvKey) scores[slider.dataset.intvKey] = parseInt(slider.value, 10);

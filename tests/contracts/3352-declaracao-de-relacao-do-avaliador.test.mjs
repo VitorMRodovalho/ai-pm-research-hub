@@ -54,8 +54,8 @@ test('#3352: "sim" retira a atribuição, registra e avisa a gestão; "sim" não
     `${file}: a declaração "sim" não se desfaz pela tela`);
   // Só quem pode avaliar declara.
   assert.match(body,
-    /IF NOT \(\s+EXISTS \(SELECT 1 FROM public\.selection_committee c WHERE c\.cycle_id = v_app\.cycle_id AND c\.member_id = v_caller\)\s+OR EXISTS \(SELECT 1 FROM public\.selection_evaluation_assignments x\s+WHERE x\.application_id = p_application_id AND x\.evaluator_member_id = v_caller AND x\.withdrawn_at IS NULL\)\s+OR public\.can_by_member\(v_caller, 'manage_platform'\)\s+\) THEN\s+RETURN jsonb_build_object\('error', 'Unauthorized'\);/,
-    `${file}: declara quem é do comitê, quem tem atribuição vigente ou a gestão`);
+    /IF NOT \(\s+EXISTS \(SELECT 1 FROM public\.selection_committee c WHERE c\.cycle_id = v_app\.cycle_id AND c\.member_id = v_caller\)\s+OR EXISTS \(SELECT 1 FROM public\.selection_evaluation_assignments x\s+WHERE x\.application_id = p_application_id AND x\.evaluator_member_id = v_caller AND x\.withdrawn_at IS NULL\)\s+OR public\.can_by_member\(v_caller, 'manage_platform'\)\s+(?:OR EXISTS \(SELECT 1 FROM public\.selection_interviews si\s+WHERE si\.application_id = p_application_id AND v_caller = ANY\(si\.interviewer_ids\)\)\s+)?\) THEN\s+RETURN jsonb_build_object\('error', 'Unauthorized'\);/,
+    `${file}: declara quem é do comitê, quem tem atribuição vigente, a gestão ou (D1) quem entrevista`);
   const iNao = body.search(/IF NOT p_has_relation THEN\s+RETURN jsonb_build_object\('success', true, 'has_relation', false\);/);
   assert.ok(iNao >= 0, `${file}: "não" só registra`);
   const sim = body.slice(iNao);
