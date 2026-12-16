@@ -6,6 +6,7 @@
  *   - O denominador é a aprovação e o engajamento, não a tabela do Termo (nota de método da issue); quem saiu com Termo
  *     sem contra-assinatura entra, quem saiu com tudo fechado só conta.
  *   - A etapa é derivada; a saída com Termo aberto é decidida antes de "saiu".
+ * O nome interno da etapa é etapa_da_esteira, e não stage: o ratchet #1805 lê literal pelo nome da coluna (#2107b).
  * Camada S: cada asserção casa a condição com o resultado no trecho que decide. Camada L: chamada viva sem membro.
  */
 import test from 'node:test';
@@ -51,9 +52,9 @@ test('#2107: o denominador é a aprovação e o engajamento, e a saída com Term
 test('#2107: a saída com Termo aberto é decidida antes de "saiu", e "saiu" com tudo fechado só conta', () => {
   const c = corpo();
   assert.match(c,
-    /CASE WHEN NOT b\.is_active AND b\.signed_at IS NOT NULL AND b\.counter_signed_at IS NULL THEN 'left_open' WHEN NOT b\.is_active THEN 'left' WHEN NOT b\.volunteer_active THEN 'awaiting_engagement' WHEN b\.signed_at IS NULL THEN 'awaiting_term' WHEN b\.counter_signed_at IS NULL THEN 'awaiting_countersign' WHEN p\.steps_total > p\.steps_done THEN 'onboarding' ELSE 'complete' END AS stage/,
+    /CASE WHEN NOT b\.is_active AND b\.signed_at IS NOT NULL AND b\.counter_signed_at IS NULL THEN 'left_open' WHEN NOT b\.is_active THEN 'left' WHEN NOT b\.volunteer_active THEN 'awaiting_engagement' WHEN b\.signed_at IS NULL THEN 'awaiting_term' WHEN b\.counter_signed_at IS NULL THEN 'awaiting_countersign' WHEN p\.steps_total > p\.steps_done THEN 'onboarding' ELSE 'complete' END AS etapa_da_esteira/,
     'a ordem das etapas mudou: a saída com Termo aberto precisa vir antes de "saiu"');
-  assert.match(c, /FROM etapa e WHERE e\.stage <> 'left'\)/, 'quem saiu com tudo fechado voltou às linhas');
+  assert.match(c, /FROM etapa e WHERE e\.etapa_da_esteira <> 'left'\)/, 'quem saiu com tudo fechado voltou às linhas');
 });
 
 test('#2107: a função nasce fechada ao anon', () => {
