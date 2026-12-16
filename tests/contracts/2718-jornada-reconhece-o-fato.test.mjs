@@ -66,12 +66,13 @@ test('#2718 regra 4: etapa que não vale para a pessoa não grava o marco de jor
 test('#2718 regra 1: "Conheça sua tribo" fecha pela presença numa reunião da própria tribo', () => {
   const b = detectBlock('meet_tribe');
   assert.match(b, APPLIES);
-  assert.match(b, /AND EXISTS \(SELECT 1 FROM attendance a\s+JOIN events e ON e\.id = a\.event_id\s+JOIN initiatives i ON i\.id = e\.initiative_id\s+WHERE a\.member_id = m\.id AND a\.present = true AND i\.legacy_tribe_id = m\.tribe_id\)/);
+  assert.match(b, /AND EXISTS \(SELECT 1 FROM attendance a\s+JOIN events e ON e\.id = a\.event_id\s+JOIN initiatives i ON i\.id = e\.initiative_id\s+WHERE a\.member_id = m\.id AND a\.present = true\s+AND \(i\.legacy_tribe_id = m\.tribe_id\s+OR \(m\.tribe_id IS NULL AND EXISTS \(SELECT 1 FROM public\.persons p\s+JOIN public\.engagements g ON g\.person_id = p\.id AND g\.status = 'active'\s+WHERE p\.legacy_member_id = m\.id AND g\.initiative_id = e\.initiative_id\)\)\)\)/,
+    '#3357 D2: a própria tribo, ou, SEM tribo, a iniciativa em que a pessoa tem vínculo ativo');
   assert.match(b, PENDING_ONLY);
 });
 
 test('#2718 regra 1: o gatilho fecha no instante da presença, só a etapa da tribo e só pela tribo da pessoa', () => {
-  assert.match(PRESENCE, /UPDATE public\.onboarding_progress op\s+SET status = 'completed'[\s\S]*?WHERE op\.member_id = NEW\.member_id\s+AND op\.step_key = 'meet_tribe'\s+AND op\.status IN \('pending', 'overdue'\)\s+AND EXISTS \(SELECT 1 FROM public\.members m\s+JOIN public\.onboarding_steps s ON s\.id = 'meet_tribe'\s+JOIN public\.events e ON e\.id = NEW\.event_id\s+JOIN public\.initiatives i ON i\.id = e\.initiative_id\s+WHERE m\.id = NEW\.member_id\s+AND i\.legacy_tribe_id = m\.tribe_id\s+AND public\.onboarding_step_applies\(s\.applies_to_role, public\._onboarding_journey_role\(m\.id\)\)\);/,
+  assert.match(PRESENCE, /UPDATE public\.onboarding_progress op\s+SET status = 'completed'[\s\S]*?WHERE op\.member_id = NEW\.member_id\s+AND op\.step_key = 'meet_tribe'\s+AND op\.status IN \('pending', 'overdue'\)\s+AND EXISTS \(SELECT 1 FROM public\.members m\s+JOIN public\.onboarding_steps s ON s\.id = 'meet_tribe'\s+JOIN public\.events e ON e\.id = NEW\.event_id\s+JOIN public\.initiatives i ON i\.id = e\.initiative_id\s+WHERE m\.id = NEW\.member_id\s+AND \(i\.legacy_tribe_id = m\.tribe_id\s+OR \(m\.tribe_id IS NULL AND EXISTS \(SELECT 1 FROM public\.persons p\s+JOIN public\.engagements g ON g\.person_id = p\.id AND g\.status = 'active'\s+WHERE p\.legacy_member_id = m\.id AND g\.initiative_id = e\.initiative_id\)\)\)\s+AND public\.onboarding_step_applies\(s\.applies_to_role, public\._onboarding_journey_role\(m\.id\)\)\);/,
     'o gatilho de presença recorta pelo papel da jornada (#3156)');
   assert.match(MIG, /CREATE TRIGGER trg_complete_meet_tribe_on_presence\s+AFTER INSERT OR UPDATE OF present ON public\.attendance\s+FOR EACH ROW WHEN \(NEW\.present = true\)\s+EXECUTE FUNCTION public\._trg_complete_meet_tribe_on_presence\(\);/,
     'ausência materializada pelo selamento (present=false) não pode fechar a etapa');
@@ -88,9 +89,8 @@ test('#2718 regra 5: vídeo pelo cadastro da tribo, tema por quadrante e descri�
   assert.match(t, /AND t\.quadrant IS NOT NULL\s+AND EXISTS \(SELECT 1 FROM initiatives i, jsonb_each_text\(COALESCE\(i\.description_i18n, '\{\}'::jsonb\)\) d\s+WHERE i\.legacy_tribe_id = t\.id AND NULLIF\(btrim\(d\.value\), ''\) IS NOT NULL\)\s+ON CONFLICT/,
     'a descrição é a da iniciativa da tribo (fonte única desde a #2609)');
   assert.match(t, PENDING_ONLY);
-  for (const step of ['leader_roadmap', 'leader_review_tribe']) {
-    assert.ok(!DETECT.includes(`'${step}'`), `${step} segue por clique: não há fato medível`);
-  }
+  // #3357 D3 (GP 16/12/2026): as duas etapas passaram a ter fato, a reunião da tribo. O fato é afirmado no guard da D3.
+  assert.match(DETECT, /AND op\.step_key IN \('leader_roadmap', 'leader_review_tribe'\)/, 'D3: o lote fecha as duas etapas do líder');
 });
 
 test('#2718 o lote preserva a detecção que já existia', () => {

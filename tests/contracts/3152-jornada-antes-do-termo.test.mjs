@@ -118,7 +118,7 @@ test('G7. as cinco funções da #3156 tiram o papel do helper e recortam por ele
   assert.match(cap('_onboarding_member_steps'), /SELECT public\._onboarding_journey_role\(m\.id\) AS journey_role,/);
 
   const e = cap('_trg_complete_meet_tribe_on_presence');
-  assert.match(e, /AND i\.legacy_tribe_id = m\.tribe_id\s+AND public\.onboarding_step_applies\(s\.applies_to_role, public\._onboarding_journey_role\(m\.id\)\)\);/);
+  assert.match(e, /AND \(i\.legacy_tribe_id = m\.tribe_id\s+OR \(m\.tribe_id IS NULL AND EXISTS \(SELECT 1 FROM public\.persons p\s+JOIN public\.engagements g ON g\.person_id = p\.id AND g\.status = 'active'\s+WHERE p\.legacy_member_id = m\.id AND g\.initiative_id = e\.initiative_id\)\)\)\s+AND public\.onboarding_step_applies\(s\.applies_to_role, public\._onboarding_journey_role\(m\.id\)\)\);/);
 
   for (const [n, body] of [['complete_onboarding_step', a], ['get_candidate_onboarding_progress', b],
     ['admin_complete_onboarding_step', c], ['get_onboarding_dashboard', d], ['_trg_complete_meet_tribe_on_presence', e]]) {
