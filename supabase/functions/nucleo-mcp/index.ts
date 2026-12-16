@@ -11220,9 +11220,10 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   // ── W4 · evaluation_submit (R/W) — the evaluator loop; committee self-scoped ──
   mcp.registerTool(
     "evaluation_submit",
-    { description: "The evaluator loop (absorbs get_my_pending_evaluations + get_evaluation_form + submit_evaluation + submit_interview_scores + get_evaluation_results + get_my_evaluation_feedback). Set `mode`: 'queue' (my pending evaluations), 'form' (application_id + evaluation_type → blank scoring form), 'submit' (application_id + evaluation_type + scores{criterion:score} + notes (required, at least 30 characters) [+ criterion_notes, ai_suggestion_id] — WRITE, idempotent: a locked evaluation cannot be re-submitted), 'interview_scores' (interview_id + scores [+ theme, notes, criterion_notes] — WRITE), 'results' (application_id → consolidated results), 'feedback' (my received evaluator feedback). Authority: committee membership of the cycle (RPC-gated; manage_platform bypass). Stable envelope.",
+    { description: "The evaluator loop (absorbs get_my_pending_evaluations + get_evaluation_form + submit_evaluation + submit_interview_scores + get_evaluation_results + get_my_evaluation_feedback). Set `mode`: 'queue' (my pending evaluations), 'form' (application_id + evaluation_type → blank scoring form), 'submit' (application_id + evaluation_type + scores{criterion:score} + relationship='none' (#3352) + notes (required, at least 30 characters) [+ criterion_notes, ai_suggestion_id] — WRITE, idempotent: a locked evaluation cannot be re-submitted), 'interview_scores' (interview_id + scores [+ theme, notes, criterion_notes] — WRITE), 'results' (application_id → consolidated results), 'feedback' (my received evaluator feedback). Authority: committee membership of the cycle (RPC-gated; manage_platform bypass). Stable envelope.",
     inputSchema: z.object({
-      mode: z.enum(["queue", "form", "submit", "interview_scores", "results", "feedback"]).describe("Evaluator operation."),
+      mode: z.enum(["queue", "form", "submit", "interview_scores", "results", "feedback", "declare_relationship"]).describe("Evaluator operation."),
+      relationship: z.enum(["none", "has_relation"]).optional().describe("#3352 — submit: REQUIRED 'none' (you declare no personal or professional relationship with the candidate; recorded with the score). declare_relationship: 'has_relation' withdraws your assignment on this application and tells management to assign another evaluator; it cannot be undone here."),
       application_id: z.string().optional().describe("Application UUID — form / submit / results."),
       evaluation_type: z.enum(["objective", "interview", "leader_extra"]).optional().describe("form / submit — which rubric."),
       scores: z.record(z.string(), z.number()).optional().describe("submit / interview_scores — {criterion_id: score}."),
@@ -11238,7 +11239,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       const member = await getMember(sb);
       if (!member) { await logUsage(sb, null, "evaluation_submit", false, "Not authenticated", start); return ok(buildSemanticError({ tool: "evaluation_submit", semantic_domain: dom, code: "unauthenticated", message: "Not authenticated.", action: "Reconnect the MCP server in your AI client." })); }
       const invalid = (m: string, a?: string) => ok(buildSemanticError({ tool: "evaluation_submit", semantic_domain: dom, code: "invalid_input", message: m, action: a }));
-      let data: any = null; let error: any = null; let source = ""; const isWrite = params.mode === "submit" || params.mode === "interview_scores";
+      let data: any = null; let error: any = null; let source = ""; const isWrite = params.mode === "submit" || params.mode === "interview_scores" || params.mode === "declare_relationship";
       switch (params.mode) {
         case "queue": ({ data, error } = await sb.rpc("get_my_pending_evaluations")); source = "get_my_pending_evaluations"; break;
         case "form":
@@ -11246,6 +11247,12 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
           ({ data, error } = await sb.rpc("get_evaluation_form", { p_application_id: params.application_id, p_evaluation_type: params.evaluation_type })); source = "get_evaluation_form"; break;
         case "submit":
           if (!isUUID(params.application_id) || !params.evaluation_type || !params.scores) return invalid("mode='submit' requires application_id + evaluation_type + scores.");
+          // #3352: a nota só entra com a declaração "não" de relação com a pessoa candidata (o servidor recusa sem ela).
+          if (params.relationship !== "none") return invalid("mode='submit' requires relationship='none': declare that you have no personal or professional relationship with this candidate. If you do, use mode='declare_relationship' with relationship='has_relation'.");
+          {
+            const dec = await sb.rpc("declare_evaluator_relationship", { p_application_id: params.application_id, p_has_relation: false });
+            if (dec.error || (dec.data as any)?.error) { data = dec.data; error = dec.error; source = "declare_evaluator_relationship"; break; }
+          }
           ({ data, error } = await sb.rpc("submit_evaluation", { p_application_id: params.application_id, p_evaluation_type: params.evaluation_type, p_scores: params.scores, p_notes: params.notes ?? null, p_criterion_notes: params.criterion_notes ?? null, p_ai_suggestion_id: params.ai_suggestion_id ?? null })); source = "submit_evaluation"; break;
         case "interview_scores":
           if (!isUUID(params.interview_id) || !params.scores) return invalid("mode='interview_scores' requires interview_id + scores.");
@@ -11254,6 +11261,9 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
           if (!isUUID(params.application_id)) return invalid("mode='results' requires application_id.");
           ({ data, error } = await sb.rpc("get_evaluation_results", { p_application_id: params.application_id })); source = "get_evaluation_results"; break;
         case "feedback": ({ data, error } = await sb.rpc("get_my_evaluation_feedback")); source = "get_my_evaluation_feedback"; break;
+        case "declare_relationship":
+          if (!isUUID(params.application_id) || params.relationship !== "has_relation") return invalid("mode='declare_relationship' requires application_id + relationship='has_relation'.");
+          ({ data, error } = await sb.rpc("declare_evaluator_relationship", { p_application_id: params.application_id, p_has_relation: true })); source = "declare_evaluator_relationship"; break;
         default: return invalid(`Unknown mode '${params.mode}'.`);
       }
       if (error) { await logUsage(sb, member.id, "evaluation_submit", false, error.message, start); return ok(buildSemanticError({ tool: "evaluation_submit", semantic_domain: dom, code: selErr("evaluation_submit", error.message), message: error.message, action: /not a committee|unauthor/i.test(error.message) ? "You must be on this cycle's selection committee." : undefined })); }
