@@ -590,6 +590,10 @@ export default function PMIOnboardingPortal({
   const isSlot = (v: VideoScreening, pillar: string, questionIndex: number) =>
     v.pillar === pillar && (pillar !== 'fit' || v.question_index === questionIndex);
   const videosRequired = videoItems.length;
+  // #3354: a candidatura do piloto convidada ao fit em vídeo (ou que trocou o vídeo pelo ao vivo) está na etapa de
+  // fit; o status cru ("Inscrita") e a jornada do começo do processo contradiziam o convite que ela recebeu.
+  const isFitStage = isLinePilot && (isFitVideo || liveChosenAfterVideoInvite);
+  const fitN = (k: string) => T(k).replace(/\{total\}/g, String(videosRequired));
   const videosDone = videoItems.filter(it => {
     const e = videoScreenings.find(v => isSlot(v, it.pillar, it.questionIndex));
     return !!e && ['uploaded', 'transcribing', 'transcribed'].includes(e.status);
@@ -642,6 +646,7 @@ export default function PMIOnboardingPortal({
         setBookingError(T(
           code === 'GATE_REFUSED' ? 'pmi.onboarding.liveChooseGateRefused'
             : code === 'ALREADY_SUBMITTED' ? 'pmi.onboarding.liveChooseAlreadySubmitted'
+            : code === 'NO_BOOKING_URL' && isFitVideo ? 'pmi.onboarding.fitLiveNoAgenda'
             : 'pmi.onboarding.interviewScheduleUnavailable'
         ));
         setOptInterviewConfirm(false);
@@ -667,7 +672,7 @@ export default function PMIOnboardingPortal({
       if (error) throw new Error(error.message);
       if ((data as any)?.success !== true) {
         const code = (data as any)?.failure_code;
-        setErrorMsg(code === 'DUE_DATE_PASSED' ? T('pmi.onboarding.videoSubmitDuePassed') : T('pmi.onboarding.videoSubmitFailed'));
+        setErrorMsg(code === 'DUE_DATE_PASSED' ? T('pmi.onboarding.videoSubmitDuePassed') : isFitVideo ? fitN('pmi.onboarding.fitVideoSubmitFailed') : T('pmi.onboarding.videoSubmitFailed'));
         setSubmitVideoConfirm(false);
         return;
       }
@@ -896,7 +901,7 @@ export default function PMIOnboardingPortal({
             {T('pmi.onboarding.role')}: <strong>{roleLabel}</strong>
           </span>
           <span className="bg-white border border-blue-200 text-blue-800 px-3 py-1 rounded-full">
-            {T('pmi.onboarding.status')}: <strong>{statusHumano}</strong>
+            {T('pmi.onboarding.status')}: <strong>{isFitStage ? T('pmi.onboarding.statusFitStage') : statusHumano}</strong>
           </span>
         </div>
       </div>
@@ -1164,12 +1169,21 @@ export default function PMIOnboardingPortal({
           <h2 className="text-lg font-semibold text-blue-900 mb-3">🧭 {T('pmi.onboarding.journeyTitle')}</h2>
           <ol className="space-y-2 text-sm text-blue-900 list-decimal pl-5">
             <li>✓ {T('pmi.onboarding.journeyReceived')}</li>
+            {isFitStage ? (<>
+            <li>✓ {T('pmi.onboarding.journeyObjectiveDone')}</li>
+            <li data-testid="pilot-journey-fit-now"><strong>{
+              liveChosenAfterVideoInvite ? T('pmi.onboarding.journeyNowFitLive')
+                : videoSubmitted ? T('pmi.onboarding.journeyNowFitSubmitted')
+                : T('pmi.onboarding.journeyNowFitVideo').replace('{date}', fmtData(app.video_due_at))
+            }</strong></li>
+            </>) : (<>
             <li><strong>{T('pmi.onboarding.journeyNow')}</strong></li>
             {/* #3250: sem data de convite, a vaga não tem etapa de vídeo; nada promete um vídeo sem data */}
             {opening?.video_invite_by && (
               <li>{T('pmi.onboarding.journeyVideo').replace('{date}', fmtData(opening.video_invite_by))}</li>
             )}
             <li>{opening?.video_invite_by ? T('pmi.onboarding.journeyFit') : T('pmi.onboarding.journeyFitNoVideo')}</li>
+            </>)}
             <li>{opening?.result_by
               ? T('pmi.onboarding.journeyResult').replace('{date}', fmtData(opening.result_by))
               : T('pmi.onboarding.journeyResultNoDate')}</li>
@@ -1353,7 +1367,7 @@ export default function PMIOnboardingPortal({
                 <div className="font-semibold text-gray-900 mb-1">
                   {T('pmi.onboarding.interviewCtaTitle')}
                 </div>
-                <p className="text-sm text-gray-700 mb-3">{T('pmi.onboarding.interviewCtaBody')}</p>
+                <p className="text-sm text-gray-700 mb-3">{isFitVideo ? fitN('pmi.onboarding.fitInterviewCtaBody') : T('pmi.onboarding.interviewCtaBody')}</p>
                 <button
                   type="button"
                   onClick={() => setOptInterviewConfirm(true)}
@@ -1595,8 +1609,8 @@ export default function PMIOnboardingPortal({
         {submitVideoConfirm && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true">
             <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">{T('pmi.onboarding.videoSubmitConfirmTitle')}</h3>
-              <p className="text-sm text-gray-700 mb-4">{T('pmi.onboarding.videoSubmitConfirmBody')}</p>
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">{isFitVideo ? fitN('pmi.onboarding.fitVideoSubmitConfirmTitle') : T('pmi.onboarding.videoSubmitConfirmTitle')}</h3>
+              <p className="text-sm text-gray-700 mb-4">{isFitVideo ? fitN('pmi.onboarding.fitVideoSubmitConfirmBody') : T('pmi.onboarding.videoSubmitConfirmBody')}</p>
               <div className="flex flex-col sm:flex-row-reverse gap-2">
                 <button
                   type="button"
