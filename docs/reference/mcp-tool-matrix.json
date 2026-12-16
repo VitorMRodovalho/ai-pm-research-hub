@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T12:18:58.557Z",
+  "generated_at": "2026-12-16T16:18:23.377Z",
   "source": "supabase/functions/nucleo-mcp/index.ts",
   "total": 391,
   "runtime_status": "skipped (--runtime not passed)",
@@ -2202,6 +2202,7 @@
       "description": "Submit your interview rubric scores for an interview. Two-step confirm gate (ADR-0018 W1): without confirm=true returns RICH preview (p197c B1) — applicant_name + criteria_with_weights (each criterion with weight + max + your_score + your_weighted_contribution) + weighted_subtotal_preview (computed) + max_weighted_subtotal (ceiling) + pert_cutoff (cohort target + band of approved active members) + cohort_position (where your subtotal lands vs band) + validation (missing_scores + out_of_range). With confirm=true: writes selection_evaluation (irreversible after phase closes). Use get_evaluation_form(evaluation_type='interview') first to discover the rubric.",
       "domain": "selection",
       "rpcs": [
+        "declare_interview_relationship",
         "get_evaluation_form",
         "submit_interview_scores"
       ],
@@ -5165,10 +5166,11 @@
     },
     {
       "name": "evaluation_submit",
-      "description": "The evaluator loop (absorbs get_my_pending_evaluations + get_evaluation_form + submit_evaluation + submit_interview_scores + get_evaluation_results + get_my_evaluation_feedback). Set `mode`: 'queue' (my pending evaluations), 'form' (application_id + evaluation_type → blank scoring form), 'submit' (application_id + evaluation_type + scores{criterion:score} + relationship='none' (#3352) + notes (required, at least 30 characters) [+ criterion_notes, ai_suggestion_id] — WRITE, idempotent: a locked evaluation cannot be re-submitted), 'interview_scores' (interview_id + scores [+ theme, notes, criterion_notes] — WRITE), 'results' (application_id → consolidated results), 'feedback' (my received evaluator feedback). Authority: committee membership of the cycle (RPC-gated; manage_platform bypass). Stable envelope.",
+      "description": "The evaluator loop (absorbs get_my_pending_evaluations + get_evaluation_form + submit_evaluation + submit_interview_scores + get_evaluation_results + get_my_evaluation_feedback). Set `mode`: 'queue' (my pending evaluations), 'form' (application_id + evaluation_type → blank scoring form), 'submit' (application_id + evaluation_type + scores{criterion:score} + relationship='none' (#3352) + notes (required, at least 30 characters) [+ criterion_notes, ai_suggestion_id] — WRITE, idempotent: a locked evaluation cannot be re-submitted), 'interview_scores' (interview_id + scores + relationship='none' (#3352) [+ theme, notes, criterion_notes] — WRITE), 'results' (application_id → consolidated results), 'feedback' (my received evaluator feedback). Authority: committee membership of the cycle (RPC-gated; manage_platform bypass). Stable envelope.",
       "domain": "selection",
       "rpcs": [
         "declare_evaluator_relationship",
+        "declare_interview_relationship",
         "get_evaluation_form",
         "get_evaluation_results",
         "get_my_evaluation_feedback",
