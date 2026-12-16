@@ -118,6 +118,17 @@ Geral (Núcleo), organização e linha. A candidatura guarda o par pergunta e re
 - Aplica o portão de iniciativa confidencial (ADR-0105) e registra o acesso em `pii_access_log`.
 - Autoridade só de vínculo autoritativo (ADR-0121).
 - O resumo semanal ao líder não leva nome de candidato (ADR-0022, emendas B e C).
+- **Emenda de 16/12/2026 (GP, #3261), à D2 (a) de 01/11/2026.** A leitura por vaga seguia sem nota de avaliador e
+  sem IA. Agora o dono de uma vaga de linha piloto vê, na aba Entrevistas de `/minhas-vagas`, por candidatura:
+  - as notas da objetiva e do fit, com comentários;
+  - a análise por IA, só quando a pessoa consentiu e não revogou;
+  - a nota final, o piso e a proposta de decisão.
+
+  Cada candidatura só abre **depois que ele envia o próprio fit dela**, para que a nota dos pares não ancore o fit.
+  Quem avaliou não é nomeado: ele aparece como "Você", os demais como "Avaliador N". O portão, o conflito de
+  interesse e o registro em `pii_access_log` são os da leitura por vaga. A proposta continua só proposta, e quem
+  aprova é a gestão. O formulário de avaliação segue cego (#3250). Função: `get_opening_interview_panel`.
+  Motivo: a fase de entrevistas da 76080 precisou de um dossiê em PDF fora da plataforma.
 
 ### 7. Da aprovação à tribo
 

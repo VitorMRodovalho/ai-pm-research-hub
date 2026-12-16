@@ -80,17 +80,21 @@ test('C. a faixa do corte espelha _compute_pert_cutoff_core, sem SQL dinâmico',
 });
 
 test('D1. a proposta: gate antes de ler, e só vaga piloto sem vídeo', () => {
-  const c = cap('get_pilot_decision_proposal');
-  ordem(c, [
+  // #3261 (GP 16/12/2026): o cálculo passou para _pilot_decision_proposal, interno; a função da gestão é o portão
+  // e a chamada. O portão vem antes do cálculo, e o cálculo começa pelo escopo.
+  ordem(cap('get_pilot_decision_proposal'), [
     "IF v_caller IS NULL OR NOT public.can_by_member(v_caller, 'manage_platform') THEN RETURN jsonb_build_object('error', 'Unauthorized'); END IF;",
+    'RETURN public._pilot_decision_proposal(p_opportunity_id);',
+  ], 'gate');
+  ordem(cap('_pilot_decision_proposal'), [
     /FROM public\.vep_opportunities vo WHERE vo\.opportunity_id = p_opportunity_id AND vo\.evaluation_track = 'line_pilot'; IF v_vo\.opportunity_id IS NULL THEN RETURN jsonb_build_object\('error'/,
     /IF v_vo\.video_invite_by IS NOT NULL THEN RETURN jsonb_build_object\('error'/,
     'FROM public.selection_applications sa',
-  ], 'gate e escopo');
+  ], 'escopo');
 });
 
 test('D2. o piso é a faixa inferior do PERT sobre as médias objetivas completas da coorte', () => {
-  const c = cap('get_pilot_decision_proposal');
+  const c = cap('_pilot_decision_proposal');
   assert.match(c, /SELECT count\(\*\)::int AS n, min\(x\.media\) AS mn, avg\(x\.media\) AS av, max\(x\.media\) AS mx INTO v_coorte FROM jsonb_to_recordset\(v_base\) AS x\(completa boolean, media numeric\) WHERE x\.completa AND x\.media IS NOT NULL;/,
     'a coorte do piso deixou de ser as médias objetivas completas');
   assert.match(c, /IF v_coorte\.n > 0 THEN SELECT f\.alvo, f\.faixa_inferior INTO v_alvo, v_corte FROM public\._faixa_pert_do_corte\(v_coorte\.mn, v_coorte\.av, v_coorte\.mx\) f; END IF;/,
@@ -101,7 +105,7 @@ test('D2. o piso é a faixa inferior do PERT sobre as médias objetivas completa
 });
 
 test('D3. notas normalizadas, pesos e eliminação do fit', () => {
-  const c = cap('get_pilot_decision_proposal');
+  const c = cap('_pilot_decision_proposal');
   assert.match(c, /c_peso_objetiva constant numeric := 0\.65; c_peso_fit constant numeric := 0\.35;/, 'os pesos da regra mudaram');
   assert.match(c, /CASE WHEN c\.obj_norm IS NOT NULL AND c\.fit_norm IS NOT NULL THEN c_peso_objetiva \* c\.obj_norm \+ c_peso_fit \* c\.fit_norm END AS final/, 'a nota final não é 0,65 objetiva + 0,35 fit');
   assert.match(c, /CASE WHEN b\.completa AND b\.media IS NOT NULL AND b\.maximo > 0 THEN b\.media \/ b\.maximo END AS obj_norm/, 'a objetiva deixou de ser média / máximo ponderado');
@@ -114,7 +118,7 @@ test('D3. notas normalizadas, pesos e eliminação do fit', () => {
 });
 
 test('D4. a ordem da classificação e o corte pelas vagas', () => {
-  const c = cap('get_pilot_decision_proposal');
+  const c = cap('_pilot_decision_proposal');
   assert.match(c,
     /CASE WHEN NOT b\.completa OR b\.media IS NULL OR v_corte IS NULL THEN 'pendente' WHEN b\.media < v_corte THEN 'convidar_comunidade' WHEN b\.n_fit = 0 OR b\.fit_norm IS NULL THEN 'pendente' WHEN jsonb_array_length\(b\.eliminatorios\) > 0 THEN 'convidar_comunidade' ELSE 'ranquear' END AS etapa/,
     'a ordem da classificação mudou');
@@ -125,10 +129,11 @@ test('D4. a ordem da classificação e o corte pelas vagas', () => {
 });
 
 test('D5. só propõe: STABLE e nenhuma escrita no corpo', () => {
-  const c = cap('get_pilot_decision_proposal');
-  assert.match(c, /RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO ''/, 'a proposta deixou de ser STABLE, definer ou de search_path vazio');
-  const corpo = norm(latestFunctionCapture(ROOT, 'get_pilot_decision_proposal').body);
-  assert.doesNotMatch(corpo, /\b(UPDATE|INSERT INTO|DELETE FROM|PERFORM)\b/i, 'a proposta passou a escrever');
+  for (const n of ['get_pilot_decision_proposal', '_pilot_decision_proposal']) {
+    assert.match(cap(n), /RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO ''/, `${n} deixou de ser STABLE, definer ou de search_path vazio`);
+    const corpo = norm(latestFunctionCapture(ROOT, n).body);
+    assert.doesNotMatch(corpo, /\b(UPDATE|INSERT INTO|DELETE FROM|PERFORM)\b/i, `${n} passou a escrever`);
+  }
 });
 
 test('E. grants: a proposta só a authenticated; os auxiliares a ninguém do cliente', () => {

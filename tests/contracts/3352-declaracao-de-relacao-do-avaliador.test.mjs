@@ -78,7 +78,7 @@ test('#3352: o aviso é imediato no helper e no catálogo da ADR-0022', () => {
 });
 
 test('#3352: a proposta de decisão conta as notas e as que têm a declaração "não"', () => {
-  const { file, body } = latest('get_pilot_decision_proposal');
+  const { file, body } = latest('_pilot_decision_proposal');
   assert.match(body,
     /'relationship_declaration', \(SELECT jsonb_build_object\(\s+'notes', count\(\*\),\s+'declared_no', count\(\*\) FILTER \(WHERE EXISTS \(\s+SELECT 1 FROM public\.selection_relationship_declarations d\s+WHERE d\.application_id = e\.application_id AND d\.evaluator_member_id = e\.evaluator_id\s+AND d\.has_relation = false\)\)\)\s+FROM public\.selection_evaluations e\s+WHERE e\.application_id = p\.application_id AND e\.evaluation_type IN \('objective', 'fit'\)\s+AND e\.submitted_at IS NOT NULL\)/,
     `${file}: por candidatura, total de notas enviadas e quantas têm a declaração "não"`);
