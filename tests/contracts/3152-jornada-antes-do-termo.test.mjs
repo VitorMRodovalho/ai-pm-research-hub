@@ -150,7 +150,7 @@ test('G8. nenhuma função da jornada recorta etapa pelo cache de autoridade, sa
   for (const name of [...cand].sort()) {
     if (name === 'onboarding_step_applies') continue;
     const body = maskLineComments(latestFunctionCapture(ROOT, name).body);
-    const calls = [...body.matchAll(/onboarding_step_applies\(s\.applies_to_role,\s*((?:[^()]|\([^()]*\))+)\)/g)].map((x) => x[1].trim());
+    const calls = [...body.matchAll(/onboarding_step_applies\((?:s|os)\.applies_to_role,\s*((?:[^()]|\([^()]*\))+)\)/g)].map((x) => x[1].trim());
     if (/onboarding_step_applies\(/.test(body) && calls.length === 0) assert.fail(`${name}: chamada de onboarding_step_applies em forma que o guard não lê`);
     if (calls.length === 0) continue;
     if (EXCECOES[name]) { checked.push(`${name} (exceção)`); continue; }
