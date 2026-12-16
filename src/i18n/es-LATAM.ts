@@ -7137,6 +7137,7 @@ const esLATAM: Record<string, string> = {
   'admin.certificates.errorGeneric': 'Error',
   'admin.certificates.tabTerms': 'Acuerdos de Voluntariado',
   'admin.certificates.tabCerts': 'Certificados',
+  'admin.certificates.tabPipeline': 'Flujo del voluntario',
   'admin.certificates.filterAllTypes': 'Todos los tipos',
   'admin.certificates.filterAllCycles': 'Todos los ciclos',
   'admin.certificates.certsTabHint': 'Certificados de conclusión de ciclo y reconocimiento. Los acuerdos de voluntariado están en su propia pestaña.',

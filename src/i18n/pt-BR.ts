@@ -7144,6 +7144,7 @@ const ptBR: Record<string, string> = {
   'admin.certificates.errorGeneric': 'Erro',
   'admin.certificates.tabTerms': 'Termos de Voluntariado',
   'admin.certificates.tabCerts': 'Certificados',
+  'admin.certificates.tabPipeline': 'Esteira do voluntário',
   'admin.certificates.filterAllTypes': 'Todos os tipos',
   'admin.certificates.filterAllCycles': 'Todos os ciclos',
   'admin.certificates.certsTabHint': 'Certificados de conclusão de ciclo e reconhecimento. Termos de voluntariado ficam na aba própria.',
