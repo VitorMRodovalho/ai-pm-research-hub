@@ -42,6 +42,13 @@ const ME_I18N = {
   submitting: t('myEvals.submitting', lang),
   submitted: t('myEvals.submitted', lang),
   locked: t('myEvals.locked', lang),
+  relationQuestion: t('myEvals.relation.question', lang),
+  relationHint: t('myEvals.relation.hint', lang),
+  relationNo: t('myEvals.relation.no', lang),
+  relationYes: t('myEvals.relation.yes', lang),
+  relationRequired: t('myEvals.relation.required', lang),
+  relationYesConfirm: t('myEvals.relation.yesConfirm', lang),
+  relationYesDone: t('myEvals.relation.yesDone', lang),
   errorSubmit: t('myEvals.errorSubmit', lang),
   subtotalLabel: t('myEvals.subtotalLabel', lang),
   weightLabel: t('myEvals.weightLabel', lang),
@@ -519,7 +526,15 @@ const ME_I18N = {
         ${locked
           ? `<div class="mb-4 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold">
                ${esc(I.locked)}</div>`
-          : ''}
+          : `<fieldset id="me-relation" class="mb-4 px-4 py-3 rounded-xl border border-amber-200 bg-amber-50">
+               <legend class="sr-only">${esc(I.relationQuestion)}</legend>
+               <p class="text-sm font-semibold text-[var(--text-primary)]">${esc(I.relationQuestion)}</p>
+               <p class="text-xs text-[var(--text-muted)] mt-1">${esc(I.relationHint)}</p>
+               <div class="flex gap-6 mt-2">
+                 <label class="text-sm flex items-center gap-2"><input type="radio" name="me-relation" value="no" class="accent-navy" /> ${esc(I.relationNo)}</label>
+                 <label class="text-sm flex items-center gap-2"><input type="radio" name="me-relation" value="yes" class="accent-navy" /> ${esc(I.relationYes)}</label>
+               </div>
+             </fieldset>`}
         ${criteria.map((c) => {
           // #3120: item de rubrica (vídeo ou fit) = 3 níveis com a âncora escrita de cada um, sem valor pré-marcado.
           if (c.anchors) return rubricItem(c, locked);
@@ -603,6 +618,22 @@ const ME_I18N = {
 
     currentForm = locked ? null : { app: applicationId, part };
     body.querySelector('#me-submit')?.addEventListener('click', () => submitForm(applicationId, part, criteria));
+    // #3352: "sim" é uma declaração, não um rascunho. Confirma, registra, e a avaliação sai da lista desta pessoa.
+    body.querySelector<HTMLInputElement>('input[name="me-relation"][value="yes"]')?.addEventListener('change', async (ev) => {
+      const radio = ev.currentTarget as HTMLInputElement;
+      if (!confirm(String(I.relationYesConfirm || ''))) { radio.checked = false; return; }
+      const { data: dec, error: decErr } = await sb.rpc('declare_evaluator_relationship', {
+        p_application_id: applicationId, p_has_relation: true,
+      });
+      if (decErr || dec?.error) {
+        radio.checked = false;
+        toast(`${I.errorSubmit} ${decErr?.message || dec?.error || ''}`.trim(), 'error');
+        return;
+      }
+      clearDraft(applicationId, part);
+      toast(I.relationYesDone || '');
+      await loadPending();
+    });
     body.querySelector('#me-cv-pdf')?.addEventListener('click', () => openResume(applicationId));
 
     showOnly('form');
@@ -684,11 +715,23 @@ const ME_I18N = {
     }
 
     // #3250: o envio é definitivo; antes de gravar, a pessoa vê o resumo e confirma.
+    // #3352: sem a resposta "não" à pergunta de relação, a nota não vai (o servidor recusa igual).
+    const relation = body.querySelector<HTMLInputElement>('input[name="me-relation"]:checked')?.value;
+    if (relation !== 'no') {
+      toast(I.relationRequired || '', 'error');
+      body.querySelector<HTMLElement>('#me-relation')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     const ok = await confirmSubmit(body, criteria, scores);
     if (!ok) return;
 
     if (btn) { btn.disabled = true; btn.textContent = I.submitting || '...'; }
     try {
+      const { data: dec, error: decErr } = await sb.rpc('declare_evaluator_relationship', {
+        p_application_id: applicationId, p_has_relation: false,
+      });
+      if (decErr) throw decErr;
+      if (dec?.error) throw new Error(dec.error);
       const { error } = await sb.rpc('submit_evaluation', {
         p_application_id: applicationId,
         p_evaluation_type: part,

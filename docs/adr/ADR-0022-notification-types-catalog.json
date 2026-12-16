@@ -301,6 +301,10 @@
     "selection_pilot_divergence": {
       "delivery_mode": "transactional_immediate",
       "rationale": "#2393, amendment of 2026-11-06 to ADR-0134 section 4: in a line pilot application, the vacancy leader scores the objective part next to 1 outside evaluator, and audit replaces control. When the per-application divergence detector (#2542) opens a NEW high_variance alert on a pilot application (none was open for that part), the management (manage_platform) gets one notification per recipient, with the application id prefix, the opening and the part, never a candidate name or email. Immediate, because the case must be reviewed before the decision. Not candidate-facing, so it honors suppress_all."
+    },
+    "selection_relationship_declared": {
+      "delivery_mode": "transactional_immediate",
+      "rationale": "#3352: an evaluator declared a personal or professional relationship with a candidate before scoring. The active assignment of that evaluator on that application is withdrawn with a reason, and the management (manage_platform) gets one notification per recipient with the application id prefix and the opening, never a candidate name, an evaluator name or the nature of the relationship. Immediate, because another evaluator must be assigned and, when a score was already submitted, the case is a management decision. Not candidate-facing, so it honors suppress_all."
     }
   },
   "implementation": {
