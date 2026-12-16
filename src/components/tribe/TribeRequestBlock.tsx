@@ -43,6 +43,15 @@ const MIN_MESSAGE = 50;
 // #1256: withdraw_from_initiative enforces reason >= 10; mirror it client-side to gate the button.
 const LEAVE_MIN_REASON = 10;
 
+// #1950: a calendar date (YYYY-MM-DD) read at noon UTC, so no timezone moves it to the day before.
+function formatDay(date: string, lang: string): string {
+  try {
+    return new Date(`${date}T12:00:00Z`).toLocaleDateString(lang, { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  } catch {
+    return date;
+  }
+}
+
 function formatDate(iso: string, lang: string): string {
   try {
     return new Date(iso).toLocaleDateString(lang, { day: '2-digit', month: 'short', year: 'numeric' });
@@ -90,6 +99,10 @@ interface Context {
   // false = the caller is the only active volunteer of the tribe -> self-leave is blocked; route to GP
   // BEFORE the reason form. undefined/null (older backend / non-has_tribe) is treated as "not blocked".
   can_self_leave?: boolean | null;
+  // #1950: the dated release, only in the has_tribe case. released_on is a date (YYYY-MM-DD, Brasília); released_via
+  // says whether it is the leader's acceptance of the request or the allocation by management.
+  released_on?: string | null;
+  released_via?: 'leader_review' | 'allocation' | null;
   pending: PendingRequest | null;
   // PR-2 (#2888): the caller's latest self-request, when it expired in the last 14 days and nothing came after it.
   // Absent (older backend) or null = never asked, or asked again since.
@@ -154,6 +167,7 @@ interface Copy {
   termBody: string;
   termCta: string;
   hasTribeTitle: string;
+  releasedLine: (date: string, via: 'leader_review' | 'allocation') => string;
   hasTribeBody: (title: string | null) => string;
   // #1256: self-service leave (wrong tribe -> leave -> the picker reopens). Reason >= 10 (withdraw guard).
   leaveTribeBody: (title: string | null) => string;
@@ -232,6 +246,7 @@ const COPY: Record<string, Copy> = {
     termBody: 'Para escolher uma tribo de pesquisa, você precisa primeiro assinar o Termo de Adesão ao Serviço Voluntário. Assim que ele estiver assinado, a escolha de tribo aparece aqui.',
     termCta: 'Assinar termo de voluntário',
     hasTribeTitle: 'Você já participa de uma tribo',
+    releasedLine: (date, via) => `Liberado(a) para participar desde ${date}, ${via === 'leader_review' ? 'quando o líder aceitou o seu pedido' : 'pela alocação da coordenação'}.`,
     hasTribeBody: (title) => title
       ? `Você já faz parte da tribo ${title}. Seu vínculo com esta tribo é anterior ao sistema atual de troca, por isso a mudança é feita pela coordenação. Fale com a coordenação do Núcleo para trocar.`
       : 'Você já participa de uma tribo de pesquisa. Seu vínculo com esta tribo é anterior ao sistema atual de troca, por isso a mudança é feita pela coordenação. Fale com a coordenação do Núcleo para trocar.',
@@ -307,6 +322,7 @@ const COPY: Record<string, Copy> = {
     termBody: 'To choose a research tribe, you first need to sign the Volunteer Service Agreement. Once it is signed, tribe selection will appear here.',
     termCta: 'Sign volunteer term',
     hasTribeTitle: 'You are already in a tribe',
+    releasedLine: (date, via) => `Cleared to take part since ${date}, ${via === 'leader_review' ? 'when the leader accepted your request' : 'through allocation by the coordination'}.`,
     hasTribeBody: (title) => title
       ? `You are already part of the ${title} tribe. Your link to this tribe predates the current self-service switch, so the change is handled by the coordination. Contact the Núcleo coordination to switch.`
       : 'You are already part of a research tribe. Your link to this tribe predates the current self-service switch, so the change is handled by the coordination. Contact the Núcleo coordination to switch.',
@@ -380,6 +396,7 @@ const COPY: Record<string, Copy> = {
     termBody: 'Para elegir una tribu de investigación, primero debes firmar el Término de Adhesión al Servicio Voluntario. Una vez firmado, la elección de tribu aparecerá aquí.',
     termCta: 'Firmar término de voluntariado',
     hasTribeTitle: 'Ya participas en una tribu',
+    releasedLine: (date, via) => `Habilitado(a) para participar desde el ${date}, ${via === 'leader_review' ? 'cuando el líder aceptó tu solicitud' : 'por asignación de la coordinación'}.`,
     hasTribeBody: (title) => title
       ? `Ya formas parte de la tribu ${title}. Tu vínculo con esta tribu es anterior al sistema actual de cambio, por eso la coordinación se encarga. Contacta a la coordinación del Núcleo para cambiar.`
       : 'Ya participas en una tribu de investigación. Tu vínculo con esta tribu es anterior al sistema actual de cambio, por eso la coordinación se encarga. Contacta a la coordinación del Núcleo para cambiar.',
@@ -787,6 +804,11 @@ export default function TribeRequestBlock({ lang = 'pt-BR' }: Props) {
         <section role="region" aria-label={copy.ariaLabel} className="mb-6">
           <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5">
             <h2 className="text-base font-extrabold text-navy dark:text-teal">{copy.hasTribeTitle}</h2>
+            {ctx.released_on && ctx.released_via && (
+              <p data-released className="text-sm font-semibold text-teal-800 dark:text-teal-200 mt-1.5">
+                ✅ {copy.releasedLine(formatDay(ctx.released_on, lang), ctx.released_via)}
+              </p>
+            )}
             {!canLeave ? (
               <p className="text-sm text-[var(--text-secondary)] mt-1.5 leading-relaxed">{copy.hasTribeBody(ctx.current_tribe_title || null)}</p>
             ) : blockedSole ? (
