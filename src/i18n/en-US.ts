@@ -8762,6 +8762,8 @@ const enUS: Record<string, string> = {
   'myOpenings.panel.prop.lista_de_espera': 'Waitlist',
   'myOpenings.panel.prop.convidar_comunidade': 'Invite to the community',
   'myOpenings.panel.prop.pendente': 'Pending',
+  'myOpenings.panel.prop.decisao_manual': 'Manual decision',
+  'myOpenings.panel.noCohort': 'No cohort to compare: {n} application(s) with a complete objective evaluation, and the floor of the opening needs at least {min}. The decision is manual, by the management with the opening owner. Reference: the floor for support openings is {ref}.',
   'myOpenings.logNote': 'Every time the list or an application is opened, the access is logged, as the LGPD requires.',
   'myOpenings.loading': 'Loading applications...',
   'myOpenings.loginRequired': 'Sign in to see your openings.',

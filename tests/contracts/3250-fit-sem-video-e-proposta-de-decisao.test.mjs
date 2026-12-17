@@ -97,7 +97,8 @@ test('D2. o piso é a faixa inferior do PERT sobre as médias objetivas completa
   const c = cap('_pilot_decision_proposal');
   assert.match(c, /SELECT count\(\*\)::int AS n, min\(x\.media\) AS mn, avg\(x\.media\) AS av, max\(x\.media\) AS mx INTO v_coorte FROM jsonb_to_recordset\(v_base\) AS x\(completa boolean, media numeric\) WHERE x\.completa AND x\.media IS NOT NULL;/,
     'a coorte do piso deixou de ser as médias objetivas completas');
-  assert.match(c, /IF v_coorte\.n > 0 THEN SELECT f\.alvo, f\.faixa_inferior INTO v_alvo, v_corte FROM public\._faixa_pert_do_corte\(v_coorte\.mn, v_coorte\.av, v_coorte\.mx\) f; END IF;/,
+  // D3 (GP 17/12/2026): abaixo da coorte mínima não há piso calculado (guard d3-coorte-minima).
+  assert.match(c, /IF v_coorte\.n > 0 AND NOT v_sem_coorte THEN SELECT f\.alvo, f\.faixa_inferior INTO v_alvo, v_corte FROM public\._faixa_pert_do_corte\(v_coorte\.mn, v_coorte\.av, v_coorte\.mx\) f; END IF;/,
     'o piso (v_corte) deixou de ser a faixa inferior da coorte');
   assert.match(c, /WHEN b\.media < v_corte THEN 'convidar_comunidade'/, 'o piso deixou de decidir pela faixa inferior');
   assert.match(c, /'cutoff', jsonb_build_object\('method', 'pert_band_lower', 'floor_is', 'band_lower', [^;]*'target', round\(v_alvo, 4\), 'band_lower', round\(v_corte, 4\), 'value', round\(v_corte, 4\)/,
@@ -120,7 +121,8 @@ test('D3. notas normalizadas, pesos e eliminação do fit', () => {
 test('D4. a ordem da classificação e o corte pelas vagas', () => {
   const c = cap('_pilot_decision_proposal');
   assert.match(c,
-    /CASE WHEN NOT b\.completa OR b\.media IS NULL OR v_corte IS NULL THEN 'pendente' WHEN b\.media < v_corte THEN 'convidar_comunidade' WHEN b\.n_fit = 0 OR b\.fit_norm IS NULL THEN 'pendente' WHEN jsonb_array_length\(b\.eliminatorios\) > 0 THEN 'convidar_comunidade' ELSE 'ranquear' END AS etapa/,
+    // D3 (GP 17/12/2026): abaixo da coorte mínima a etapa é 'decisao_manual', antes de olhar o piso (guard d3-coorte-minima).
+    /CASE WHEN NOT b\.completa OR b\.media IS NULL THEN 'pendente' WHEN v_sem_coorte THEN 'decisao_manual' WHEN v_corte IS NULL THEN 'pendente' WHEN b\.media < v_corte THEN 'convidar_comunidade' WHEN b\.n_fit = 0 OR b\.fit_norm IS NULL THEN 'pendente' WHEN jsonb_array_length\(b\.eliminatorios\) > 0 THEN 'convidar_comunidade' ELSE 'ranquear' END AS etapa/,
     'a ordem da classificação mudou');
   assert.match(c, /CASE WHEN f\.etapa = 'ranquear' THEN row_number\(\) OVER \(PARTITION BY f\.etapa = 'ranquear' ORDER BY f\.final DESC, f\.media DESC, f\.application_id\) END AS posicao/,
     'o ranking deixou de ser só dos ranqueáveis, pela nota final');

@@ -32,7 +32,7 @@ const SETUP_KEYS = ['agendaTitle', 'agendaHint', 'guide', 'noLink', 'currentLink
 const PANEL_KEYS = ['openBtn', 'title', 'hint', 'print', 'back', 'notPilot', 'cutoff', 'provisional', 'positions',
   'colObjective', 'colFit', 'colFinal', 'colProposal', 'locked', 'self', 'evaluator', 'partObjective', 'partFit',
   'subtotal', 'comment', 'ai', 'aiNone', 'strengths', 'redFlags', 'probe', 'proposalNote', 'prop.propor_aprovacao',
-  'prop.lista_de_espera', 'prop.convidar_comunidade', 'prop.pendente'];
+  'prop.lista_de_espera', 'prop.convidar_comunidade', 'prop.pendente', 'prop.decisao_manual', 'noCohort'];
 
 const MV_I18N = {
   heading: t('myOpenings.heading', lang),
@@ -341,6 +341,13 @@ const MV_I18N = {
     const ordem = [...apps].sort((x, y) => (Number(x.rank) || 999) - (Number(y.rank) || 999));
     const provisorio = data?.cutoff_provisional === true ? ` (${esc(P('provisional'))})` : '';
     const corte = data?.cutoff === null || data?.cutoff === undefined ? '—' : num(data.cutoff);
+    // D3 (GP 17/12/2026): abaixo da coorte mínima, não há piso da vaga; a decisão é manual, com a referência.
+    const semCoorte = data?.cutoff_below_min_cohort === true
+      ? `<p class="text-xs mt-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900" data-testid="mv-panel-no-cohort">${esc(P('noCohort')
+          .replace('{n}', texto(data?.cutoff_cohort_n) || '0')
+          .replace('{min}', texto(data?.cutoff_min_cohort) || '—')
+          .replace('{ref}', data?.cutoff_reference_floor == null ? '—' : num(data.cutoff_reference_floor)))}</p>`
+      : '';
     const body = $('mv-panel-body');
     if (!body) return;
     body.innerHTML = `
@@ -349,6 +356,7 @@ const MV_I18N = {
         <p class="text-xs text-[var(--text-muted)] mt-1">${esc(P('hint'))}</p>
         <p class="text-xs text-[var(--text-muted)] mt-1">${esc(P('cutoff'))} ${esc(corte)}${provisorio}
           · ${esc(P('positions'))} ${esc(texto(data?.positions_available) || '—')} · ${esc(P('proposalNote'))}</p>
+        ${semCoorte}
       </header>
       <div class="bg-white border border-[var(--border)] rounded-2xl p-5 mb-6 overflow-x-auto">
         <table class="w-full text-sm">

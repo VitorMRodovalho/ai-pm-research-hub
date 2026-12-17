@@ -8771,6 +8771,8 @@ const ptBR: Record<string, string> = {
   'myOpenings.panel.prop.lista_de_espera': 'Lista de espera',
   'myOpenings.panel.prop.convidar_comunidade': 'Convidar para a comunidade',
   'myOpenings.panel.prop.pendente': 'Pendente',
+  'myOpenings.panel.prop.decisao_manual': 'Decisão manual',
+  'myOpenings.panel.noCohort': 'Sem coorte para comparar: {n} candidatura(s) com objetiva completa, e o piso da vaga pede ao menos {min}. A decisão é manual, da gestão com o dono da vaga. Referência: o piso das vagas de apoio é {ref}.',
   'myOpenings.logNote': 'Cada abertura da lista e de uma candidatura fica registrada, como pede a LGPD.',
   'myOpenings.loading': 'Carregando as candidaturas...',
   'myOpenings.loginRequired': 'Entre na plataforma para ver as suas vagas.',
