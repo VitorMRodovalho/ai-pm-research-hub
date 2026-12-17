@@ -8762,6 +8762,8 @@ const esLATAM: Record<string, string> = {
   'myOpenings.panel.prop.lista_de_espera': 'Lista de espera',
   'myOpenings.panel.prop.convidar_comunidade': 'Invitar a la comunidad',
   'myOpenings.panel.prop.pendente': 'Pendiente',
+  'myOpenings.panel.prop.decisao_manual': 'Decisión manual',
+  'myOpenings.panel.noCohort': 'Sin cohorte para comparar: {n} candidatura(s) con la evaluación objetiva completa, y el piso de la vacante requiere al menos {min}. La decisión es manual, de la gestión con el dueño de la vacante. Referencia: el piso de las vacantes de apoyo es {ref}.',
   'myOpenings.logNote': 'Cada vez que se abre la lista o una candidatura, el acceso queda registrado, como exige la LGPD.',
   'myOpenings.loading': 'Cargando las candidaturas...',
   'myOpenings.loginRequired': 'Inicia sesión para ver tus vacantes.',
