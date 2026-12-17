@@ -6698,6 +6698,7 @@ const enUS: Record<string, string> = {
   'admin.selection.modal.videosNoAiScoreYet': 'AI subjective scoring not implemented yet — substrate in progress (B-full).',
   'admin.selection.modal.videosRestricted': 'Videos for this application are available to the cycle lead and evaluators.',
   'admin.selection.modal.videosRecused': 'You are a candidate in this cycle: videos are blocked due to a conflict of interest.',
+  'admin.selection.modal.videosLockedUntilCut': 'The video opens after the second objective evaluation confirms the cut. The application was invited early, after the first evaluation.',
   // #2393 A1: estado da candidatura de vaga piloto da linha na ficha da gestão
   'admin.selection.modal.pilotDecision': 'Line pilot application: the decision comes after the three scores (objective review, line video and fit conversation). Only withdrawal, cancellation and early rejection, with the reason in the feedback field, apply here.',
   'admin.selection.modal.pilotEvaluate': 'Line pilot application: it is not evaluated in this tab or by the cycle committee. Management assigns each part in the Evaluators tab, and whoever receives it evaluates in My evaluations. In the objective part (résumé), the line leader may be one of the two evaluators and the other is from outside the line; the video is evaluated by two people from outside the line; the fit belongs to the line leader.',

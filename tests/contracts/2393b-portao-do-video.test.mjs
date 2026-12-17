@@ -98,11 +98,12 @@ test('#2393b S (tela): a recusa vira aviso na aba Vídeos, antes do ramo de erro
   assert.ok(i > 0, 'loadVideoScreenings sumiu da tela');
   const funcao = tela.slice(i, tela.indexOf('async function loadPmiProfile(', i));
   assert.match(funcao,
-    /if \(error\) throw error; if \(data\?\.error === 'Unauthorized' \|\| data\?\.error === 'recused_conflict_of_interest'\) \{ const notice = data\.error === 'Unauthorized' \? T\.modal\.videosRestricted : T\.modal\.videosRecused; container\.innerHTML = `[^`]*\$\{esc\(notice\)\}[^`]*`; return; \} if \(data\?\.error\) throw new Error\(data\.error\);/,
+    // #3371 fase 3: a terceira recusa (vídeo convidado cedo, antes do corte) entrou no mesmo ramo, com o seu aviso.
+    /if \(error\) throw error; if \(data\?\.error === 'Unauthorized' \|\| data\?\.error === 'recused_conflict_of_interest' \|\| data\?\.error === 'video_locked_until_cut'\) \{ const notice = data\.error === 'Unauthorized' \? T\.modal\.videosRestricted : data\.error === 'video_locked_until_cut' \? T\.modal\.videosLockedUntilCut : T\.modal\.videosRecused; container\.innerHTML = `[^`]*\$\{esc\(notice\)\}[^`]*`; return; \} if \(data\?\.error\) throw new Error\(data\.error\);/,
     'a recusa do portão voltou a cair no ramo de erro (ou o aviso não é o da recusa)');
   for (const dic of ['pt-BR', 'en-US', 'es-LATAM']) {
     const src = readFileSync(resolve(ROOT, `src/i18n/${dic}.ts`), 'utf8');
-    for (const chave of ['videosRestricted', 'videosRecused']) {
+    for (const chave of ['videosRestricted', 'videosRecused', 'videosLockedUntilCut']) {
       assert.match(src, new RegExp(`'admin\\.selection\\.modal\\.${chave}': '[^']{20,}'`), `${dic}: falta ${chave}`);
     }
   }
