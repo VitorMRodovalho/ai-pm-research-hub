@@ -7798,7 +7798,7 @@ const enUS: Record<string, string> = {
   'pmi.onboarding.liveChosenBody': 'The scheduling link was sent by email.',
   'pmi.onboarding.videoUploadHint': 'Accepted formats: MP4, MOV, WebM. Max size: 500MB. Videos are saved to a private Google Drive of the Núcleo team. Automatic virus scan.',
   // #2393 (ADR-0134, D4): aviso no lugar do vídeo, texto aprovado pelo GP em 03/11/2026.
-  'pmi.onboarding.noVideoScopeNotice': 'For this opening, the next steps are arranged with the line leader, and you will be contacted by email.',
+  'pmi.onboarding.videoAfterCutNotice': 'The videos and the conversation come after the objective evaluation. If your application moves to the next stage, the invitation arrives by email, with the deadline and the option of a live conversation.',
   // #2393 A2: o portal da candidatura de vaga piloto da linha
   'pmi.onboarding.introPilot': 'Your application for {opening} was received. The opening runs from {start} to {end}. Use this page to follow the process and complete your registration.',
   'pmi.onboarding.introApproved': 'Your application as {role} was approved in cycle {cycle}. Use this page to see which e-mail to sign in with and what is left, if anything.',

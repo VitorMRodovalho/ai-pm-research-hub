@@ -202,8 +202,8 @@ const CHAMADORES = [
   'submit_evaluation', '_get_peer_review_eligibility', '_selection_cutoff_pending_cron',
   'notify_selection_cutoff_approved', '_compute_pert_cutoff_core', 'recompute_application_status',
   'calculate_rankings', 'recalculate_cycle_rankings', 'get_selection_rankings', 'detect_stuck_selection_funnel',
-  // #2393 fatia 3, D4: o trigger que tira o vídeo do token de candidatura de vaga piloto.
-  '_token_de_candidatura_sem_video_no_piloto',
+  // #2393 fatia 3, D4: o trigger que tirava o vídeo do token só do piloto saiu daqui na #3371 fase 1, quando a
+  // regra passou a valer nas duas trilhas (guard 3371-video-depois-do-corte).
   // #2393 A1: as travas do piloto na decisão, na entrevista e no token de agendamento (guard 2393h).
   'admin_update_application', 'schedule_interview', '_issue_interview_booking_token_core',
   // #2393 A3 e A4: o link do portal do piloto vale o processo, e o líder não recebe o e-mail (guard 2393i).

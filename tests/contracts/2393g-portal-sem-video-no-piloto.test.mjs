@@ -49,7 +49,8 @@ test('#2393g: a seção de vídeo e entrevista inteira fica no bloco do escopo, 
     assert.ok(texto.includes(marca), `a seção condicionada não traz ${marca}`);
   }
   // #2393 A2: na candidatura piloto, a jornada da vaga (guard 2393l) ocupa esse lugar; o aviso fica para as outras.
-  assert.match(SRC, /\{!hasVideoScope && !isLinePilot && !isApprovedApp && \( <section data-testid="no-video-scope-notice" [^>]*> <p [^>]*>\{T\('pmi\.onboarding\.noVideoScopeNotice'\)\}<\/p> <\/section> \)\}/,
+  // #3371 fase 1: na trilha geral o aviso diz que o vídeo vem depois do corte, por convite.
+  assert.match(SRC, /\{!hasVideoScope && !isLinePilot && !isApprovedApp && \( <section data-testid="no-video-scope-notice" [^>]*> <p [^>]*>\{T\('pmi\.onboarding\.videoAfterCutNotice'\)\}<\/p> <\/section> \)\}/,
     'sem o escopo, o aviso neutro não ocupa o lugar');
 });
 
@@ -64,12 +65,12 @@ test('#2393g: os botões de vídeo e entrevista não aparecem fora do bloco do e
 test('#2393g: a chave do aviso existe nos 3 dicionários', () => {
   for (const l of ['pt-BR', 'en-US', 'es-LATAM']) {
     const d = readFileSync(resolve(ROOT, `src/i18n/${l}.ts`), 'utf8');
-    assert.match(d, /^ {2}'pmi\.onboarding\.noVideoScopeNotice': '[^']{20,}',$/m, `${l}: falta a chave do aviso`);
+    assert.match(d, /^ {2}'pmi\.onboarding\.videoAfterCutNotice': '[^']{20,}',$/m, `${l}: falta a chave do aviso`);
   }
 });
 
 test('#2393g: o texto do aviso em pt-BR é o aprovado pelo GP', () => {
   const d = readFileSync(resolve(ROOT, 'src/i18n/pt-BR.ts'), 'utf8');
-  assert.match(d, /^ {2}'pmi\.onboarding\.noVideoScopeNotice': 'Nesta vaga, as próximas etapas são combinadas com o líder da linha, e o contato chega por e-mail\.',$/m,
+  assert.match(d, /^ {2}'pmi\.onboarding\.videoAfterCutNotice': 'Os vídeos e a conversa vêm depois da avaliação objetiva\. Se a sua candidatura seguir para a próxima etapa, o convite chega por e-mail, com o prazo e a opção de conversar ao vivo\.',$/m,
     'o texto do aviso mudou sem nova aprovação');
 });
