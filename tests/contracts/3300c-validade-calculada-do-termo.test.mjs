@@ -84,7 +84,7 @@ test('#3300c T: perfil, certificados e painel mostram a vigência do vínculo e 
     const i = readFileSync(resolve(ROOT, `src/i18n/${lang}.ts`), 'utf8');
     for (const k of ['profile.volunteerValid.title', 'profile.volunteerValid.until', 'profile.volunteerValid.headerOutdated',
       'certificates.termValidUntil', 'certificates.termHeaderOutdated']) {
-      assert.match(i, new RegExp(`'${k.replace(/\./g, '\\.')}': '`), `${lang}: falta ${k}`);
+      assert.ok(i.includes(`'${k}': '`), `${lang}: falta ${k}`);
     }
     assert.match(i, /'profile\.volunteerValid\.until': '[^']*\{date\}/, `${lang}: a vigência sem a data`);
     // o banner de pendência não fala mais em "deste ano" (#3300: o termo não vence com o ano)
