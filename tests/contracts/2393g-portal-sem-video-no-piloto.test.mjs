@@ -71,6 +71,6 @@ test('#2393g: a chave do aviso existe nos 3 dicionários', () => {
 
 test('#2393g: o texto do aviso em pt-BR é o aprovado pelo GP', () => {
   const d = readFileSync(resolve(ROOT, 'src/i18n/pt-BR.ts'), 'utf8');
-  assert.match(d, /^ {2}'pmi\.onboarding\.videoAfterCutNotice': 'Os vídeos e a conversa vêm depois da avaliação objetiva\. Se a sua candidatura seguir para a próxima etapa, o convite chega por e-mail, com o prazo e a opção de conversar ao vivo\.',$/m,
+  assert.match(d, /^ {2}'pmi\.onboarding\.videoAfterCutNotice': 'Os vídeos e a conversa vêm depois da avaliação objetiva\. Se a sua candidatura seguir para a próxima etapa, o convite chega por e-mail, com o prazo e a opção de conversar ao vivo\. Quando a primeira avaliação passa do corte com folga, o convite do vídeo pode chegar antes da segunda, que ainda confirma se você segue\.',$/m,
     'o texto do aviso mudou sem nova aprovação');
 });

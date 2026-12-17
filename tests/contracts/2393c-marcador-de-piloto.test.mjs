@@ -223,6 +223,8 @@ const CHAMADORES = [
   'submit_video_answers_via_token', 'choose_live_interview_via_token',
   // #3351: a gestão substitui a nota de fit só no piloto (guard 3351-substituir-fit-e-objetiva-no-fit).
   'supersede_fit_evaluation',
+  // #3371 fase 1b: o convite cedo ao vídeo é só da trilha geral (guard 3371b-convite-cedo-ao-video).
+  '_motivo_sem_convite_cedo', '_convidar_cedo_para_video_cron',
 ].sort();
 
 test('#2393c S: as funções que chamam o helper são exatamente as auditadas', () => {
