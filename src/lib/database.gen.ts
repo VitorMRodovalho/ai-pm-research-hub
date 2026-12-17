@@ -33622,6 +33622,18 @@ export type Database = {
         Returns: Json
       }
       _consent_nudge_cron: { Args: Record<PropertyKey, never>; Returns: Json }
+      _convidado_ao_video: {
+        Args: { p_application_id: string }
+        Returns: boolean
+      }
+      _convidar_cedo_para_video: {
+        Args: { p_actor_id: string; p_application_id: string; p_source: string }
+        Returns: Json
+      }
+      _convidar_cedo_para_video_cron: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       _convidar_para_video: {
         Args: { p_actor_id: string; p_application_id: string; p_source: string }
         Returns: Json
@@ -33963,6 +33975,10 @@ export type Database = {
       _member_term_has_image_clause: {
         Args: { p_member_id: string }
         Returns: boolean
+      }
+      _motivo_sem_convite_cedo: {
+        Args: { p_application_id: string }
+        Returns: string
       }
       _na_avaliacao_geral: {
         Args: { p_application_id: string }

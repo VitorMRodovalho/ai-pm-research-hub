@@ -7798,7 +7798,7 @@ const esLATAM: Record<string, string> = {
   'pmi.onboarding.liveChosenBody': 'El enlace para agendar fue enviado por correo.',
   'pmi.onboarding.videoUploadHint': 'Formatos aceptados: MP4, MOV, WebM. Tamaño máximo: 500MB. Los videos se guardan en Google Drive privado del equipo Núcleo. Verificación antivirus automática.',
   // #2393 (ADR-0134, D4): aviso no lugar do vídeo, texto aprovado pelo GP em 03/11/2026.
-  'pmi.onboarding.noVideoScopeNotice': 'En esta vacante, las próximas etapas se acuerdan con quien lidera la línea, y el contacto llega por correo electrónico.',
+  'pmi.onboarding.videoAfterCutNotice': 'Los videos y la conversación vienen después de la evaluación objetiva. Si su candidatura pasa a la siguiente etapa, la invitación llega por correo electrónico, con el plazo y la opción de conversar en vivo. Cuando la primera evaluación supera el corte con holgura, la invitación al video puede llegar antes de la segunda, que todavía confirma si usted sigue.',
   // #2393 A2: o portal da candidatura de vaga piloto da linha
   'pmi.onboarding.introPilot': 'Su candidatura a la vacante {opening} fue recibida. La vacante va del {start} al {end}. Use esta página para seguir el proceso y completar su registro.',
   'pmi.onboarding.introApproved': 'Su candidatura como {role} fue aprobada en el ciclo {cycle}. Use esta página para ver con qué correo ingresar y lo que falta, si falta algo.',

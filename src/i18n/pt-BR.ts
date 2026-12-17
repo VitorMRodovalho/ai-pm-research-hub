@@ -7806,7 +7806,7 @@ const ptBR: Record<string, string> = {
   'pmi.onboarding.liveChosenBody': 'O link para marcar o horário foi enviado por e-mail.',
   'pmi.onboarding.videoUploadHint': 'Formatos aceitos: MP4, MOV, WebM. Tamanho máximo: 500MB. Os vídeos são salvos em Google Drive privado da equipe Núcleo. Verificação anti-vírus automática.',
   // #2393 (ADR-0134, D4): aviso no lugar do vídeo, texto aprovado pelo GP em 03/11/2026.
-  'pmi.onboarding.noVideoScopeNotice': 'Nesta vaga, as próximas etapas são combinadas com o líder da linha, e o contato chega por e-mail.',
+  'pmi.onboarding.videoAfterCutNotice': 'Os vídeos e a conversa vêm depois da avaliação objetiva. Se a sua candidatura seguir para a próxima etapa, o convite chega por e-mail, com o prazo e a opção de conversar ao vivo. Quando a primeira avaliação passa do corte com folga, o convite do vídeo pode chegar antes da segunda, que ainda confirma se você segue.',
   // #2393 A2: o portal da candidatura de vaga piloto da linha
   'pmi.onboarding.introPilot': 'Sua candidatura à vaga {opening} foi recebida. A vaga vai de {start} a {end}. Use esta página para acompanhar o processo e completar seu cadastro.',
   'pmi.onboarding.introApproved': 'Sua candidatura como {role} foi aprovada no ciclo {cycle}. Use esta página para ver com qual e-mail entrar e o que falta, se faltar algo.',

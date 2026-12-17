@@ -1309,7 +1309,7 @@ export default function PMIOnboardingPortal({
       {/* #2393 D4: sem o escopo de vídeo, um aviso neutro no lugar da seção de vídeo e entrevista */}
       {!hasVideoScope && !isLinePilot && !isApprovedApp && (
         <section data-testid="no-video-scope-notice" className="bg-gray-50 border border-gray-200 rounded-xl p-6">
-          <p className="text-sm text-gray-700">{T('pmi.onboarding.noVideoScopeNotice')}</p>
+          <p className="text-sm text-gray-700">{T('pmi.onboarding.videoAfterCutNotice')}</p>
         </section>
       )}
 
