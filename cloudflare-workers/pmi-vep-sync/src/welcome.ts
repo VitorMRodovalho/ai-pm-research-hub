@@ -27,6 +27,7 @@ export interface DispatchWelcomeOpts {
   opportunity_title?: string | null;  // #2847: the email names the opening
   evaluation_track?: string | null;   // #2393 A3: the line pilot opening has its own email
   video_invite_by?: string | null;    // #2393 A3: the date the pilot email promises (YYYY-MM-DD)
+  active_member?: boolean;            // #3370: an active member applying to another opening is not a newcomer
   chapter: string | null;
   token: string;
 }
@@ -42,7 +43,11 @@ export async function dispatchWelcome(
   // #2393 A3 (ADR-0134): the line pilot opening sends its own email, with the steps and the promised date of the
   // video invitation. Without that date there is nothing to promise, so the general email stays.
   const pilot = opts.evaluation_track === 'line_pilot' && Boolean(opts.video_invite_by);
-  const templateSlug = pilot ? 'pmi_welcome_line_pilot' : 'pmi_welcome_with_token';
+  // #3370: an active member gets a short confirmation with the next step instead of the welcome. Same variables,
+  // same pilot rule; only the text changes (no registration to redo, consent stays per application and optional).
+  const templateSlug = opts.active_member
+    ? (pilot ? 'pmi_application_member_received_pilot' : 'pmi_application_member_received')
+    : (pilot ? 'pmi_welcome_line_pilot' : 'pmi_welcome_with_token');
 
   const variables = {
     first_name: extractFirstName(opts.applicant_name),
