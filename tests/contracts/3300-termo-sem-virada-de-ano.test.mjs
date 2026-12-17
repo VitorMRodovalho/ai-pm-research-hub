@@ -31,7 +31,8 @@ test('#3300 sign_volunteer_agreement: already_signed comes from a live issued te
 
 test('#3300 check_my_tcv_readiness: signed=true comes from a live issued term of any year', () => {
   const FN = body('check_my_tcv_readiness');
-  const m = FN.match(/SELECT EXISTS \(\s*SELECT 1 FROM certificates\s+([\s\S]*?)\) INTO v_has_signed;\s*IF v_has_signed THEN\s*RETURN jsonb_build_object\('applicable', true, 'signed', true/);
+  const m = FN.match(/SELECT EXISTS \(\s*SELECT 1 FROM certificates\s+([\s\S]*?)\) INTO v_has_signed;\s*IF v_has_signed THEN\s*(?:v_validade := public\._volunteer_term_validity\(v_member\.id\);\s*)?RETURN jsonb_build_object\('applicable', true, 'signed', true/);
+  // fatia 3 (#3300): entre a condição e o retorno cabe só a leitura da validade calculada, que não decide 'signed'.
   assert.ok(m, 'signed=true must be fed by the v_has_signed EXISTS');
   assert.match(m[1], /status = 'issued' AND revoked_at IS NULL/);
   assert.doesNotMatch(m[1], /cycle|YEAR/i);

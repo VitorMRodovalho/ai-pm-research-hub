@@ -1583,7 +1583,7 @@ const ptBR: Record<string, string> = {
   'profile.signatureHint': 'Usada em certificados e documentos gerados pela plataforma.',
   'profile.noSignature': 'Nenhuma assinatura',
   'profile.volunteerBanner.title': 'Termo de Voluntariado Pendente',
-  'profile.volunteerBanner.description': 'Você ainda não assinou o termo de voluntariado deste ano. Assine para manter sua conformidade.',
+  'profile.volunteerBanner.description': 'Você ainda não assinou o termo de voluntariado. Assine para manter sua conformidade.',
   'profile.volunteerBanner.action': 'Assinar Termo',
   'profile.volunteerBanner.missingLabel': 'Campos obrigatórios pendentes: ',
   'profile.volunteerBanner.fillAction': '✏️ Preencher',
@@ -5898,7 +5898,7 @@ const ptBR: Record<string, string> = {
   'volunteer.paused.profileHint': 'Aproveite para revisar seu perfil enquanto isso.',
   'volunteer.paused.backCta': 'Voltar ao meu espaço',
   'profile.volunteerBanner.rejectedTitle': 'Termo de Voluntariado devolvido',
-  'profile.volunteerBanner.rejectedDescription': 'Seu termo deste ano foi devolvido e precisa ser reassinado. Revise seus dados e assine novamente.',
+  'profile.volunteerBanner.rejectedDescription': 'Seu termo foi devolvido e precisa ser reassinado. Revise seus dados e assine novamente.',
   'profile.volunteerBanner.rejectedAction': 'Reassinar',
   // --- Wave 4 Slice 2 (B2/B3/B6) — affiliation farol + volunteer-agreement i18n ---
   // B2: PMI affiliation status farol (member-side, /profile)
@@ -5913,6 +5913,12 @@ const ptBR: Record<string, string> = {
   'profile.affiliation.renewCta': 'Renovar no pmi.org',
   // B3: rationale line on the /profile pending-term banner (mirrors the volunteer-agreement gate)
   'profile.volunteerBanner.fieldsRationale': 'Esses dados são exigidos pela Lei nº 9.608/1998 e pela LGPD, e usados apenas no Termo de Voluntariado e na comunicação institucional.',
+  // #3300 fatia 3: vigência lida do vínculo, não do período impresso no termo
+  'profile.volunteerValid.title': 'Termo de Voluntariado em dia',
+  'profile.volunteerValid.until': 'Válido até o fim do seu vínculo de voluntário: {date}.',
+  'profile.volunteerValid.headerOutdated': 'O período impresso no PDF do termo está desatualizado. O que vale é o seu vínculo: você não precisa se candidatar de novo.',
+  'certificates.termValidUntil': 'Vigência: até o fim do seu vínculo de voluntário ({date}).',
+  'certificates.termHeaderOutdated': 'O período impresso no PDF está desatualizado. O que vale é o seu vínculo: você não precisa se candidatar de novo.',
   // B6: volunteer-agreement.astro login gate + missing-fields block (were hardcoded)
   'volunteer.loginRequired': 'Login necessário',
   'volunteer.loginButton': 'Entrar',

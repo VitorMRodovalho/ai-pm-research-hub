@@ -34327,6 +34327,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      _volunteer_term_validity: { Args: { p_member_id: string }; Returns: Json }
       _wiki_can_author: {
         Args: { p_initiative: string; p_member: string }
         Returns: boolean

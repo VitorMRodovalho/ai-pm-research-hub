@@ -141,7 +141,12 @@ const langPrefix = lang === 'pt-BR' ? '' : lang === 'en-US' ? '/en' : '/es';
     renderCountersignQueue(sb, lang).catch((e) => console.warn('countersign queue', e));
 
     try {
-      const { data, error } = await sb.rpc('get_my_certificates', { p_include_volunteer_agreements: true });
+      // #3300 fatia 3: a vigência do termo vem do vínculo de voluntário (check_my_tcv_readiness), não do período
+      // impresso no PDF. Falhar aqui não esconde os certificados.
+      const [{ data, error }, termo] = await Promise.all([
+        sb.rpc('get_my_certificates', { p_include_volunteer_agreements: true }),
+        sb.rpc('check_my_tcv_readiness').then((r: any) => r?.data || null, () => null),
+      ]);
       if (error) throw error;
       if (!data?.length) {
         container.innerHTML = `<div class="text-center py-12">
@@ -170,6 +175,14 @@ const langPrefix = lang === 'pt-BR' ? '' : lang === 'en-US' ? '/en' : '/es';
           ? `<div class="mt-2 rounded-lg bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 px-3 py-2 text-[11px] text-orange-800 dark:text-orange-300">
               ${c.revoked_reason ? `<div><span class="font-semibold">${t('certificates.rejectedReason', lang)}:</span> ${esc(c.revoked_reason)}</div>` : ''}
               <a href="${(typeof window !== 'undefined' && (window as any).__LANG_PREFIX) || ''}/volunteer-agreement" class="inline-block mt-1 font-semibold text-orange-700 dark:text-orange-300 underline">${t('certificates.rejectedResign', lang)} \u2192</a>
+            </div>`
+          : '';
+        const isCurrentTerm = c.type === 'volunteer_agreement' && !isRejected && termo?.signed === true
+          && termo?.valid_until && termo?.certificate_id === c.id;
+        const termNote = isCurrentTerm
+          ? `<div data-testid="cert-term-valid-until" class="mt-2 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 px-3 py-2 text-[11px] text-emerald-800 dark:text-emerald-300">
+              <div>${esc(t('certificates.termValidUntil', lang).replace('{date}', fmtDate(String(termo.valid_until), lang)))}</div>
+              ${termo.header_outdated === true ? `<div class="mt-1">${esc(t('certificates.termHeaderOutdated', lang))}</div>` : ''}
             </div>`
           : '';
         const certPayload: CertificateData & { id?: string } = {
@@ -213,6 +226,7 @@ const langPrefix = lang === 'pt-BR' ? '' : lang === 'en-US' ? '/en' : '/es';
             </div>
           </div>
           ${rejectedNote}
+          ${termNote}
         </div>`;
       }).join('');
 

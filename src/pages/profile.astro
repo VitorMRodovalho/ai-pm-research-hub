@@ -54,6 +54,8 @@ const PROFILE_I18N = {
   vaRejectedTitle: t('profile.volunteerBanner.rejectedTitle', lang),
   vaRejectedDesc: t('profile.volunteerBanner.rejectedDescription', lang),
   vaRejectedAction: t('profile.volunteerBanner.rejectedAction', lang),
+  vaValidUntil: t('profile.volunteerValid.until', lang),
+  vaHeaderOutdated: t('profile.volunteerValid.headerOutdated', lang),
   fieldSecondaryEmail: t('profile.field.secondaryEmail', lang),
   fieldCycleLink: t('profile.field.cycleLink', lang),
   fieldTrailCourse: t('profile.field.trailCourse', lang),
@@ -272,6 +274,18 @@ const PROFILE_I18N = {
         <a id="va-action-btn" href={`${langPrefix}/volunteer-agreement`} class="flex-shrink-0 px-3 py-1.5 rounded-lg bg-amber-500 text-white text-xs font-semibold no-underline hover:bg-amber-600 transition-colors">
           {t('profile.volunteerBanner.action', lang)}
         </a>
+      </div>
+    </div>
+
+    <!-- #3300 fatia 3: termo assinado. A vigência vem do vínculo de voluntário, não do PDF. -->
+    <div id="va-valid" data-testid="va-valid" class="hidden mb-5 rounded-xl border border-emerald-300 bg-emerald-50 dark:bg-emerald-900/20 dark:border-emerald-700 p-4">
+      <div class="flex items-start gap-3">
+        <span class="text-xl flex-shrink-0">✅</span>
+        <div class="flex-1">
+          <div class="font-bold text-sm text-emerald-800 dark:text-emerald-300">{t('profile.volunteerValid.title', lang)}</div>
+          <p id="va-valid-until" class="text-xs text-emerald-700 dark:text-emerald-400 mt-0.5"></p>
+          <p id="va-valid-header" class="hidden text-xs text-emerald-700 dark:text-emerald-400 mt-1"></p>
+        </div>
       </div>
     </div>
 
@@ -666,6 +680,21 @@ const PROFILE_I18N = {
       const res = await sb.rpc('check_my_tcv_readiness');
       readiness = res?.data || null;
     } catch (_) { return; /* RPC failed → leave banner hidden */ }
+    // #3300 fatia 3: quem assinou vê até quando o termo vale, lido do vínculo, e o aviso quando o período
+    // impresso no PDF ficou para trás (um voluntário leu a data do PDF e concluiu que teria de se candidatar de novo).
+    if (readiness?.applicable && readiness.signed && readiness.valid_until) {
+      const untilEl = document.getElementById('va-valid-until');
+      const headerEl = document.getElementById('va-valid-header');
+      const dt = new Date(String(readiness.valid_until).slice(0, 10) + 'T12:00:00');
+      const when = Number.isNaN(dt.getTime()) ? String(readiness.valid_until)
+        : dt.toLocaleDateString(PROFILE_I18N.dateLocale || 'pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      if (untilEl) untilEl.textContent = String(PROFILE_I18N.vaValidUntil || '').replace('{date}', when);
+      if (headerEl && readiness.header_outdated === true) {
+        headerEl.textContent = PROFILE_I18N.vaHeaderOutdated || '';
+        headerEl.classList.remove('hidden');
+      }
+      document.getElementById('va-valid')?.classList.remove('hidden');
+    }
     if (!readiness || !readiness.applicable || readiness.signed) return;
 
     const banner = document.getElementById('va-banner');
