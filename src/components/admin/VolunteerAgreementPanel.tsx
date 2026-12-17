@@ -47,6 +47,15 @@ interface MemberRow {
   // #2106: population by instrument; a row of someone who left appears only through the pending term
   is_active?: boolean;
   has_volunteer_engagement?: boolean;
+  // #3300 fatia 3: validade calculada (_volunteer_term_validity). valid_until vem do vínculo de voluntário,
+  // não do período impresso no termo (contract_end), que pode ter vindo da candidatura de janeiro.
+  term_validity?: {
+    state: 'valido' | 'versao_anterior' | 'inconsistente' | 'ausente' | 'sem_vinculo';
+    valid: boolean;
+    valid_until: string | null;
+    header_outdated: boolean;
+    previous_version: boolean;
+  } | null;
 }
 
 interface TemplateData {
@@ -135,6 +144,9 @@ const L: Record<string, Record<string, string>> = {
     stateRejected: '↩️ Rejeitado — reassinar',
     stateReissuePending: '🔄 Reemitido — aguarda reassinatura',
     reissuePendingTitle: 'Termo anterior reemitido em {date}. O voluntário já assinou antes; aguarda a reassinatura do termo reemitido.',
+    validUntilLabel: 'vínculo até',
+    termState: { valido: 'válido', versao_anterior: 'versão anterior (vale)', inconsistente: 'cabeçalho desatualizado (vale)', ausente: 'sem termo', sem_vinculo: 'sem vínculo ativo' } as Record<string, string>,
+    termStateTitle: 'Validade calculada: o termo vale enquanto estiver emitido e não revogado (decisão T2, #3300). O período impresso no termo pode ter vindo da candidatura; a vigência real é a do vínculo de voluntário.',
     guestReissueTitle: 'Papel guest até a reassinatura (by design): sem termo vigente assinado não há autoridade. Ao reassinar, o novo termo captura papel e período do engagement e o papel promove sozinho.',
     actionSuccess: 'Ação registada com sucesso.',
     actionError: 'Erro ao executar a ação.',
@@ -207,6 +219,9 @@ const L: Record<string, Record<string, string>> = {
     stateRejected: '↩️ Rejected — re-sign',
     stateReissuePending: '🔄 Reissued — awaiting re-signature',
     reissuePendingTitle: 'Previous term reissued on {date}. The volunteer signed before; awaiting the re-signature of the reissued term.',
+    validUntilLabel: 'engagement until',
+    termState: { valido: 'valid', versao_anterior: 'previous version (valid)', inconsistente: 'outdated header (valid)', ausente: 'no agreement', sem_vinculo: 'no active engagement' } as Record<string, string>,
+    termStateTitle: 'Computed validity: the agreement holds while issued and not revoked (decision T2, #3300). The period printed on it may have come from the application; the real term is the volunteer engagement.',
     guestReissueTitle: 'Guest role until re-signature (by design): no signed term in force means no authority. Upon re-signing, the new term snapshots the engagement role and period and the role promotes on its own.',
     actionSuccess: 'Action recorded successfully.',
     actionError: 'Error performing the action.',
@@ -279,6 +294,9 @@ const L: Record<string, Record<string, string>> = {
     stateRejected: '↩️ Rechazado — volver a firmar',
     stateReissuePending: '🔄 Reemitido — espera nueva firma',
     reissuePendingTitle: 'Término anterior reemitido el {date}. El voluntario ya firmó antes; se espera la nueva firma del término reemitido.',
+    validUntilLabel: 'vínculo hasta',
+    termState: { valido: 'válido', versao_anterior: 'versión anterior (vale)', inconsistente: 'encabezado desactualizado (vale)', ausente: 'sin acuerdo', sem_vinculo: 'sin vínculo activo' } as Record<string, string>,
+    termStateTitle: 'Validez calculada: el acuerdo vale mientras esté emitido y no revocado (decisión T2, #3300). El período impreso puede haber venido de la postulación; la vigencia real es la del vínculo de voluntario.',
     guestReissueTitle: 'Rol guest hasta la nueva firma (by design): sin término vigente firmado no hay autoridad. Al volver a firmar, el nuevo término captura el rol y el período del engagement y el rol se promueve solo.',
     actionSuccess: 'Acción registrada con éxito.',
     actionError: 'Error al ejecutar la acción.',
@@ -1042,6 +1060,18 @@ export default function VolunteerAgreementPanel({ lang: propLang }: Props) {
                         {m.cycle_end && <span className="text-[var(--text-muted)]"> → {fmtDate(m.cycle_end)}</span>}
                       </>
                     ) : '—'}
+                    {m.term_validity && (
+                      <div data-testid="va-term-validity" className="mt-0.5" title={t.termStateTitle}>
+                        {m.term_validity.valid_until && (
+                          <span className="text-[var(--text-secondary)]">{t.validUntilLabel} {fmtDate(m.term_validity.valid_until)}</span>
+                        )}
+                        {m.term_validity.state !== 'valido' && (
+                          <span className={`ml-1 px-1 rounded text-[9px] font-semibold ${m.term_validity.state === 'ausente' ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'}`}>
+                            {t.termState[m.term_validity.state] || m.term_validity.state}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </td>
                   <td className="px-3 py-2 text-center whitespace-nowrap">
                     {/* W3c-ii: a rejected term takes priority — the member must re-sign */}
