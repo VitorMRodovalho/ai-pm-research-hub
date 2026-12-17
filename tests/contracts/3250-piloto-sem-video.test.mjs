@@ -31,7 +31,7 @@ test('#3250: a 76080 deixa de declarar a data do convite do vídeo', () => {
 
 test('#3250: o worker só promete o vídeo nas boas-vindas quando a vaga declara a data', () => {
   const w = maskJsComments(readFileSync(resolve(ROOT, 'cloudflare-workers/pmi-vep-sync/src/welcome.ts'), 'utf8')).replace(/\s+/g, ' ');
-  assert.match(w, /const pilot = opts\.evaluation_track === 'line_pilot' && Boolean\(opts\.video_invite_by\); const templateSlug = pilot \? 'pmi_welcome_line_pilot' : 'pmi_welcome_with_token';/,
+  assert.match(w, /const pilot = opts\.evaluation_track === 'line_pilot' && Boolean\(opts\.video_invite_by\); const templateSlug = opts\.active_member \? \(pilot \? 'pmi_application_member_received_pilot' : 'pmi_application_member_received'\) : \(pilot \? 'pmi_welcome_line_pilot' : 'pmi_welcome_with_token'\);/,
     'as boas-vindas do piloto (com a promessa do vídeo) deixaram de depender da data');
 });
 
