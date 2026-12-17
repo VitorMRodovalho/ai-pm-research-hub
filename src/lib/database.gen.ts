@@ -33532,6 +33532,10 @@ export type Database = {
         Args: { p_application_id: string; p_member_id: string; p_part: string }
         Returns: boolean
       }
+      _avisar_video_pronto_cron: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       _board_attachment_visible: { Args: { p_name: string }; Returns: boolean }
       _board_item_needs_curation: {
         Args: { p_item_id: string }

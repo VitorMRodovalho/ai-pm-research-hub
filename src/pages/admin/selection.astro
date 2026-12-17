@@ -197,6 +197,7 @@ const SEL_I18N = {
     videosNoAiScoreYet: t('admin.selection.modal.videosNoAiScoreYet', lang),
     videosRestricted: t('admin.selection.modal.videosRestricted', lang),
     videosRecused: t('admin.selection.modal.videosRecused', lang),
+    videosLockedUntilCut: t('admin.selection.modal.videosLockedUntilCut', lang),  // #3371 fase 3
     pilotDecision: t('admin.selection.modal.pilotDecision', lang),
     pilotEvaluate: t('admin.selection.modal.pilotEvaluate', lang),
     pilotInterview: t('admin.selection.modal.pilotInterview', lang),
@@ -3279,8 +3280,11 @@ const SEL_I18N = {
         p_application_id: applicationId,
       });
       if (error) throw error;
-      if (data?.error === 'Unauthorized' || data?.error === 'recused_conflict_of_interest') {
-        const notice = data.error === 'Unauthorized' ? T.modal.videosRestricted : T.modal.videosRecused;
+      if (data?.error === 'Unauthorized' || data?.error === 'recused_conflict_of_interest' || data?.error === 'video_locked_until_cut') {
+        // #3371 fase 3, regra 3: o vídeo convidado cedo fica fechado até a 2ª objetiva confirmar o corte.
+        const notice = data.error === 'Unauthorized' ? T.modal.videosRestricted
+          : data.error === 'video_locked_until_cut' ? T.modal.videosLockedUntilCut
+          : T.modal.videosRecused;
         container.innerHTML = `<div class="bg-gray-50 border border-gray-200 rounded-lg p-4 text-center text-sm text-[var(--text-muted)]">${esc(notice)}</div>`;
         return;
       }

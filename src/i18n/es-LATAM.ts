@@ -6699,6 +6699,7 @@ const esLATAM: Record<string, string> = {
   'admin.selection.modal.videosNoAiScoreYet': 'Evaluación subjetiva por IA aún no implementada — sustrato en construcción (B-full).',
   'admin.selection.modal.videosRestricted': 'Los videos de esta candidatura quedan con la coordinación y la evaluación del ciclo.',
   'admin.selection.modal.videosRecused': 'Usted es candidato(a) en este ciclo: los videos están bloqueados por conflicto de interés.',
+  'admin.selection.modal.videosLockedUntilCut': 'El video se abre después de que la segunda evaluación objetiva confirme el corte. La candidatura fue invitada antes, después de la primera evaluación.',
   // #2393 A1: estado da candidatura de vaga piloto da linha na ficha da gestão
   'admin.selection.modal.pilotDecision': 'Candidatura del piloto de la línea: la decisión sale después de las tres notas (evaluación objetiva, video de la línea y conversación de fit). Aquí solo valen el desistimiento, la cancelación y el rechazo anticipado, con el motivo en el campo de feedback.',
   'admin.selection.modal.pilotEvaluate': 'Candidatura del piloto de la línea: no se evalúa en esta pestaña ni por el comité del ciclo. La gestión asigna cada parte en la pestaña Evaluadores, y quien la recibe evalúa en Mis evaluaciones. En la parte objetiva (currículum), quien lidera la línea puede ser uno de los dos evaluadores y el otro es de fuera de la línea; el video lo evalúan dos personas de fuera de la línea; el fit es de quien lidera la línea.',

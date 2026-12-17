@@ -4,7 +4,7 @@
   "title": "ADR-0022 Notification Types Catalog (W1.6)",
   "description": "Source of truth for notifications.type → delivery_mode mapping. Producers and the SQL helper public._delivery_mode_for(text) reference this catalog. Contract test tests/contracts/adr-0022-delivery-mode.test.mjs ensures the SQL helper stays in sync. New types added to notifications must be added here in the same migration.",
   "version": "W1.10",
-  "updated_at": "2026-11-06",
+  "updated_at": "2026-12-17",
   "delivery_modes": {
     "transactional_immediate": "Sent within ~5 min via send-transactional-emails EF cron. Use for time-critical / high-priority notifications.",
     "digest_weekly": "Bundled into the single weekly digest, Monday 12:00 UTC (09:00 Brasilia), via generate_weekly_member_digest_cron. Default for most types.",
@@ -305,6 +305,14 @@
     "selection_relationship_declared": {
       "delivery_mode": "transactional_immediate",
       "rationale": "#3352: an evaluator declared a personal or professional relationship with a candidate before scoring. The active assignment of that evaluator on that application is withdrawn with a reason, and the management (manage_platform) gets one notification per recipient with the application id prefix and the opening, never a candidate name, an evaluator name or the nature of the relationship. Immediate, because another evaluator must be assigned and, when a score was already submitted, the case is a management decision. Not candidate-facing, so it honors suppress_all."
+    },
+    "selection_video_ready": {
+      "delivery_mode": "transactional_immediate",
+      "rationale": "#3371 phase 3: a candidate's video answers were delivered and, in the general track, the second objective evaluation confirmed the cut (owner's rule 3, 2026-12-17). The vacancy's interview owner (general track) or the active 'fit' evaluators (line pilot), falling back to the management (manage_platform), get ONE notification per video interview, with the application id prefix, the opening and the review deadline, never a candidate name or email. Immediate, because the review deadline (sla_policies selection_video_review) starts with it. Not candidate-facing, so it honors suppress_all."
+    },
+    "selection_video_review_overdue": {
+      "delivery_mode": "transactional_immediate",
+      "rationale": "#3371 phase 3: a video ready for review passed the review deadline (sla_policies selection_video_review) with no submitted interview or fit evaluation. The management (manage_platform) gets ONE notification per video interview, with the application id prefix and the opening, never a candidate name or email. Immediate, because the selection timeline is at stake. Not candidate-facing, so it honors suppress_all."
     }
   },
   "implementation": {

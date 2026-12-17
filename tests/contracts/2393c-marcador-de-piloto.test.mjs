@@ -225,6 +225,8 @@ const CHAMADORES = [
   'supersede_fit_evaluation',
   // #3371 fase 1b: o convite cedo ao vídeo é só da trilha geral (guard 3371b-convite-cedo-ao-video).
   '_motivo_sem_convite_cedo', '_convidar_cedo_para_video_cron',
+  // #3371 fase 3: o aviso de vídeo pronto separa geral (corte confirmado, dono da vaga) de piloto (avaliador 'fit').
+  '_avisar_video_pronto_cron',
 ].sort();
 
 test('#2393c S: as funções que chamam o helper são exatamente as auditadas', () => {
