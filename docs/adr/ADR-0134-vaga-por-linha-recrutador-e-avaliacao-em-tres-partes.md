@@ -129,6 +129,19 @@ Geral (Núcleo), organização e linha. A candidatura guarda o par pergunta e re
   interesse e o registro em `pii_access_log` são os da leitura por vaga. A proposta continua só proposta, e quem
   aprova é a gestão. O formulário de avaliação segue cego (#3250). Função: `get_opening_interview_panel`.
   Motivo: a fase de entrevistas da 76080 precisou de um dossiê em PDF fora da plataforma.
+- **Notas da entrevista do dono, 18/12/2026 (GP, #3382).** O fit é enviado antes da entrevista e trava ao ser
+  enviado. Na mesma aba, o dono anota por candidatura o que ouviu, sem mexer no fit. A nota não entra no cálculo.
+  - Quem escreve: só o dono.
+  - Quem lê: o dono lê as próprias notas, e a gestão lê as de todos.
+  - O que a gravação exige:
+    - a declaração "não" de relação com a pessoa (#3352);
+    - a candidatura aberta;
+    - os mesmos portões da leitura por vaga.
+  - Registros:
+    - O registro de auditoria guarda a mudança, nunca o texto.
+    - Cada leitura entra em `pii_access_log`.
+  - A anonimização da LGPD apaga as notas.
+  - Funções: `set_opening_interview_notes` e `get_opening_interview_notes`. Tabela: `selection_owner_interview_notes`.
 
 ### 7. Da aprovação à tribo
 

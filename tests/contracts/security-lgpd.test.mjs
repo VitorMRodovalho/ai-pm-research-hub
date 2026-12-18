@@ -42,6 +42,7 @@ const RPC_ONLY_TABLES = [
   'selection_interviews',
   'selection_diversity_snapshots',
   'onboarding_progress',
+  'selection_owner_interview_notes',
 ];
 
 for (const table of RPC_ONLY_TABLES) {

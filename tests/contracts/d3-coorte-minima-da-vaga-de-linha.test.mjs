@@ -69,7 +69,8 @@ test('D3 T: o painel recebe os campos e mostra o aviso nos 3 idiomas', () => {
   const tela = maskJsComments(readFileSync(join(ROOT, 'src/pages/minhas-vagas.astro'), 'utf8')).replace(/\s+/g, ' ');
   assert.match(tela, /const semCoorte = data\?\.cutoff_below_min_cohort === true \? `[^`]*data-testid="mv-panel-no-cohort"[^`]*P\('noCohort'\)/);
   assert.match(tela, /\$\{semCoorte\} <\/header>/, 'o aviso saiu do cabeçalho do painel');
-  assert.match(tela, /'prop\.decisao_manual', 'noCohort'\]/);
+  // #3382 acrescentou chaves depois de noCohort: o que importa é a chave estar na lista do painel.
+  assert.match(tela, /const PANEL_KEYS = \[[^\]]*'noCohort'[,\]]/, 'noCohort saiu da lista de textos do painel');
   for (const l of ['pt-BR', 'en-US', 'es-LATAM']) {
     const d = readFileSync(join(ROOT, `src/i18n/${l}.ts`), 'utf8');
     assert.match(d, /^ {2}'myOpenings\.panel\.prop\.decisao_manual': '[^']{5,}',$/m, `${l}: falta o rótulo`);
