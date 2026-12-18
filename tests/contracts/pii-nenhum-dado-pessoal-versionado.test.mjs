@@ -46,6 +46,7 @@ export const PERMITIDOS = new Set([
   'contato@pmigo.org.br',
   'dpo@pmigo.org.br',
   'certificacao@pmigo.org.br', // caixa da Diretoria de Certificacao do PMI-GO (pagina do grupo de estudos CPMAI)
+  'diretoriavoluntariado@pmigo.org.br', // caixa da Diretoria de Voluntariado do PMI-GO, leitora da via do termo (#2023)
   'presidencia@pmiam.org', 'presidencia@pmiba.org.br', 'presidencia@pmice.org.br',
   'presidencia@pmies.org.br', 'presidencia@pmigo.org.br', 'presidencia@pmimg.org.br',
   'presidencia@pmipe.org.br', 'presidencia@pmirio.org.br', 'presidencia@pmirs.org.br',
