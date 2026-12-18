@@ -301,8 +301,9 @@ if (import.meta.main) {
           return json({ ok: false, reason: "acao_desconhecida" }, 400);
       }
     } catch (e) {
-      console.error("[term-institutional-copy]", body.action, String(e));
-      return json({ ok: false, reason: "erro", detail: String(e).slice(0, 300) }, 500);
+      // #1966/CodeQL js/stack-trace-exposure: the exception goes to the function log, never to the response.
+      console.error("[term-institutional-copy]", body.action, e);
+      return json({ ok: false, reason: "erro" }, 500);
     }
   });
 }

@@ -147,6 +147,15 @@ test('#2023 M9 every net.http_post in the dispatchers uses only argument names p
   }
 });
 
+// CodeQL js/stack-trace-exposure (#1966 baseline): the catch-all logs the exception and answers a fixed reason.
+test('#2023 M10 the catch-all never puts the exception in the response', () => {
+  const i = EF.indexOf('} catch (e) {');
+  assert.ok(i >= 0, 'the handler has a catch-all');
+  const bloco = EF.slice(i, EF.indexOf('\n', EF.indexOf('return json(', i)));
+  assert.match(bloco, /return json\(\{ ok: false, reason: "erro" \}, 500\);/, 'the catch-all must answer a fixed reason');
+  assert.ok(!/return json\([^;]*\be\b/.test(bloco), 'the exception must not reach the response');
+});
+
 test('#2023 M7 nothing here is executable by anon or authenticated (file)', () => {
   const fns = [
     '_term_custody_set_folder(text)', '_term_custody_deposited(uuid)', '_term_custody_pending(integer)',
