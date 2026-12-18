@@ -32,7 +32,10 @@ const SETUP_KEYS = ['agendaTitle', 'agendaHint', 'guide', 'noLink', 'currentLink
 const PANEL_KEYS = ['openBtn', 'title', 'hint', 'print', 'back', 'notPilot', 'cutoff', 'provisional', 'positions',
   'colObjective', 'colFit', 'colFinal', 'colProposal', 'locked', 'self', 'evaluator', 'partObjective', 'partFit',
   'subtotal', 'comment', 'ai', 'aiNone', 'strengths', 'redFlags', 'probe', 'proposalNote', 'prop.propor_aprovacao',
-  'prop.lista_de_espera', 'prop.convidar_comunidade', 'prop.pendente', 'prop.decisao_manual', 'noCohort'];
+  'prop.lista_de_espera', 'prop.convidar_comunidade', 'prop.pendente', 'prop.decisao_manual', 'noCohort',
+  // #3382: notas da entrevista do dono da vaga, independentes do fit.
+  'notesTitle', 'notesHint', 'notesSave', 'notesSaved', 'notesCleared', 'notesFailed', 'notesOthers',
+  'relationQuestion', 'relationNo', 'relationYes', 'relationRequired', 'relationBlocked'];
 
 const MV_I18N = {
   heading: t('myOpenings.heading', lang),
@@ -303,6 +306,55 @@ const MV_I18N = {
       </div>`;
   }
 
+  // #3382: o dono anota a entrevista aqui, sem mexer no fit. A nota é só dele (a gestão lê); gravar pede a mesma
+  // declaração de relação da nota (#3352), e o servidor recusa sem ela.
+  let notasDaVaga: Record<string, { mine: string; others: any[] }> = {};
+  let podeAnotar = false;
+
+  function blocoNotas(a: any) {
+    const id = esc(a.application_id);
+    const n = notasDaVaga[a.application_id] || { mine: '', others: [] };
+    const outras = n.others.map((o: any) => `
+      <p class="text-xs mt-1 whitespace-pre-line"><span class="font-semibold">${esc(o.author_name || '')}:</span> ${esc(o.notes)}</p>`).join('');
+    const form = podeAnotar ? `
+      <form data-notes-form="${id}" class="space-y-2">
+        <textarea name="notes" rows="5" maxlength="20000" class="w-full border border-[var(--border)] rounded-lg p-2 text-sm"
+          data-testid="mv-notes-text">${esc(n.mine)}</textarea>
+        <fieldset class="text-xs">
+          <legend class="mb-1">${esc(P('relationQuestion'))}</legend>
+          <label class="mr-3"><input type="radio" name="rel" value="no"> ${esc(P('relationNo'))}</label>
+          <label><input type="radio" name="rel" value="yes"> ${esc(P('relationYes'))}</label>
+        </fieldset>
+        <button type="submit" class="px-3 py-1.5 rounded-lg bg-navy text-white text-sm">${esc(P('notesSave'))}</button>
+        <p data-notes-msg="${id}" class="text-sm mt-2"></p>
+      </form>` : (n.mine ? `<p class="text-sm whitespace-pre-line">${esc(n.mine)}</p>` : '');
+    return `
+      <div class="mb-4 rounded-xl border border-[var(--border)] p-3 print:hidden" data-notes="${id}">
+        <p class="text-xs uppercase tracking-wide text-[var(--text-muted)] font-semibold mb-1">${esc(P('notesTitle'))}</p>
+        <p class="text-xs text-[var(--text-muted)] mb-2">${esc(P('notesHint'))}</p>
+        ${form}
+        ${outras ? `<p class="text-xs font-semibold mt-3">${esc(P('notesOthers'))}</p>${outras}` : ''}
+      </div>`;
+  }
+
+  async function salvarNotas(form: HTMLFormElement) {
+    const id = form.dataset.notesForm as string;
+    const msg = form.querySelector(`[data-notes-msg]`) as HTMLElement | null;
+    const marca = (msg: HTMLElement | null, t: string, ok: boolean) => {
+      if (!msg) return; msg.textContent = t; msg.className = `text-sm mt-2 ${ok ? 'text-teal-700' : 'text-red-700'}`;
+    };
+    const rel = (form.querySelector('input[name="rel"]:checked') as HTMLInputElement | null)?.value;
+    if (rel === 'yes') { marca(msg, P('relationBlocked'), false); return; }
+    if (rel !== 'no') { marca(msg, P('relationRequired'), false); return; }
+    const conteudo = ((form.querySelector('textarea[name="notes"]') as HTMLTextAreaElement | null)?.value || '');
+    const dec = await sb.rpc('declare_evaluator_relationship', { p_application_id: id, p_has_relation: false });
+    if (dec.error || dec.data?.error || dec.data?.success === false) { marca(msg, P('notesFailed'), false); return; }
+    const { data, error } = await sb.rpc('set_opening_interview_notes', { p_application_id: id, p_notes: conteudo });
+    if (error || data?.ok !== true) { marca(msg, P('notesFailed'), false); return; }
+    notasDaVaga[id] = { mine: conteudo.trim(), others: notasDaVaga[id]?.others || [] };
+    marca(msg, data.has_notes ? P('notesSaved') : P('notesCleared'), true);
+  }
+
   function cartaoCandidatura(a: any) {
     const ia = a?.ai_analysis && typeof a.ai_analysis === 'object' ? a.ai_analysis : null;
     const avals: any[] = Array.isArray(a?.evaluations) ? a.evaluations : [];
@@ -318,6 +370,7 @@ const MV_I18N = {
           ${ia ? itens(ia.areas_to_probe) : ''}${ia ? itens(ia.red_flags) : ''}
           ${ia ? '' : `<p class="text-xs text-[var(--text-muted)]">${esc(P('aiNone'))}</p>`}
         </div>
+        ${blocoNotas(a)}
         <div class="mb-4">${avals.map(cartaoAvaliacao).join('')}</div>
         ${ia ? `
           <div class="text-sm">
@@ -337,6 +390,17 @@ const MV_I18N = {
     if (error || data?.error) { showNotice(I.errorLoad); return; }
 
     const apps: any[] = Array.isArray(data?.applications) ? data.applications : [];
+    notasDaVaga = {};
+    podeAnotar = false;
+    const notas = await sb.rpc('get_opening_interview_notes', { p_opportunity_id: vaga });
+    if (!notas.error && !notas.data?.error) {
+      podeAnotar = notas.data?.can_write === true;
+      for (const n of (Array.isArray(notas.data?.notes) ? notas.data.notes : [])) {
+        const atual = notasDaVaga[n.application_id] || { mine: '', others: [] };
+        if (n.mine) atual.mine = n.notes || ''; else atual.others.push(n);
+        notasDaVaga[n.application_id] = atual;
+      }
+    }
     const abertas = apps.filter((a) => a.unlocked === true);
     const ordem = [...apps].sort((x, y) => (Number(x.rank) || 999) - (Number(y.rank) || 999));
     const provisorio = data?.cutoff_provisional === true ? ` (${esc(P('provisional'))})` : '';
@@ -381,6 +445,9 @@ const MV_I18N = {
         </table>
       </div>
       ${abertas.map(cartaoCandidatura).join('')}`;
+    body.querySelectorAll<HTMLFormElement>('form[data-notes-form]').forEach((form) => {
+      form.addEventListener('submit', (ev) => { ev.preventDefault(); void salvarNotas(form); });
+    });
     showOnly('panel');
   }
 

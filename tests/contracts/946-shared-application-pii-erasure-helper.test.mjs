@@ -93,7 +93,7 @@ test('#946 BOTH anonymizers are (re)defined and call the shared helper', () => {
   );
 });
 
-test('#946 helper DELETEs every candidate-derived child table (biometric + 9 pure children)', () => {
+test('#946 helper DELETEs every candidate-derived child table (biometric + 10 pure children)', () => {
   assert.ok(helper);
   const deleteTables = [
     'pmi_video_screenings',            // biometric-adjacent (transcription + Drive/YouTube)
@@ -106,6 +106,7 @@ test('#946 helper DELETEs every candidate-derived child table (biometric + 9 pur
     'selection_topic_views',
     'selection_dispatch_url_log',
     'onboarding_progress',
+    'selection_owner_interview_notes', // #3382: só texto livre do dono da vaga sobre a pessoa
   ];
   for (const t of deleteTables) {
     const re = new RegExp(`DELETE\\s+FROM\\s+public\\.${t}\\s+WHERE\\s+application_id\\s*=\\s*p_application_id`, 'i');
