@@ -131,6 +131,22 @@ test('#2023 M6 an ACL finding alerts management at most once a day', () => {
     'the alert goes to management');
 });
 
+// pg_net's signature: net.http_post(url, body, params, headers, timeout_milliseconds).
+// 2023d passed timeout_millis: Postgres refused every call, so every cron run that
+// reached it failed before sending anything. Each named argument must exist.
+const HTTP_POST_ARGS = new Set(['url', 'body', 'params', 'headers', 'timeout_milliseconds']);
+test('#2023 M9 every net.http_post in the dispatchers uses only argument names pg_net has', () => {
+  for (const [fn, expected] of [['_term_custody_dispatch', 2], ['_term_custody_acl_dispatch', 1]]) {
+    const calls = body(fn).split('net.http_post(').slice(1).map((c) => c.slice(0, c.indexOf(');')));
+    assert.equal(calls.length, expected, `${fn} must make ${expected} net.http_post call(s)`);
+    for (const call of calls) {
+      const names = [...call.matchAll(/(\w+)\s*:=/g)].map((m) => m[1]);
+      assert.ok(names.includes('timeout_milliseconds'), `${fn} must set timeout_milliseconds`);
+      for (const n of names) assert.ok(HTTP_POST_ARGS.has(n), `${fn} passes ${n} := to net.http_post, which pg_net does not have`);
+    }
+  }
+});
+
 test('#2023 M7 nothing here is executable by anon or authenticated (file)', () => {
   const fns = [
     '_term_custody_set_folder(text)', '_term_custody_deposited(uuid)', '_term_custody_pending(integer)',
