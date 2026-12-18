@@ -736,6 +736,15 @@ async function handleIngest(req: Request, env: Env): Promise<Response> {
               organization_id: env.ORG_ID
             });
 
+            // #3370: is the applicant already an active member? Same identification as the portal (link, e-mail,
+            // pmi_id). If the question fails, the general welcome goes out, as before, and the failure is reported.
+            const { data: activeMemberId, error: activeMemberErr } = await db.rpc('_application_active_member', {
+              p_application_id: result.id
+            });
+            if (activeMemberErr) {
+              summary.errors.push({ scope: 'active_member_check', ref: result.id, error: activeMemberErr.message });
+            }
+
             const welcomeResult = await dispatchWelcome(db, env, {
               application_id: result.id,
               applicant_name: mapped.applicant_name,
@@ -744,6 +753,7 @@ async function handleIngest(req: Request, env: Env): Promise<Response> {
               opportunity_title: opp.title,
               evaluation_track: opp.evaluation_track ?? null,
               video_invite_by: opp.video_invite_by ?? null,
+              active_member: !activeMemberErr && Boolean(activeMemberId),
               chapter: mapped.chapter,
               token
             });

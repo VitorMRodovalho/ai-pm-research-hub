@@ -29,7 +29,7 @@ test('#2393m: o worker lê a trilha e a data da vaga e as passa ao e-mail', () =
 test('#2393m: o template do piloto sai só para vaga line_pilot com data; o resto recebe o geral', () => {
   const w = ler('welcome.ts');
   assert.match(w,
-    /const pilot = opts\.evaluation_track === 'line_pilot' && Boolean\(opts\.video_invite_by\); const templateSlug = pilot \? 'pmi_welcome_line_pilot' : 'pmi_welcome_with_token';/,
+    /const pilot = opts\.evaluation_track === 'line_pilot' && Boolean\(opts\.video_invite_by\); const templateSlug = opts\.active_member \? \(pilot \? 'pmi_application_member_received_pilot' : 'pmi_application_member_received'\) : \(pilot \? 'pmi_welcome_line_pilot' : 'pmi_welcome_with_token'\);/,
     'a escolha do template mudou de condição ou de resultado');
   assert.match(w, /expires_in_days: ttlDays, \.\.\.\(pilot \? \{ video_invite_by: brDate\(opts\.video_invite_by as string\) \} : \{\}\) \};/, 'a data do convite deixou de ir só no piloto');
   assert.match(w, /p_template_slug: templateSlug,/, 'o envio ignora o template escolhido');

@@ -48,6 +48,13 @@ interface StepCatalogEntry {
  * reconhecimento liga conta nova a membro por esse endereço: quem entra com outro nasce ghost,
  * some do próprio registro, e o suporte vira arqueologia.
  */
+/** #3370: membro ativo que se candidata a outra vaga. O consentimento de IA continua por candidatura. */
+interface MemberContext {
+  is_active_member: boolean;
+  prior_consent_at: string | null;
+  profile: { linkedin_url: string | null; phone: string | null; credly_url: string | null };
+}
+
 interface AccountState {
   member_exists: boolean;
   has_account: boolean;
@@ -105,6 +112,8 @@ interface ConsumePayload {
     result_by?: string | null;
   } | null;
   account_state?: AccountState;
+  /** #3370 — ADITIVO: presente só quando a candidatura é de membro ativo. */
+  member_context?: MemberContext | null;
   onboarding_progress: OnboardingProgressEntry[];
   video_screenings?: VideoScreening[];
   // #3301 fatia 2: perguntas do fit em vídeo da vaga de linha; vazio fora do piloto convidado.
@@ -201,9 +210,11 @@ export default function PMIOnboardingPortal({
   const [revertInterviewBusy, setRevertInterviewBusy] = useState(false);
   const [submitVideoConfirm, setSubmitVideoConfirm] = useState(false);
   const [submitVideoBusy, setSubmitVideoBusy] = useState(false);
-  const [profileLinkedin, setProfileLinkedin] = useState(initialPayload?.application?.linkedin_url ?? '');
-  const [profileCredly, setProfileCredly] = useState(initialPayload?.application?.credly_url ?? '');
-  const [profilePhone, setProfilePhone] = useState(initialPayload?.application?.phone ?? '');
+  // #3370: membro ativo chega com o perfil do cadastro; o da candidatura, quando existe, vem primeiro.
+  const memberProfile = initialPayload?.member_context?.profile;
+  const [profileLinkedin, setProfileLinkedin] = useState(initialPayload?.application?.linkedin_url ?? memberProfile?.linkedin_url ?? '');
+  const [profileCredly, setProfileCredly] = useState(initialPayload?.application?.credly_url ?? memberProfile?.credly_url ?? '');
+  const [profilePhone, setProfilePhone] = useState(initialPayload?.application?.phone ?? memberProfile?.phone ?? '');
   const [profileBusy, setProfileBusy] = useState(false);
   const [profileSavedAt, setProfileSavedAt] = useState<number | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
@@ -287,6 +298,9 @@ export default function PMIOnboardingPortal({
   // #2273 — ausente enquanto o payload vier da RPC anterior à migration; o bloco inteiro degrada
   // para o link de sempre em vez de quebrar.
   const accountState = payload.account_state ?? null;
+  // #3370: membro ativo candidato a outra vaga. Fora da aprovação, o portal não o trata como recém-chegado.
+  const memberContext = payload.member_context ?? null;
+  const isActiveMember = Boolean(memberContext?.is_active_member);
   const videoScreenings = payload.video_screenings ?? [];
   const isInterviewMode = videoScreenings.length >= 5 && videoScreenings.every(v => v.status === 'opted_out');
   // #2948: as duas vêm de app.status, que é o do payload do servidor ou o que uma RPC devolveu.
@@ -906,6 +920,12 @@ export default function PMIOnboardingPortal({
         </div>
       </div>
 
+      {isActiveMember && !isApproved && (
+        <div data-testid="member-application-banner" className="bg-green-50 border border-green-200 rounded-lg p-4 text-sm text-green-900">
+          {T('pmi.onboarding.memberApplicationBanner')}
+        </div>
+      )}
+
       <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 text-sm text-amber-900">
         ⏰ {T('pmi.onboarding.expiresOn').replace('{date}', fmtData(token_metadata.expires_at))}
       </div>
@@ -914,6 +934,15 @@ export default function PMIOnboardingPortal({
         <h2 className="text-lg font-semibold text-gray-900 mb-2">
           {T('pmi.onboarding.consentTitle')}
         </h2>
+        {isActiveMember && (
+          <p data-testid="member-consent-note" className="text-gray-800 text-sm mb-2">
+            {/* #3370: o consentimento vale por candidatura; o texto completo abaixo segue inteiro, porque é ele que
+                o hash de evidência (#1666) prova ter sido exibido. */}
+            {memberContext?.prior_consent_at
+              ? T('pmi.onboarding.memberConsentPrior').replace('{date}', fmtData(memberContext.prior_consent_at))
+              : T('pmi.onboarding.memberConsentNew')}
+          </p>
+        )}
         <p className="text-gray-600 text-sm mb-4">
           {T('pmi.onboarding.consentBody')}
         </p>
@@ -1025,6 +1054,93 @@ export default function PMIOnboardingPortal({
         </>
       )}
 
+      {isActiveMember ? (
+        <details data-testid="member-profile" className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
+          <summary className="cursor-pointer text-lg font-semibold text-gray-900">
+            👤 {T('pmi.onboarding.memberProfileSummary')}
+          </summary>
+          <div className="mt-4">
+
+        <p className="text-sm text-gray-600 mb-4">
+          {T('pmi.onboarding.profileBody')}
+        </p>
+        <div className="space-y-3">
+          <div>
+            <label htmlFor="profile-linkedin" className="block text-sm font-medium text-gray-700 mb-1">
+              💼 {T('pmi.onboarding.profileLinkedinLabel')}
+            </label>
+            <input
+              id="profile-linkedin"
+              type="url"
+              inputMode="url"
+              value={profileLinkedin}
+              onChange={(e) => setProfileLinkedin(e.target.value)}
+              placeholder="https://www.linkedin.com/in/seu-perfil"
+              className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:ring-2 focus:ring-blue-400 focus:border-blue-400"
+              autoComplete="url"
+            />
+          </div>
+          <div>
+            <label htmlFor="profile-credly" className="block text-sm font-medium text-gray-700 mb-1">
+              🏅 {T('pmi.onboarding.profileCredlyLabel')}
+            </label>
+            <input
+              id="profile-credly"
+              type="url"
+              inputMode="url"
+              value={profileCredly}
+              onChange={(e) => setProfileCredly(e.target.value)}
+              placeholder="https://www.credly.com/users/seu-username"
+              className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:ring-2 focus:ring-blue-400 focus:border-blue-400"
+              autoComplete="url"
+            />
+            <p className="text-xs text-gray-500 mt-1">{T('pmi.onboarding.profileCredlyHint')}</p>
+          </div>
+          <div>
+            <label htmlFor="profile-phone" className="block text-sm font-medium text-gray-700 mb-1">
+              📱 {T('pmi.onboarding.profilePhoneLabel')}
+            </label>
+            <input
+              id="profile-phone"
+              type="tel"
+              inputMode="tel"
+              value={profilePhone}
+              onChange={(e) => setProfilePhone(e.target.value)}
+              placeholder="+55 62 91234-5678"
+              className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:ring-2 focus:ring-blue-400 focus:border-blue-400"
+              autoComplete="tel"
+            />
+            <p className="text-xs text-gray-500 mt-1">{T('pmi.onboarding.profilePhoneHint')}</p>
+          </div>
+
+          {profileError && (
+            <div className="bg-red-50 border border-red-200 rounded-md p-2 text-xs text-red-800 break-words" role="alert">
+              ⚠️ {profileError}
+            </div>
+          )}
+
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
+            <button
+              type="button"
+              disabled={profileBusy}
+              onClick={handleProfileSave}
+              className="bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white px-4 py-2 rounded-md font-medium text-sm w-full sm:w-auto"
+            >
+              {profileBusy ? '...' : T('pmi.onboarding.profileSaveButton')}
+            </button>
+            {profileSavedAt && Date.now() - profileSavedAt < 6000 && (
+              <span className="text-sm text-green-700 font-medium" aria-live="polite">
+                ✓ {T('pmi.onboarding.profileSavedFeedback')}
+              </span>
+            )}
+          </div>
+        </div>
+        <p className="text-xs text-gray-500 italic mt-4">
+          {T('pmi.onboarding.profileFooterHint')}
+        </p>
+          </div>
+        </details>
+      ) : (
       <section className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
         <h2 className="text-lg font-semibold text-gray-900 mb-2">
           👤 {T('pmi.onboarding.profileTitle')}
@@ -1107,6 +1223,7 @@ export default function PMIOnboardingPortal({
           {T('pmi.onboarding.profileFooterHint')}
         </p>
       </section>
+      )}
 
       {totalCount > 0 && (
         <section className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">

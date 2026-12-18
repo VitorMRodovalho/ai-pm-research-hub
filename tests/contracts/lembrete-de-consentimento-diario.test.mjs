@@ -47,7 +47,7 @@ test('L2. o agendamento chama o núcleo sem ator, para valer, com link de 7 dias
 
 test('L3. o núcleo só escolhe quem nunca abriu o portal e não recebeu lembrete em 7 dias', () => {
   assert.match(corpo('_dispatch_consent_nudge_core'),
-    /WHERE a\.status = 'submitted' AND c\.status = 'open' AND a\.consent_ai_analysis_at IS NULL AND a\.consent_ai_analysis_revoked_at IS NULL AND EXISTS \( SELECT 1 FROM public\.onboarding_tokens t WHERE t\.source_id = a\.id AND t\.source_type = 'pmi_application' \) AND NOT EXISTS \( SELECT 1 FROM public\.onboarding_tokens t WHERE t\.source_id = a\.id AND t\.source_type = 'pmi_application' AND t\.last_accessed_at IS NOT NULL \) AND NOT EXISTS \( SELECT 1 FROM public\.admin_audit_log al WHERE al\.target_type = 'selection_application' AND al\.target_id = a\.id AND al\.action = 'selection\.consent_nudge_dispatched' AND al\.created_at > now\(\) - interval '7 days' \) ORDER BY/,
+    /WHERE a\.status = 'submitted' AND c\.status = 'open' AND a\.consent_ai_analysis_at IS NULL AND a\.consent_ai_analysis_revoked_at IS NULL AND EXISTS \( SELECT 1 FROM public\.onboarding_tokens t WHERE t\.source_id = a\.id AND t\.source_type = 'pmi_application' \) AND NOT EXISTS \( SELECT 1 FROM public\.onboarding_tokens t WHERE t\.source_id = a\.id AND t\.source_type = 'pmi_application' AND t\.last_accessed_at IS NOT NULL \) AND NOT EXISTS \( SELECT 1 FROM public\.admin_audit_log al WHERE al\.target_type = 'selection_application' AND al\.target_id = a\.id AND al\.action = 'selection\.consent_nudge_dispatched' AND al\.created_at > now\(\) - interval '7 days' \) AND public\._application_active_member\(a\.id\) IS NULL ORDER BY/,
     'o critério de quem recebe o lembrete mudou');
 });
 

@@ -33219,6 +33219,10 @@ export type Database = {
         Args: { p_member_id: string; p_person_id: string }
         Returns: number
       }
+      _application_active_member: {
+        Args: { p_application_id: string }
+        Returns: string
+      }
       _application_journey_member: {
         Args: { p_application_id: string }
         Returns: string
