@@ -348,7 +348,7 @@ const MV_I18N = {
     if (rel !== 'no') { marca(msg, P('relationRequired'), false); return; }
     const conteudo = ((form.querySelector('textarea[name="notes"]') as HTMLTextAreaElement | null)?.value || '');
     const dec = await sb.rpc('declare_evaluator_relationship', { p_application_id: id, p_has_relation: false });
-    if (dec.error) { marca(msg, P('notesFailed'), false); return; }
+    if (dec.error || dec.data?.error || dec.data?.success === false) { marca(msg, P('notesFailed'), false); return; }
     const { data, error } = await sb.rpc('set_opening_interview_notes', { p_application_id: id, p_notes: conteudo });
     if (error || data?.ok !== true) { marca(msg, P('notesFailed'), false); return; }
     notasDaVaga[id] = { mine: conteudo.trim(), others: notasDaVaga[id]?.others || [] };

@@ -76,6 +76,6 @@ test('#3382 N6 LGPD erasure deletes the notes', () => {
 test('#3382 N7 the screen declares "no" before writing and never writes on "yes"', () => {
   assert.match(SCRIPT, /if \(rel === 'yes'\) \{ marca\(msg, P\('relationBlocked'\), false\); return; \} if \(rel !== 'no'\) \{ marca\(msg, P\('relationRequired'\), false\); return; \}/,
     'only an explicit "no" goes on to the server');
-  assert.match(SCRIPT, /const dec = await sb\.rpc\('declare_evaluator_relationship', \{ p_application_id: id, p_has_relation: false \}\); if \(dec\.error\) \{ marca\(msg, P\('notesFailed'\), false\); return; \} const \{ data, error \} = await sb\.rpc\('set_opening_interview_notes'/,
+  assert.match(SCRIPT, /const dec = await sb\.rpc\('declare_evaluator_relationship', \{ p_application_id: id, p_has_relation: false \}\); if \(dec\.error \|\| dec\.data\?\.error \|\| dec\.data\?\.success === false\) \{ marca\(msg, P\('notesFailed'\), false\); return; \} const \{ data, error \} = await sb\.rpc\('set_opening_interview_notes'/,
     'the declaration must succeed before the note is written');
 });
