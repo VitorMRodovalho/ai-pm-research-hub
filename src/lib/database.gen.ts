@@ -34266,6 +34266,40 @@ export type Database = {
         }
         Returns: Json
       }
+      _term_custody_acl_dispatch: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      _term_custody_acl_result: {
+        Args: { p_entries: number; p_findings: Json; p_folder_id: string }
+        Returns: Json
+      }
+      _term_custody_delete_target: {
+        Args: { p_certificate_id: string }
+        Returns: Json
+      }
+      _term_custody_deposited: {
+        Args: { p_certificate_id: string }
+        Returns: boolean
+      }
+      _term_custody_dispatch: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      _term_custody_due_for_deletion: {
+        Args: { p_limit: number }
+        Returns: string[]
+      }
+      _term_custody_pending: { Args: { p_limit: number }; Returns: string[] }
+      _term_custody_record_deleted: {
+        Args: {
+          p_certificate_id: string
+          p_drive_file_id: string
+          p_outcome: string
+        }
+        Returns: undefined
+      }
+      _term_custody_set_folder: { Args: { p_folder_id: string }; Returns: Json }
       _term_delivery_enqueue: {
         Args: { p_certificate_id: string; p_dry_run?: boolean }
         Returns: Json
