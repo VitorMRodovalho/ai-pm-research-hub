@@ -244,7 +244,8 @@ test('S4: pmi-ai-analyze mantém o gate de consentimento ANTES de registrar e de
   assert.match(src, /\.select\("id, [^"]*consent_ai_analysis_at, consent_ai_analysis_revoked_at[^"]*"\)/, 'o SELECT não lê as colunas de consentimento');
   const iGate = src.indexOf(m[0]);
   const iInsert = src.indexOf('.from("ai_analysis_runs") .insert(');
-  const iChamada = src.indexOf('await callAnalyze(app)');
+  // #3063c: the call now also passes the posting (callAnalyze(app, ehApoio ? vaga : null)).
+  const iChamada = src.indexOf('await callAnalyze(app, ');
   assert.ok(iInsert > 0 && iChamada > 0, 'registro ou chamada não encontrados');
   assert.ok(iGate < iInsert && iGate < iChamada, 'o gate não vem antes do registro e da chamada ao modelo');
 });
