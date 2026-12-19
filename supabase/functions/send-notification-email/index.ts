@@ -200,6 +200,8 @@ function buildWeeklyMemberDigestHtml(notification: any): string {
   const pubs = sections.publications_new || []
   const broadcasts = sections.broadcasts || []
   const governance = sections.governance_pending || []
+  // #2106: fila de Termos aguardando contra-assinatura. A RPC so preenche para quem pode contra-assinar.
+  const counterSign = sections.counter_signature_pending || []
   const engagements = sections.engagements_new || []
   // #2286: tres secoes que a RPC monta e este renderizador nunca desenhou. As duas
   // primeiras existem desde p95 #99 (1A/1B) e tinham ZERO ocorrencia no repositorio:
@@ -241,6 +243,13 @@ function buildWeeklyMemberDigestHtml(notification: any): string {
     `<ul style="margin: 0; padding-left: 18px; color: #495057; font-size: 13px; line-height: 1.6;">
       ${items.map(x => `<li><strong>${escapeHtml(x.title || x.type || 'Sem título')}</strong>${x.body ? ` — ${escapeHtml(String(x.body).slice(0, 160))}${String(x.body).length > 160 ? '…' : ''}` : ''}</li>`).join('')}
     </ul>`
+
+  // #2106: a fila, nao o evento. Quem ja saiu do programa aparece marcado: o termo continua pendente.
+  const renderCounterSignList = (items: any[]) => items.length === 0 ? '' :
+    `<ul style="margin: 0; padding-left: 18px; color: #495057; font-size: 13px; line-height: 1.6;">
+      ${items.map(x => `<li><strong>${escapeHtml(x.member_name || 'Voluntário')}</strong>${x.issued_at ? ` — assinou em ${escapeHtml(new Date(x.issued_at).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }))}` : ''}${x.departed ? ' <span style="color: #868e96;">(saiu do programa)</span>' : ''}</li>`).join('')}
+    </ul>
+    <p style="margin: 10px 0 0 0; font-size: 13px;"><a href="${COMMS_ORIGIN}/admin/certificates" style="color: #c62828; font-weight: 600;">Abrir a fila de contra-assinatura</a></p>`
 
   const newAssignments = cards.new_assignments || []
   const overdue = cards.overdue_7plus || []
@@ -291,7 +300,7 @@ function buildWeeklyMemberDigestHtml(notification: any): string {
           </p>
         </div>`
 
-  const totalItems = cardsCount + events.length + pubs.length + broadcasts.length + governance.length + engagements.length + achievementsCount + attendancePending.length + otherNotifications.length + leaderInitiatives.length
+  const totalItems = cardsCount + counterSign.length + events.length + pubs.length + broadcasts.length + governance.length + engagements.length + achievementsCount + attendancePending.length + otherNotifications.length + leaderInitiatives.length
 
   return `
     <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 640px; margin: 0 auto; background: #f8f9fa;">
@@ -300,6 +309,7 @@ function buildWeeklyMemberDigestHtml(notification: any): string {
         <p style="color: #b8d8e8; font-size: 12px; margin: 8px 0 0 0;">${totalItems} itens nesta semana</p>
       </div>
       <div style="padding: 20px 16px;">
+        ${counterSign.length > 0 ? sectionBlock('✍️ Termos aguardando sua contra-assinatura', counterSign.length, '#c62828', renderCounterSignList(counterSign)) : ''}
         ${cardsCount > 0 ? sectionBlock('📋 Seus cards', cardsCount, '#003B5C', cardsContent) : ''}
         ${leadershipHtml}
         ${events.length > 0 ? sectionBlock('📅 Próximos eventos (7 dias)', events.length, '#1976d2', renderEventList(events)) : ''}
