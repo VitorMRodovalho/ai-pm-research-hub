@@ -7587,181 +7587,34 @@ function registerTools(mcp: McpServer, sb: Sb) {
     return ok(data);
   });
 
-  // TOOL: generate_interview_briefing — Anthropic Haiku 4.5 inline
-  mcp.registerTool("generate_interview_briefing", { description: "ARM-5 Onda 3 (ADR-0074): generates 3 personalized interview questions + áreas de atenção for a candidate via Claude Haiku 4.5. Uses application data + ai_analysis snapshot (Gemini qualitative) + ai_triage_* if present. Sync, latency ~1-3s. Auth: view_pii (committee + admin). Logs to ai_processing_log. NOT persisted — generated on-demand per click.", inputSchema: z.object({
+  // TOOL: generate_interview_briefing (#3389): delegates to the pmi-ai-briefing EF, the single implementation. The inline
+  // copy that lived here sent candidate data to the model without the AI-consent gate, ignored the posting and pinned
+  // its own model; it was never called (0 rows in mcp_usage_log, 20/12/2026).
+  mcp.registerTool("generate_interview_briefing", { description: "ARM-5 (ADR-0074): generates the interview briefing for a candidate (3 personalized questions, 3-5 focus areas, preparation notes) through the pmi-ai-briefing Edge Function: requires the candidate's AI consent, reads the posting (support postings get the support frame), uses the central model table and persists it to the interview tab (last_briefing_*). Auth: view_pii (committee + admin). Logs to ai_processing_log.", inputSchema: z.object({
     application_id: z.string().describe("Selection application UUID")
   }) }, async (params: { application_id: string }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "generate_interview_briefing", false, "Not authenticated", start); return err("Not authenticated"); }
-    if (!(await canV4(sb, member.id, 'view_pii'))) { await logUsage(sb, member.id, "generate_interview_briefing", false, "Unauthorized", start); return err("Unauthorized: committee/admin only (view_pii)"); }
+    if (!(await canV4(sb, member.id, 'view_pii'))) { await logUsage(sb, member.id, "generate_interview_briefing", false, "Unauthorized", start); return err("Unauthorized: committee/admin only (view_pii)."); }
     if (!isUUID(params.application_id)) { await logUsage(sb, member.id, "generate_interview_briefing", false, "Invalid application_id", start); return err("application_id must be a UUID"); }
 
-    const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
-    if (!ANTHROPIC_API_KEY) {
-      await logUsage(sb, member.id, "generate_interview_briefing", false, "ANTHROPIC_API_KEY missing", start);
-      return err("ANTHROPIC_API_KEY not configured (PM action pendente — ADR-0074)");
-    }
-
-    // Service-role client for reading app data + writing log (bypasses RLS after canV4 gate above)
-    const sbSrv = createClient<any, "public", any>(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-    const { data: app, error: appErr } = await sbSrv
-      .from("selection_applications")
-      .select("id, applicant_name, role_applied, motivation_letter, leadership_experience, academic_background, proposed_theme, reason_for_applying, certifications, areas_of_interest, ai_analysis, ai_triage_score, ai_triage_reasoning, ai_triage_confidence")
-      .eq("id", params.application_id)
-      .single();
-    if (appErr || !app) {
-      await logUsage(sb, member.id, "generate_interview_briefing", false, "application_not_found", start);
-      return err(`Application not found: ${appErr?.message ?? 'no row'}`);
-    }
-
-    const userPromptParts: string[] = [
-      `# Candidato: ${app.applicant_name}`,
-      `# Função aplicada: ${app.role_applied}`,
-    ];
-    if (app.certifications) userPromptParts.push(`\n## Certificações\n${app.certifications}`);
-    if (app.academic_background) userPromptParts.push(`\n## Formação\n${app.academic_background}`);
-    if (app.motivation_letter) userPromptParts.push(`\n## Carta de motivação\n${app.motivation_letter}`);
-    if (app.leadership_experience) userPromptParts.push(`\n## Liderança\n${app.leadership_experience}`);
-    if (app.proposed_theme) userPromptParts.push(`\n## Tema proposto\n${app.proposed_theme}`);
-    if (app.reason_for_applying) userPromptParts.push(`\n## Razão da aplicação\n${app.reason_for_applying}`);
-    if (app.areas_of_interest) userPromptParts.push(`\n## Áreas de interesse\n${app.areas_of_interest}`);
-    if (app.ai_analysis) userPromptParts.push(`\n## Análise prévia (Gemini snapshot)\n${JSON.stringify(app.ai_analysis).slice(0, 1500)}`);
-    if (app.ai_triage_score !== null && app.ai_triage_score !== undefined) {
-      userPromptParts.push(`\n## Triage Sonnet 4.6\nScore ${app.ai_triage_score}/10 (confidence: ${app.ai_triage_confidence ?? 'n/a'}). Reasoning: ${app.ai_triage_reasoning ?? '-'}`);
-    }
-    userPromptParts.push(`\nGere briefing JSON conforme schema.`);
-    const userPrompt = userPromptParts.join("\n");
-
-    const systemPrompt = `Você assiste entrevistadores do programa Núcleo IA & GP do PMI Brasil. Gere briefing de entrevista para o candidato:
-- 3 perguntas personalizadas que probam pontos específicos do perfil (1 técnica, 1 sobre liderança/contribuição, 1 aberta sobre fit cultural)
-- Áreas de atenção para o entrevistador focar (3-5 bullets curtos)
-- Notas de preparação (3-4 frases sobre como abordar a conversa)
-
-Critério: ajude o entrevistador a calibrar conforme o critério "raises the bar" — produção, leadership, expertise técnica, commitment. Não invente; ancorada em evidências do payload.
-
-Retorne APENAS JSON válido conforme schema. Idioma: português brasileiro.`;
-
-    // NOTE: Anthropic structured outputs don't support `minItems`/`maxItems` on array types
-    // (returns 400 invalid_request_error). Counts (3 questions, 3-5 focus areas) are enforced
-    // in the system prompt + validated client-side after parsing (see callsite below).
-    const briefingSchema = {
-      type: "object",
-      required: ["personalized_questions", "interview_focus_areas", "preparation_notes"],
-      additionalProperties: false,
-      properties: {
-        personalized_questions: {
-          type: "array",
-          items: {
-            type: "object",
-            required: ["question", "rationale"],
-            additionalProperties: false,
-            properties: {
-              question: { type: "string" },
-              rationale: { type: "string" },
-            },
-          },
-        },
-        interview_focus_areas: { type: "array", items: { type: "string" } },
-        preparation_notes: { type: "string" },
+    const efRes = await fetch(`${SUPABASE_URL}/functions/v1/pmi-ai-briefing`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
       },
-    };
-
-    const sha256Hex = async (text: string): Promise<string> => {
-      const data = new TextEncoder().encode(text);
-      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-      return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, "0")).join("");
-    };
-    const promptHash = await sha256Hex(systemPrompt + "\n---\n" + userPrompt);
-
-    const { data: logRow } = await sbSrv
-      .from("ai_processing_log")
-      .insert({
-        application_id: params.application_id,
-        model_provider: "anthropic",
-        model_id: "claude-haiku-4-5",
-        purpose: "briefing",
-        triggered_by: "manual",
-        caller_member_id: member.id,
-        prompt_hash: promptHash,
-        status: "running",
-      })
-      .select("id")
-      .single();
-    const logId = logRow?.id ?? null;
-
-    try {
-      const anthropicRes = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: {
-          "x-api-key": ANTHROPIC_API_KEY,
-          "anthropic-version": "2023-06-01",
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: "claude-haiku-4-5",
-          max_tokens: 1024,
-          system: systemPrompt,
-          messages: [{ role: "user", content: userPrompt }],
-          output_config: { format: { type: "json_schema", schema: briefingSchema } },
-        }),
-      });
-
-      if (!anthropicRes.ok) {
-        const errText = await anthropicRes.text();
-        throw new Error(`Anthropic ${anthropicRes.status}: ${errText.slice(0, 300)}`);
-      }
-
-      const anthropicData = await anthropicRes.json();
-      const textBlock = anthropicData.content?.find((b: { type: string }) => b.type === "text");
-      if (!textBlock?.text) throw new Error("no text block in Anthropic response");
-      const briefing = JSON.parse(textBlock.text);
-
-      if (!Array.isArray(briefing.personalized_questions) || briefing.personalized_questions.length !== 3) {
-        throw new Error("invalid briefing structure: personalized_questions");
-      }
-      if (!Array.isArray(briefing.interview_focus_areas) || briefing.interview_focus_areas.length < 3) {
-        throw new Error("invalid briefing structure: interview_focus_areas");
-      }
-
-      const responseHash = await sha256Hex(JSON.stringify(briefing));
-
-      if (logId) {
-        const usage = anthropicData.usage ?? {};
-        await sbSrv.from("ai_processing_log").update({
-          response_hash: responseHash,
-          input_tokens: usage.input_tokens ?? null,
-          output_tokens: usage.output_tokens ?? null,
-          cache_creation_tokens: 0,
-          cache_read_tokens: 0,
-          duration_ms: Date.now() - start,
-          status: "completed",
-          completed_at: new Date().toISOString(),
-        }).eq("id", logId);
-      }
-
-      await logUsage(sb, member.id, "generate_interview_briefing", true, undefined, start);
-      return ok({
-        success: true,
-        application_id: params.application_id,
-        log_id: logId,
-        model: "claude-haiku-4-5",
-        duration_ms: Date.now() - start,
-        briefing,
-      });
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      if (logId) {
-        await sbSrv.from("ai_processing_log").update({
-          error_message: msg.substring(0, 1000),
-          duration_ms: Date.now() - start,
-          status: "failed",
-          completed_at: new Date().toISOString(),
-        }).eq("id", logId);
-      }
+      body: JSON.stringify({ application_id: params.application_id }),
+    });
+    const efData = await efRes.json().catch(() => ({}));
+    if (!efRes.ok || efData?.error) {
+      const msg = efData?.error ?? `EF status ${efRes.status}`;
       await logUsage(sb, member.id, "generate_interview_briefing", false, msg, start);
-      return err(`Briefing failed: ${msg}`);
+      return err(`pmi-ai-briefing failed: ${msg}${efData?.detail ? ` (${efData.detail})` : efData?.message ? ` (${efData.message})` : ''}`);
     }
+    await logUsage(sb, member.id, "generate_interview_briefing", true, undefined, start);
+    return ok(efData);
   });
 
   // TOOL: list_ai_processing_log — admin observability (LGPD Art. 37)

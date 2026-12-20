@@ -89,3 +89,27 @@ test('#3389 S: the posting is read only after the consent gate', () => {
   assert.ok(iGate > 0 && iVaga > 0, 'gate or posting read not found');
   assert.ok(iGate < iVaga, 'the posting is read before the consent gate');
 });
+
+// The MCP tool generate_interview_briefing kept an inline copy: it sent candidate data to the model WITHOUT the
+// AI-consent gate, ignored the posting and pinned claude-haiku-4-5. It was never called (0 rows in mcp_usage_log on
+// 20/12/2026, a log with 1,480 rows from 83 tools in the previous 30 days). Now it delegates to the EF above.
+const mcpFonte = maskJsComments(readFileSync(resolve(process.cwd(), 'supabase/functions/nucleo-mcp/index.ts'), 'utf8'));
+function corpoDaFerramenta(nome) {
+  const i = mcpFonte.indexOf(`mcp.registerTool("${nome}"`);
+  assert.ok(i > 0, `${nome} not registered`);
+  const j = mcpFonte.indexOf('mcp.registerTool(', i + 10);
+  return mcpFonte.slice(i, j > 0 ? j : undefined).replace(/\s+/g, ' ');
+}
+
+test('#3389 S: the MCP briefing tool delegates to pmi-ai-briefing after its own gates, and calls no model itself', () => {
+  const corpo = corpoDaFerramenta('generate_interview_briefing');
+  assert.match(corpo,
+    /if \(!\(await canV4\(sb, member\.id, 'view_pii'\)\)\) \{[^}]*return err\("Unauthorized[^"]*"\); \}.*const efRes = await fetch\(`\$\{SUPABASE_URL\}\/functions\/v1\/pmi-ai-briefing`, \{/,
+    'the tool does not call pmi-ai-briefing after the view_pii gate');
+  assert.match(corpo, /body: JSON\.stringify\(\{ application_id: params\.application_id \}\)/,
+    'the tool does not pass the application to the EF');
+  assert.match(corpo, /if \(!efRes\.ok \|\| efData\?\.error\) \{ const msg = efData\?\.error \?\? `EF status \$\{efRes\.status\}`; await logUsage\(sb, member\.id, "generate_interview_briefing", false, msg, start\); return err\(/,
+    'an EF refusal (consent_required, briefing_failed) is not surfaced as an error');
+  assert.doesNotMatch(corpo, /api\.anthropic\.com|["'`](?:claude|gemini)-[a-z0-9.-]+["'`]/,
+    'the tool calls a model itself again, outside the consent gate of the EF');
+});
