@@ -46,6 +46,14 @@ export const TAREFAS_LLM = {
     effort: "medium",
     maxTokens: 16000,
   },
+  // briefing_entrevista (pmi-ai-briefing, #3389): sai do claude-haiku-4-5 cravado na EF. Mesmo modelo da análise,
+  // pela decisão de um fornecedor só para dado de candidato (GP 10/12/2026); a saída é um JSON curto (3 perguntas,
+  // 3 a 5 focos, notas), então 8000 dão folga ao thinking.
+  briefing_entrevista: {
+    model: "claude-opus-5-5",
+    effort: "medium",
+    maxTokens: 8000,
+  },
 } as const satisfies Record<string, TarefaLlm>;
 
 // Orçamento de tempo: a EF tem 150 s para responder; sobra margem para as escritas no banco.

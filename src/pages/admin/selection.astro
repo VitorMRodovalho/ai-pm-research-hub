@@ -3997,7 +3997,7 @@ const SEL_I18N = {
     const triageBtn = `<button class="run-triage-btn ${triageBtnClass}" data-app-id="${esc(app.id)}">${triageBtnLabel}</button>`;
 
     // Briefing button + last_briefing note
-    const briefingBtnLabel = hasBriefing ? '↻ Regenerar briefing' : '📝 Gerar briefing entrevista (Haiku 4.5)';
+    const briefingBtnLabel = hasBriefing ? '↻ Regenerar briefing' : '📝 Gerar briefing entrevista (IA)';
     const briefingBtnClass = hasBriefing
       ? 'text-[12px] px-3 py-1.5 rounded-lg bg-[var(--surface-card)] text-purple-700 font-bold hover:bg-purple-50 cursor-pointer border border-purple-300'
       : 'text-[12px] px-3 py-1.5 rounded-lg bg-purple-600 text-white font-bold hover:opacity-90 cursor-pointer border-0';
@@ -4076,7 +4076,7 @@ const SEL_I18N = {
   }
 
   /**
-   * Trigger Haiku 4.5 briefing via pmi-ai-briefing EF.
+   * Trigger the interview briefing via pmi-ai-briefing EF (model from TAREFAS_LLM, #3389).
    * Persists to last_briefing_jsonb. Auto-switches to interview tab on success.
    */
   async function triggerBriefing(applicationId: string, btn: HTMLButtonElement | null) {
@@ -4114,13 +4114,13 @@ const SEL_I18N = {
     if (!briefing) {
       // No briefing yet — placeholder + CTA (only if consent exists)
       const cta = hasConsent
-        ? `<button class="briefing-generate-btn px-3 py-1.5 bg-purple-600 text-white rounded-lg text-[12px] font-bold cursor-pointer border-0 hover:opacity-90" data-app-id="${esc(applicationId)}">📝 Gerar briefing entrevista (Haiku 4.5)</button>`
+        ? `<button class="briefing-generate-btn px-3 py-1.5 bg-purple-600 text-white rounded-lg text-[12px] font-bold cursor-pointer border-0 hover:opacity-90" data-app-id="${esc(applicationId)}">📝 Gerar briefing entrevista (IA)</button>`
         : `<span class="text-[11px] text-[var(--text-muted)] italic">Briefing AI indisponível — sem consent.</span>`;
       return `<div class="bg-purple-50/40 border border-purple-200 rounded-xl p-3 mb-3">
         <div class="flex items-center justify-between flex-wrap gap-2">
           <div>
-            <h4 class="text-[12px] font-bold text-purple-700">📋 Briefing entrevista (Haiku 4.5)</h4>
-            <p class="text-[10px] text-[var(--text-muted)] mt-0.5">Gere 3 perguntas personalizadas + áreas de foco + notas de preparação. ~1-3s.</p>
+            <h4 class="text-[12px] font-bold text-purple-700">📋 Briefing entrevista (IA)</h4>
+            <p class="text-[10px] text-[var(--text-muted)] mt-0.5">Gere 3 perguntas personalizadas + áreas de foco + notas de preparação. Leva até 1 minuto.</p>
           </div>
           ${cta}
         </div>
@@ -5387,7 +5387,7 @@ const SEL_I18N = {
       const formApp = formData?.application || {};
 
       // p109 Onda 4 Fase 1: briefing card (Opção C — vive na tab Entrevista).
-      // Renders persisted last_briefing_jsonb. PM clica "Regenerar" para nova chamada Haiku.
+      // Renders persisted last_briefing_jsonb. PM clica "Regenerar" para nova chamada ao modelo.
       let html = renderBriefingCard(row.id, formApp);
 
       // p109 Onda 4 Fase 1.4: Perguntas contextuais (pilares scored=false, ex: Background).
