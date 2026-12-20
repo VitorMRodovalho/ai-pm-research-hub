@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T16:18:23.377Z",
+  "generated_at": "2026-12-20T19:54:49.033Z",
   "source": "supabase/functions/nucleo-mcp/index.ts",
   "total": 391,
   "runtime_status": "skipped (--runtime not passed)",
@@ -4539,7 +4539,7 @@
     },
     {
       "name": "generate_interview_briefing",
-      "description": "ARM-5 Onda 3 (ADR-0074): generates 3 personalized interview questions + áreas de atenção for a candidate via Claude Haiku 4.5. Uses application data + ai_analysis snapshot (Gemini qualitative) + ai_triage_* if present. Sync, latency ~1-3s. Auth: view_pii (committee + admin). Logs to ai_processing_log. NOT persisted — generated on-demand per click.",
+      "description": "ARM-5 (ADR-0074): generates the interview briefing for a candidate (3 personalized questions, 3-5 focus areas, preparation notes) through the pmi-ai-briefing Edge Function: requires the candidate's AI consent, reads the posting (support postings get the support frame), uses the central model table and persists it to the interview tab (last_briefing_*). Auth: view_pii (committee + admin). Logs to ai_processing_log.",
       "domain": "selection",
       "rpcs": [],
       "tables": [],
@@ -4548,7 +4548,7 @@
       ],
       "external_fetch_count": 1,
       "uses_service_role": true,
-      "return_shape_hint": "{ success: true, application_id: params.application_id, log_id: logId, model: \"claude-haik"
+      "return_shape_hint": "efData"
     },
     {
       "name": "list_ai_processing_log",

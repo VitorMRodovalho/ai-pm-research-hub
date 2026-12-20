@@ -6,7 +6,9 @@
  *   2. Verify auth (members + can_by_member 'view_pii')
  *   3. INSERT row in ai_processing_log (purpose='briefing', status='running')
  *   4. Build prompt: applicant data + ai_analysis snapshot (Gemini) + ai_triage_* (if present)
- *   5. Call Anthropic Haiku 4.5 with structured output (output_config.format json_schema)
+ *   5. Call Anthropic (model from TAREFAS_LLM.briefing_entrevista in _shared/anthropic.ts) with structured output.
+ *      Support postings (vep_opportunities.triage_profile = 'apoio', #3389) get the posting block and the support
+ *      frame instead of role_applied, which says 'researcher' on every general posting (#3343).
  *   6. Parse briefing { personalized_questions[3], interview_focus_areas[3-5], preparation_notes }
  *   7. UPDATE selection_applications.last_briefing_*
  *   8. UPDATE ai_processing_log (completed + tokens)
@@ -16,15 +18,16 @@
  *
  * LGPD note: prompt_hash + response_hash logged (SHA-256), NUNCA conteúdo.
  *
- * Onda 4 difference vs MCP tool: persists last_briefing_* (PM revisita sem re-call Haiku).
+ * Onda 4 difference vs MCP tool: persists last_briefing_* (PM revisita sem nova chamada ao modelo).
  * MCP tool was on-demand only; aqui persistimos para Tab Entrevista renderizar cache.
- *
- * Cost: Haiku 4.5 ~$0.80 input / $4 output per 1M tokens. ~5K input + 1K output =
- * $0.004 + $0.004 = ~$0.01/call. Per ciclo de 80 candidatos: ~$0.8 total.
+ * last_briefing_model and ai_processing_log.model_id record the model the API says answered, not the one asked for.
  */
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { isServiceRoleToken } from "../_shared/service-auth.ts";
+import { chamarAnthropicJson, ErroLlm, TAREFAS_LLM, tokensDeEntrada } from "../_shared/anthropic.ts";
+
+const TAREFA = TAREFAS_LLM.briefing_entrevista;
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -51,6 +54,17 @@ const SYSTEM_PROMPT = `Você assiste entrevistadores do programa Núcleo IA & GP
 Critério: ajude o entrevistador a calibrar conforme o critério "raises the bar" — produção, leadership, expertise técnica, commitment. Não invente; ancorada em evidências do payload.
 
 Retorne APENAS JSON válido conforme schema. Idioma: português brasileiro.`;
+
+// #3389: support postings. role_applied says 'researcher' on every general posting (#3343), so without this the
+// briefing would ask research questions of a curation, communication or onboarding candidate. Same fix #3387 made
+// in pmi-ai-analyze; the output schema does not change.
+const SYSTEM_PROMPT_APOIO = `${SYSTEM_PROMPT}
+
+VAGA DE APOIO (vale acima de tudo o que foi dito acima):
+- Esta candidatura é para uma VAGA DE APOIO, descrita no bloco "Vaga" no início dos dados (título, horas pedidas e as perguntas que a vaga fez). Não é uma vaga de pesquisa.
+- As 3 perguntas são sobre ESTA função: 1 sobre a experiência prática no que a vaga pede, 1 sobre contribuição e colaboração na função, 1 aberta sobre fit cultural e disponibilidade frente às horas pedidas.
+- "Raises the bar", numa vaga de apoio, é elevar o padrão DESTA função (por exemplo: portfólio de comunicação com papel claro, experiência real integrando pessoas, rigor editorial demonstrado). Não pergunte sobre pesquisa, artigos ou publicações.
+- Conhecimento de IA e de gerenciamento de projetos é contexto do Núcleo e soma, mas não é o centro da entrevista numa vaga de apoio.`;
 
 // NOTE: Anthropic structured outputs don't support `minItems`/`maxItems` on array types
 // (returns 400 invalid_request_error). Counts (3 questions, 3-5 focus areas) are enforced
@@ -94,13 +108,48 @@ interface AppRow {
   ai_triage_confidence: string | null;
   consent_ai_analysis_at: string | null;
   consent_ai_analysis_revoked_at: string | null;
+  vep_opportunity_id: string | null;
 }
 
-function buildUserPrompt(app: AppRow): string {
-  const parts: string[] = [
-    `# Candidato: ${app.applicant_name}`,
-    `# Função aplicada: ${app.role_applied}`,
-  ];
+// The posting of the application: only what the posting asks for, nothing about the person (same shape as
+// pmi-ai-analyze's lerVaga, #3387).
+interface VagaBriefing {
+  title: string | null;
+  time_commitment: string | null;
+  essay_mapping: Record<string, { field?: string; question?: string }> | null;
+  triage_profile: string | null;
+}
+
+async function lerVaga(sb: any, opportunityId: string | null): Promise<VagaBriefing | null> {
+  if (!opportunityId) return null;
+  const { data, error } = await sb
+    .from("vep_opportunities")
+    .select("title, time_commitment, essay_mapping, triage_profile")
+    .eq("opportunity_id", opportunityId)
+    .maybeSingle();
+  // An unreadable posting must not silently fall back to the research frame: fail the run instead.
+  if (error) throw new Error(`vaga_ilegivel: ${error.message}`);
+  return (data as VagaBriefing | null) ?? null;
+}
+
+function blocoDaVaga(vaga: VagaBriefing): string {
+  const linhas: string[] = [`# Vaga: ${vaga.title ?? "(sem título)"}`];
+  if (vaga.time_commitment) linhas.push(`Horas pedidas pela vaga: ${vaga.time_commitment}`);
+  const perguntas = Object.keys(vaga.essay_mapping ?? {})
+    .sort((a, b) => Number(a) - Number(b))
+    .map((k) => vaga.essay_mapping![k])
+    .filter((q) => q?.question);
+  if (perguntas.length > 0) {
+    linhas.push("Perguntas que a vaga fez (a resposta vem na seção indicada entre colchetes):");
+    for (const q of perguntas) linhas.push(`- ${q.question} [${q.field ?? "sem campo"}]`);
+  }
+  return linhas.join("\n");
+}
+
+function buildUserPrompt(app: AppRow, vagaApoio: VagaBriefing | null = null): string {
+  const parts: string[] = [];
+  parts.push(`# Candidato: ${app.applicant_name}`);
+  if (vagaApoio) parts.push(blocoDaVaga(vagaApoio)); else parts.push(`# Função aplicada: ${app.role_applied}`);
   if (app.certifications) parts.push(`\n## Certificações\n${app.certifications}`);
   if (app.academic_background) parts.push(`\n## Formação\n${app.academic_background}`);
   if (app.motivation_letter) parts.push(`\n## Carta de motivação\n${app.motivation_letter}`);
@@ -109,10 +158,10 @@ function buildUserPrompt(app: AppRow): string {
   if (app.reason_for_applying) parts.push(`\n## Razão da aplicação\n${app.reason_for_applying}`);
   if (app.areas_of_interest) parts.push(`\n## Áreas de interesse\n${app.areas_of_interest}`);
   if (app.ai_analysis) {
-    parts.push(`\n## Análise prévia (Gemini snapshot)\n${JSON.stringify(app.ai_analysis).slice(0, 1500)}`);
+    parts.push(`\n## Análise qualitativa prévia\n${JSON.stringify(app.ai_analysis).slice(0, 1500)}`);
   }
   if (app.ai_triage_score !== null && app.ai_triage_score !== undefined) {
-    parts.push(`\n## Triage Sonnet 4.6\nScore ${app.ai_triage_score}/10 (confidence: ${app.ai_triage_confidence ?? "n/a"}). Reasoning: ${app.ai_triage_reasoning ?? "-"}`);
+    parts.push(`\n## Triagem por IA\nScore ${app.ai_triage_score}/10 (confidence: ${app.ai_triage_confidence ?? "n/a"}). Reasoning: ${app.ai_triage_reasoning ?? "-"}`);
   }
   parts.push(`\nGere briefing JSON conforme schema.`);
   return parts.join("\n");
@@ -122,50 +171,6 @@ async function sha256Hex(text: string): Promise<string> {
   const data = new TextEncoder().encode(text);
   const hashBuffer = await crypto.subtle.digest("SHA-256", data);
   return Array.from(new Uint8Array(hashBuffer)).map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-interface AnthropicUsage {
-  input_tokens?: number;
-  output_tokens?: number;
-}
-
-interface AnthropicResponse {
-  id: string;
-  content: Array<{ type: string; text?: string }>;
-  usage?: AnthropicUsage;
-}
-
-async function callHaikuOnce(userPrompt: string): Promise<Response> {
-  return await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "x-api-key": ANTHROPIC_API_KEY,
-      "anthropic-version": "2023-06-01",
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: "claude-haiku-4-5",
-      max_tokens: 1024,
-      system: SYSTEM_PROMPT,
-      messages: [{ role: "user", content: userPrompt }],
-      output_config: { format: { type: "json_schema", schema: BRIEFING_SCHEMA } },
-    }),
-  });
-}
-
-async function callHaiku(userPrompt: string): Promise<AnthropicResponse> {
-  const delays = [1000, 4000, 9000];
-  let lastErr = "";
-  for (let attempt = 0; attempt < 4; attempt++) {
-    if (attempt > 0) await new Promise((r) => setTimeout(r, delays[attempt - 1]));
-    const res = await callHaikuOnce(userPrompt);
-    if (res.ok) return await res.json() as AnthropicResponse;
-    const status = res.status;
-    const body = await res.text();
-    lastErr = `${status} ${body.slice(0, 300)}`;
-    if (status !== 429 && status !== 529 && status !== 500) break;
-  }
-  throw new Error(`Anthropic Haiku (after retries): ${lastErr}`);
 }
 
 interface BriefingShape {
@@ -232,7 +237,7 @@ Deno.serve(async (req) => {
     const { data: app, error: appErr } = await sb
       .from("selection_applications")
       .select(
-        "id, applicant_name, role_applied, motivation_letter, leadership_experience, academic_background, proposed_theme, reason_for_applying, certifications, areas_of_interest, ai_analysis, ai_triage_score, ai_triage_reasoning, ai_triage_confidence, consent_ai_analysis_at, consent_ai_analysis_revoked_at",
+        "id, applicant_name, role_applied, motivation_letter, leadership_experience, academic_background, proposed_theme, reason_for_applying, certifications, areas_of_interest, ai_analysis, ai_triage_score, ai_triage_reasoning, ai_triage_confidence, consent_ai_analysis_at, consent_ai_analysis_revoked_at, vep_opportunity_id",
       )
       .eq("id", application_id)
       .single<AppRow>();
@@ -246,15 +251,19 @@ Deno.serve(async (req) => {
       );
     }
 
-    const userPrompt = buildUserPrompt(app);
-    const promptHash = await sha256Hex(SYSTEM_PROMPT + "\n---\n" + userPrompt);
+    // #3389: the posting decides the frame. No posting, or a research posting, keeps the research frame.
+    const vaga = await lerVaga(sb, app.vep_opportunity_id);
+    const ehApoio = vaga?.triage_profile === "apoio";
+    const system = ehApoio ? SYSTEM_PROMPT_APOIO : SYSTEM_PROMPT;
+    const userPrompt = buildUserPrompt(app, ehApoio ? vaga : null);
+    const promptHash = await sha256Hex(system + "\n---\n" + userPrompt);
 
     const { data: logRow, error: logErr } = await sb
       .from("ai_processing_log")
       .insert({
         application_id,
         model_provider: "anthropic",
-        model_id: "claude-haiku-4-5",
+        model_id: TAREFA.model,
         purpose: "briefing",
         triggered_by: "admin_request",
         caller_member_id: callerMemberId,
@@ -269,14 +278,10 @@ Deno.serve(async (req) => {
       logId = logRow?.id ?? null;
     }
 
-    const response = await callHaiku(userPrompt);
-
-    const textBlock = response.content.find((b) => b.type === "text");
-    if (!textBlock?.text) {
-      throw new Error(`no text block in Anthropic response: ${JSON.stringify(response).slice(0, 300)}`);
-    }
-    const briefing = JSON.parse(textBlock.text);
-    validateBriefing(briefing);
+    const llm = await chamarAnthropicJson({ apiKey: ANTHROPIC_API_KEY, tarefa: TAREFA, system, user: userPrompt, schema: BRIEFING_SCHEMA });
+    const parsed: unknown = llm.json;
+    validateBriefing(parsed);
+    const briefing = { ...parsed, briefing_profile: ehApoio ? "apoio" : "research" };
 
     const responseHash = await sha256Hex(JSON.stringify(briefing));
 
@@ -285,20 +290,20 @@ Deno.serve(async (req) => {
       .update({
         last_briefing_jsonb: briefing,
         last_briefing_at: new Date().toISOString(),
-        last_briefing_model: "claude-haiku-4-5",
+        last_briefing_model: llm.modeloServido,
         updated_at: new Date().toISOString(),
       })
       .eq("id", application_id);
     if (updErr) throw new Error(`db_update_failed: ${updErr.message}`);
 
     if (logId) {
-      const usage = response.usage ?? {};
       const { error: logUpdErr } = await sb
         .from("ai_processing_log")
         .update({
+          model_id: llm.modeloServido,
           response_hash: responseHash,
-          input_tokens: usage.input_tokens ?? null,
-          output_tokens: usage.output_tokens ?? null,
+          input_tokens: tokensDeEntrada(llm.uso),
+          output_tokens: llm.uso.output_tokens ?? null,
           cache_creation_tokens: 0,
           cache_read_tokens: 0,
           duration_ms: Date.now() - t0,
@@ -313,13 +318,15 @@ Deno.serve(async (req) => {
       success: true,
       application_id,
       log_id: logId,
-      model: "claude-haiku-4-5",
+      model: llm.modeloServido,
+      briefing_profile: briefing.briefing_profile,
       duration_ms: Date.now() - t0,
       briefing,
     });
   } catch (e) {
     if (logId) {
       await sb.from("ai_processing_log").update({
+        ...(e instanceof ErroLlm && e.modeloServido ? { model_id: e.modeloServido } : {}),
         error_message: String(e).substring(0, 1000),
         duration_ms: Date.now() - t0,
         status: "failed",
