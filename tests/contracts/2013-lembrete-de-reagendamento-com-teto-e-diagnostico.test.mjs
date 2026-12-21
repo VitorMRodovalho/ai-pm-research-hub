@@ -279,12 +279,18 @@ test('#2013 static: quem lê open_count de selection_dispatch_url_log tem de ler
   const infratores = [];
   let examinados = 0;
   for (const p of alvos) {
+    // #3342: numa migration a unidade é a FUNÇÃO, não o arquivo. Uma migration que redefine uma função que só
+    // APAGA da tabela (a anonimização) e outra que tem uma chave `open_count` sem relação (a varredura de
+    // alertas) casava o predicado sem ler aberturas de ninguém.
     const src = read(p);
-    if (!src.includes('selection_dispatch_url_log')) continue;
-    if (!/open_count/.test(src)) continue;
-    examinados += 1;
-    // Um arquivo que agrega aberturas TEM de saber o que foi medido.
-    if (!/instrumented/.test(src)) infratores.push(p.replace(ROOT + '/', ''));
+    const partes = p.endsWith('.sql') ? src.split(/(?=CREATE OR REPLACE FUNCTION)/i) : [src];
+    for (const parte of partes) {
+      if (!parte.includes('selection_dispatch_url_log')) continue;
+      if (!/open_count/.test(parte)) continue;
+      examinados += 1;
+      // Quem agrega aberturas TEM de saber o que foi medido.
+      if (!/instrumented/.test(parte)) { infratores.push(p.replace(ROOT + '/', '')); break; }
+    }
   }
 
   // Controle POSITIVO: um scanner que não acha nada passaria por vacuidade, que é exatamente o

@@ -177,7 +177,7 @@ Deno.serve(async (req) => {
   // Lookup application + cycle for filename
   const { data: app, error: appErr } = await sb
     .from("selection_applications")
-    .select("applicant_name, vep_opportunity_id, role_applied, cycle_id")
+    .select("applicant_name, vep_opportunity_id, role_applied, cycle_id, organization_id")
     .eq("id", tokenRow.source_id as string)
     .maybeSingle();
   if (appErr || !app) return json({ error: "application_not_found", detail: appErr?.message }, 404);
@@ -200,10 +200,41 @@ Deno.serve(async (req) => {
     mime: mime_type,
   });
 
+  // #3342: a tentativa nasce ANTES de falar com o Drive, para que o envio que nao conclui (falha na abertura da
+  // sessao, no navegador ou no finalize) deixe rastro. Sem nome de arquivo. Falha ao registrar nao barra o envio
+  // do candidato: so vai ao log.
+  const { data: tentativa, error: tentErr } = await sb
+    .from("selection_video_upload_attempts")
+    .insert({
+      application_id: tokenRow.source_id as string,
+      organization_id: app.organization_id as string,
+      pillar,
+      question_index,
+      size_bytes,
+      mime_type,
+    })
+    .select("id")
+    .maybeSingle();
+  if (tentErr) console.error("[pmi-video-init-upload] tentativa nao registrada:", tentErr.message);
+  const marcarErro = async (codigo: string) => {
+    if (!tentativa?.id) return;
+    const { error } = await sb.from("selection_video_upload_attempts").update({ init_error: codigo }).eq("id", tentativa.id);
+    if (error) console.error("[pmi-video-init-upload] erro da tentativa nao registrado:", error.message);
+  };
+
   // Drive resumable session init
   const credsResult = await getOAuthCreds(sb);
-  if (!credsResult.available) return json({ error: "drive_oauth_unavailable", detail: credsResult.error }, 503);
-  const accessToken = await getAccessToken(credsResult.creds!);
+  if (!credsResult.available) {
+    await marcarErro("drive_oauth_unavailable");
+    return json({ error: "drive_oauth_unavailable", detail: credsResult.error }, 503);
+  }
+  let accessToken: string;
+  try {
+    accessToken = await getAccessToken(credsResult.creds!);
+  } catch (e) {
+    await marcarErro("drive_token_refresh_failed");
+    throw e;
+  }
 
   const resumableRes = await fetch(
     "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true",
@@ -228,6 +259,7 @@ Deno.serve(async (req) => {
 
   if (resumableRes.status !== 200) {
     const errBody = await resumableRes.text();
+    await marcarErro(`drive_resumable_init_failed_${resumableRes.status}`);
     return json({
       error: "drive_resumable_init_failed",
       status: resumableRes.status,
@@ -236,7 +268,10 @@ Deno.serve(async (req) => {
   }
 
   const upload_url = resumableRes.headers.get("Location");
-  if (!upload_url) return json({ error: "drive_no_location_header" }, 502);
+  if (!upload_url) {
+    await marcarErro("drive_no_location_header");
+    return json({ error: "drive_no_location_header" }, 502);
+  }
 
   return json({
     upload_url,
