@@ -34107,6 +34107,7 @@ export type Database = {
         Args: { p_member_id: string }
         Returns: boolean
       }
+      _membro_sintetico: { Args: { p_member_id: string }; Returns: boolean }
       _motivo_sem_convite_cedo: {
         Args: { p_application_id: string }
         Returns: string
