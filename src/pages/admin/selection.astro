@@ -172,6 +172,30 @@ const SEL_I18N = {
     unjustified: t('admin.selection.earlyAcceptancePanel.unjustified', lang),
     rejected: t('admin.selection.earlyAcceptancePanel.rejected', lang),
   },
+  iaHealth: {
+    title: t('admin.selection.iaHealth.title', lang),
+    typeTriage: t('admin.selection.iaHealth.typeTriage', lang),
+    typeAnalysis: t('admin.selection.iaHealth.typeAnalysis', lang),
+    signalGreen: t('admin.selection.iaHealth.signalGreen', lang),
+    signalYellow: t('admin.selection.iaHealth.signalYellow', lang),
+    signalRed: t('admin.selection.iaHealth.signalRed', lang),
+    pending: t('admin.selection.iaHealth.pending', lang),
+    exhausted: t('admin.selection.iaHealth.exhausted', lang),
+    completed24h: t('admin.selection.iaHealth.completed24h', lang),
+    failures24h: t('admin.selection.iaHealth.failures24h', lang),
+    lastSuccess: t('admin.selection.iaHealth.lastSuccess', lang),
+    never: t('admin.selection.iaHealth.never', lang),
+    topError: t('admin.selection.iaHealth.topError', lang),
+    paused: t('admin.selection.iaHealth.paused', lang),
+    reasonPlaceholder: t('admin.selection.iaHealth.reasonPlaceholder', lang),
+    pauseBtn: t('admin.selection.iaHealth.pauseBtn', lang),
+    resumeBtn: t('admin.selection.iaHealth.resumeBtn', lang),
+    reasonRequired: t('admin.selection.iaHealth.reasonRequired', lang),
+    pausedOk: t('admin.selection.iaHealth.pausedOk', lang),
+    resumedOk: t('admin.selection.iaHealth.resumedOk', lang),
+    forbidden: t('admin.selection.iaHealth.forbidden', lang),
+    toggleError: t('admin.selection.iaHealth.toggleError', lang),
+  },
   modal: {
     deepLinkNotFound: t('admin.selection.modal.deepLinkNotFound', lang),
     tabInfo: t('admin.selection.modal.tabInfo', lang),
@@ -602,6 +626,11 @@ const SEL_I18N = {
              a contagem de avaliações na mão. Fica escondido quando o número é zero. -->
         <div id="sel-early-acceptance" class="hidden mb-4"></div>
 
+        <!-- #3123 — saúde da IA da seleção (triagem e análise): pendentes, fora do reenvio após 3
+             falhas, falhas em 24 h, último sucesso e a pausa do reenvio automático. Só aparece para
+             quem tem view_internal_analytics; a pausa só funciona com manage_platform (o servidor decide). -->
+        <div id="sel-ia-health" class="hidden mb-4"></div>
+
         <!-- Table -->
         <div class="bg-[var(--surface-card)] border border-[var(--border-default)] rounded-xl overflow-hidden">
           <div class="overflow-x-auto">
@@ -1019,6 +1048,18 @@ const SEL_I18N = {
       title: 'Aprovados sem avaliação', approved: 'aprovados',
       justified: 'com justificativa', unjustified: 'sem justificativa',
       rejected: 'rejeitados sem avaliação',
+    },
+    iaHealth: {
+      title: 'IA da seleção', typeTriage: 'Triagem', typeAnalysis: 'Análise',
+      signalGreen: 'ok', signalYellow: 'atenção', signalRed: 'falhando',
+      pending: 'pendentes', exhausted: 'fora do reenvio (3 falhas)',
+      completed24h: 'concluídas em 24 h', failures24h: 'falhas em 24 h',
+      lastSuccess: 'último sucesso', never: 'nunca', topError: 'erro mais comum',
+      paused: 'Reenvio automático pausado', reasonPlaceholder: 'Motivo (obrigatório)',
+      pauseBtn: 'Pausar reenvio', resumeBtn: 'Retomar reenvio',
+      reasonRequired: 'Informe um motivo com pelo menos 5 caracteres.',
+      pausedOk: 'Reenvio automático pausado.', resumedOk: 'Reenvio automático retomado.',
+      forbidden: 'Sem permissão para pausar o reenvio.', toggleError: 'Não foi possível alterar o reenvio.',
     },
     modal: {
       tabInfo: 'Informações', tabEvaluate: 'Avaliar', tabInterview: 'Entrevista',
@@ -2207,6 +2248,77 @@ const SEL_I18N = {
         <span class="text-[12px] text-[var(--text-muted)]">${T.earlyAcceptancePanel.unjustified}: <strong>${semJustificativa}</strong></span>
         ${rejeitadas > 0 ? `<span class="text-[12px] text-[var(--text-muted)]">${T.earlyAcceptancePanel.rejected}: <strong>${rejeitadas}</strong></span>` : ''}
       </div>`;
+  }
+
+  /* #3123 — saúde da IA da seleção. Carrega uma vez no boot e depois de pausar/retomar, não a cada
+     filtro: o dado é da plataforma, não do ciclo filtrado. Sem view_internal_analytics a RPC devolve
+     {error} e o painel não aparece. A pausa usa campo de motivo na própria tela (nunca prompt()),
+     e o sucesso é o corpo devolvido dizer `pausado` igual ao pedido, não a ausência de erro de transporte. */
+  let iaToggling = false;
+  async function loadIaHealth() {
+    const el = document.getElementById('sel-ia-health');
+    if (!el || !sb) return;
+    const { data, error } = await sb.rpc('get_ia_selecao_health');
+    if (error || !data || data.error || !Array.isArray(data.tipos)) { el.classList.add('hidden'); return; }
+    const L = T.iaHealth;
+    const fmt = (iso: string | null) => iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' }) : L.never;
+    const sig: Record<string, { label: string; cls: string }> = {
+      green: { label: L.signalGreen, cls: 'bg-emerald-50 text-emerald-700' },
+      yellow: { label: L.signalYellow, cls: 'bg-amber-50 text-amber-700' },
+      red: { label: L.signalRed, cls: 'bg-red-50 text-red-700' },
+    };
+    const linhas = data.tipos.map((t: any) => {
+      const s = sig[t.sinal] ?? sig.yellow;
+      const nome = t.tipo === 'triagem' ? L.typeTriage : L.typeAnalysis;
+      return `<div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <span class="text-[12px] font-semibold text-[var(--text-secondary)] min-w-[64px]">${esc(nome)}</span>
+        <span class="px-1.5 py-0.5 rounded text-[11px] font-semibold ${s.cls}">${esc(s.label)}</span>
+        <span class="text-[12px] text-[var(--text-muted)]">${esc(L.pending)}: <strong>${Number(t.pendentes ?? 0)}</strong></span>
+        <span class="text-[12px] text-[var(--text-muted)]">${esc(L.exhausted)}: <strong>${Number(t.esgotadas_apos_3_falhas ?? 0)}</strong></span>
+        <span class="text-[12px] text-[var(--text-muted)]">${esc(L.completed24h)}: <strong>${Number(t.concluidas_24h ?? 0)}</strong></span>
+        <span class="text-[12px] text-[var(--text-muted)]">${esc(L.failures24h)}: <strong>${Number(t.falhas_24h ?? 0)}</strong></span>
+        <span class="text-[12px] text-[var(--text-muted)]">${esc(L.lastSuccess)}: <strong>${esc(fmt(t.ultimo_sucesso_em))}</strong></span>
+        ${t.erro_mais_frequente_24h ? `<span class="text-[12px] text-red-700">${esc(L.topError)}: ${esc(t.erro_mais_frequente_24h)}</span>` : ''}
+      </div>`;
+    }).join('');
+    const pausado = data.reenvio_pausado === true;
+    const controle = canFor('manage_platform') ? `<div class="flex flex-wrap items-center gap-2 mt-2">
+        <input id="sel-ia-motivo" type="text" maxlength="200" placeholder="${esc(L.reasonPlaceholder)}" aria-label="${esc(L.reasonPlaceholder)}"
+          class="text-[12px] px-2 py-1 rounded border border-[var(--border-default)] bg-[var(--surface-card)] min-w-[220px]" />
+        <button id="sel-ia-toggle" type="button" ${iaToggling ? 'disabled' : ''}
+          class="text-[12px] font-semibold px-2.5 py-1 rounded border border-[var(--border-default)] hover:bg-[var(--surface-hover)] disabled:opacity-50">${esc(pausado ? L.resumeBtn : L.pauseBtn)}</button>
+      </div>` : '';
+    el.classList.remove('hidden');
+    el.innerHTML = `
+      <div class="rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)] p-3 space-y-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[12px] font-bold text-[var(--text-secondary)]">${esc(L.title)}</span>
+          ${pausado ? `<span class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-700">${esc(L.paused)}${data.pausa_motivo ? `: ${esc(data.pausa_motivo)}` : ''}</span>` : ''}
+        </div>
+        ${linhas}
+        ${controle}
+      </div>`;
+    document.getElementById('sel-ia-toggle')?.addEventListener('click', () => { void toggleIaPause(!pausado); });
+  }
+
+  async function toggleIaPause(pausar: boolean) {
+    if (iaToggling || !sb) return;
+    const L = T.iaHealth;
+    const motivo = ((document.getElementById('sel-ia-motivo') as HTMLInputElement | null)?.value ?? '').trim();
+    if (motivo.length < 5) { toast(L.reasonRequired, 'error'); return; }
+    iaToggling = true;
+    try {
+      const { data, error } = await sb.rpc('set_ia_selecao_reenvio_pausado', { p_pausar: pausar, p_motivo: motivo });
+      if (error || data?.pausado !== pausar) {
+        console.warn('[ia-health]', error ?? data);
+        toast(error?.code === '42501' ? L.forbidden : L.toggleError, 'error');
+      } else {
+        toast(pausar ? L.pausedOk : L.resumedOk, 'success');
+      }
+    } finally {
+      iaToggling = false;
+    }
+    await loadIaHealth();
   }
 
   // p152 W4 OPP-152.6: show alert when >80% of filtered rows have NO rank
@@ -7057,6 +7169,7 @@ const SEL_I18N = {
       // #1609 R4.2: independente do dashboard — a fila de exceção é por reserva,
       // não por ciclo, e não deve morrer junto se o dashboard falhar.
       loadBookingExceptions().catch(() => {});
+      loadIaHealth().catch(() => {});
     } else {
       showDenied();
     }

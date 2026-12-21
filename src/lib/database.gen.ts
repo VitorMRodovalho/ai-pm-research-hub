@@ -33988,6 +33988,24 @@ export type Database = {
         Args: { p_member_id: string }
         Returns: boolean
       }
+      _ia_selecao_alertas: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          detail: Json
+          key: string
+          kind: string
+          severity: string
+          title: string
+        }[]
+      }
+      _ia_selecao_falhas_recentes: {
+        Args: { p_application_id: string; p_tipo: string }
+        Returns: number
+      }
+      _ia_selecao_reenvio_pausado: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       _impedimento_na_linha: {
         Args: { p_application_id: string; p_member_id: string; p_part: string }
         Returns: string
@@ -37009,6 +37027,7 @@ export type Database = {
       get_headless_tribes: { Args: Record<PropertyKey, never>; Returns: Json }
       get_help_journeys: { Args: Record<PropertyKey, never>; Returns: Json }
       get_homepage_stats: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_ia_selecao_health: { Args: Record<PropertyKey, never>; Returns: Json }
       get_idea_pipeline: {
         Args: {
           p_series_id?: string
@@ -40030,6 +40049,10 @@ export type Database = {
       set_event_invited_members: {
         Args: { p_event_id: string; p_members: Json }
         Returns: undefined
+      }
+      set_ia_selecao_reenvio_pausado: {
+        Args: { p_motivo: string; p_pausar: boolean }
+        Returns: Json
       }
       set_initiative_roadmap: {
         Args: { p_initiative_id: string; p_roadmap: Json }
