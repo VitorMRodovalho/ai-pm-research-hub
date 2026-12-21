@@ -187,8 +187,20 @@ test('1611 behavioural: candidatura JÁ DECIDIDA com e-mail correto NÃO é unma
       .in('status', ['final_eval', 'interview_done', 'approved', 'rejected'])
       .in('selection_cycles.status', ['open', 'active'])
       .not('email', 'is', null)
-      .limit(1);
-    const probe = apps?.[0];
+      .order('created_at', { ascending: true })
+      .limit(200);
+    // #3343: a sonda é um e-mail com UMA candidatura só. Antes era a primeira linha que o banco
+    // devolvesse, e uma escrita em lote mudou essa linha para um e-mail com outra candidatura aberta,
+    // que casa de propósito (matched), e o teste lia isso como regressão.
+    const emails = [...new Set((apps || []).map((a) => String(a.email).toLowerCase()))];
+    let probe = null;
+    if (emails.length) {
+      const { data: todas, error: e1 } = await sb.from('selection_applications').select('email').in('email', (apps || []).map((a) => a.email));
+      assert.ifError(e1);
+      const n = new Map();
+      for (const t of todas || []) { const k = String(t.email).toLowerCase(); n.set(k, (n.get(k) || 0) + 1); }
+      probe = (apps || []).find((a) => n.get(String(a.email).toLowerCase()) === 1) || null;
+    }
     if (!probe) return; // coorte vazia — nada a afirmar, não é falha
     const { data, error } = await sb.rpc('match_booking_application', { p_guest_email: String(probe.email) });
     assert.ifError(error);
