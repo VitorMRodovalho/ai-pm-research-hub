@@ -85,15 +85,23 @@ describe('p695 — final_score PERT NULL-window closed by trigger', () => {
         // não a carimba de propósito (o piloto decide pela regra própria da vaga). Só a candidatura
         // da avaliação geral tem de sair da janela NULL; a do piloto fica NULL por desenho.
         // A classificação vem do mesmo predicado que o core usa, lido no banco, não de uma lista.
+        // #3343: a vaga de apoio também fica fora do corte de pesquisador e sem carimbo, por desenho (decide
+        // pelo piso próprio). Mesma regra: o predicado vem do banco, o mesmo que o core usa.
         const geral = [];
         let piloto = 0;
+        let apoio = 0;
         for (const r of data) {
           const { data: naGeral, error: e2 } = await sb.rpc('_na_avaliacao_geral', { p_application_id: r.id });
           if (e2) assert.fail(`_na_avaliacao_geral(${r.id}): ${e2.message}`);
           assert.equal(typeof naGeral, 'boolean', '_na_avaliacao_geral tem de devolver boolean');
-          if (naGeral) geral.push(r); else piloto += 1;
+          if (!naGeral) { piloto += 1; continue; }
+          const { data: deApoio, error: e3 } = await sb.rpc('_vaga_de_apoio', { p_application_id: r.id });
+          if (e3) assert.fail(`_vaga_de_apoio(${r.id}): ${e3.message}`);
+          assert.equal(typeof deApoio, 'boolean', '_vaga_de_apoio tem de devolver boolean');
+          if (deApoio) apoio += 1; else geral.push(r);
         }
         if (piloto > 0) console.log(`[p695] ${piloto} candidatura(s) de piloto com método NULL por desenho (#2393)`);
+        if (apoio > 0) console.log(`[p695] ${apoio} candidatura(s) de vaga de apoio com método NULL por desenho (#3343)`);
         assert.equal(
           geral.length, 0,
           `expected 0 general-evaluation apps in the NULL window; got ${geral.length}: ${JSON.stringify(geral.map(r => ({ id: r.id, role: r.role_applied, fs: r.final_score })))}`
