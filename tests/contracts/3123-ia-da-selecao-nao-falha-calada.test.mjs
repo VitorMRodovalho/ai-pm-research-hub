@@ -13,6 +13,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { latestFunctionCapture, maskLineComments } from '../helpers/guard-pin-staleness.mjs';
 import { createClient } from '@supabase/supabase-js';
+import { createSyntheticApplication } from '../helpers/selection-fixtures.mjs';
 
 const ROOT = process.cwd();
 const MIGRATIONS = resolve(ROOT, 'supabase/migrations');
@@ -123,5 +124,71 @@ test('#3123 L: o cliente anônimo não executa os helpers nem a saúde', { skip:
   for (const [fn, args] of [['_ia_selecao_alertas', {}], ['get_ia_selecao_health', {}], ['_ia_selecao_reenvio_pausado', {}]]) {
     const r = await anon.rpc(fn, args);
     assert.ok(r.error, `${fn} respondeu ao anônimo`);
+  }
+});
+
+// Item 4 da issue: exercitar o caminho de falha e ver o alerta disparar. Usa uma candidatura SINTÉTICA com
+// consentimento carimbado AGORA: o cron de reenvio só pega consentimento com mais de 5 min, então nenhuma
+// chamada real ao provedor sai daqui. As falhas morrem com a candidatura (FK ON DELETE CASCADE).
+// Só o alerta de aviso (esgotada) é exercido vivo: o crítico manda e-mail, e fica na camada estática.
+test('#3123 L: 3 falhas tiram a candidatura do reenvio e disparam o alerta; um sucesso depois zera', { skip }, async () => {
+  const app = await createSyntheticApplication(sb, { cycleStatus: 'closed', consentAi: true, label: '3123-falha' });
+  try {
+    const agora = Date.now();
+    const linha = (min, status) => ({
+      application_id: app.id, model_provider: 'other', model_id: 'contract-test-3123', purpose: 'triage',
+      status, error_message: status === 'failed' ? 'falha sintetica do guard 3123' : null,
+      triggered_by: 'contract_test', created_at: new Date(agora - min * 60_000).toISOString(),
+    });
+    const ins = await sb.from('ai_processing_log').insert([linha(4, 'failed'), linha(3, 'failed'), linha(2, 'failed')]);
+    assert.ifError(ins.error);
+
+    const n = await sb.rpc('_ia_selecao_falhas_recentes', { p_application_id: app.id, p_tipo: 'triagem' });
+    assert.ifError(n.error);
+    assert.equal(n.data, 3, 'as 3 falhas não foram contadas');
+    const al = await sb.rpc('_ia_selecao_alertas');
+    assert.ifError(al.error);
+    const meu = al.data.filter((a) => a.key === `triagem|${app.id}`);
+    assert.equal(meu.length, 1, 'a candidatura esgotada não gerou alerta');
+    assert.equal(meu[0].kind, 'ia_selecao_esgotada');
+    assert.equal(meu[0].severity, 'warning');
+
+    const ok = await sb.from('ai_processing_log').insert([linha(1, 'completed')]);
+    assert.ifError(ok.error);
+    const z = await sb.rpc('_ia_selecao_falhas_recentes', { p_application_id: app.id, p_tipo: 'triagem' });
+    assert.ifError(z.error);
+    assert.equal(z.data, 0, 'um sucesso depois das falhas não zerou a contagem');
+    const al2 = await sb.rpc('_ia_selecao_alertas');
+    assert.ifError(al2.error);
+    assert.equal(al2.data.filter((a) => a.key === `triagem|${app.id}`).length, 0, 'o alerta continuou depois do sucesso');
+  } finally {
+    await app.cleanup();
+  }
+  const sobra = await sb.from('ai_processing_log').select('id', { count: 'exact', head: true }).eq('application_id', app.id);
+  assert.ifError(sobra.error);
+  assert.equal(sobra.count, 0, 'sobraram linhas de teste em ai_processing_log');
+});
+
+// Tela: o painel lê a saúde, some sem permissão, mostra o controle só a quem pode pausar, e só declara sucesso
+// quando o corpo devolvido confirma o estado pedido.
+const SELECTION_PAGE = 'src/pages/admin/selection.astro';
+test('#3123 S: a tela mostra a saúde e controla a pausa pelo resultado, não pelo transporte', () => {
+  const c = maskLineComments(readFileSync(resolve(ROOT, SELECTION_PAGE), 'utf8')).replace(/\s+/g, ' ');
+  assert.match(c, /const \{ data, error \} = await sb\.rpc\('get_ia_selecao_health'\); if \(error \|\| !data \|\| data\.error \|\| !Array\.isArray\(data\.tipos\)\) \{ el\.classList\.add\('hidden'\); return; \}/, 'o painel aparece mesmo com erro ou sem permissão');
+  assert.match(c, /const controle = canFor\('manage_platform'\) \? `/, 'o controle de pausa aparece sem manage_platform');
+  assert.match(c, /if \(motivo\.length < 5\) \{ toast\(L\.reasonRequired, 'error'\); return; \}/, 'a tela não exige o motivo');
+  assert.match(c, /await sb\.rpc\('set_ia_selecao_reenvio_pausado', \{ p_pausar: pausar, p_motivo: motivo \}\); if \(error \|\| data\?\.pausado !== pausar\) \{/, 'o sucesso não é conferido pelo corpo');
+  assert.match(c, /if \(m && canAccessAdminRoute\(m, 'admin_selection'\)\) \{ applyWriteMode\(m\); showPanel\(\);[^}]* loadBookingExceptions\(\)\.catch\(\(\) => \{\}\); loadIaHealth\(\)\.catch\(\(\) => \{\}\); \} else \{ showDenied\(\);/, 'o painel não carrega no boot de quem tem acesso');
+  assert.match(c, /<div id="sel-ia-health" class="hidden mb-4"><\/div>/, 'o contêiner do painel sumiu');
+});
+
+test('#3123 S: as chaves do painel existem nos 3 dicionários', () => {
+  const KEYS = ['title', 'typeTriage', 'typeAnalysis', 'signalGreen', 'signalYellow', 'signalRed', 'pending', 'exhausted',
+    'completed24h', 'failures24h', 'lastSuccess', 'never', 'topError', 'paused', 'reasonPlaceholder', 'pauseBtn',
+    'resumeBtn', 'reasonRequired', 'pausedOk', 'resumedOk', 'forbidden', 'toggleError'];
+  for (const loc of ['pt-BR', 'en-US', 'es-LATAM']) {
+    const d = readFileSync(resolve(ROOT, `src/i18n/${loc}.ts`), 'utf8');
+    const falta = KEYS.filter((k) => !new RegExp(`'admin\\.selection\\.iaHealth\\.${k}': '[^']+'`).test(d));
+    assert.deepEqual(falta, [], `${loc} sem: ${falta.join(', ')}`);
   }
 });
