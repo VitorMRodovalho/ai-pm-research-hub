@@ -81,7 +81,10 @@ const ME_I18N = {
   fitVideoHeading: t('myEvals.fitVideo.heading', lang),
   fitVideoHint: t('myEvals.fitVideo.hint', lang),
   fitVideoQuestion: t('myEvals.fitVideo.question', lang),
-  fitVideoOpen: t('myEvals.fitVideo.open', lang),
+  videoTexts: {
+    watch: t('selectionVideo.watch', lang), loading: t('selectionVideo.loading', lang),
+    failed: t('selectionVideo.failed', lang), unsupported: t('selectionVideo.unsupported', lang),
+  },
   fitVideoTranscript: t('myEvals.fitVideo.transcript', lang),
   fitVideoNoTranscript: t('myEvals.fitVideo.noTranscript', lang),
   // #3351: no fit do piloto, a objetiva enviada da candidatura (decisão do GP, opção C)
@@ -181,6 +184,7 @@ const ME_I18N = {
 </script>
 <script>
   import { waitMemberResolved } from '../lib/member-ready';
+  import { installVideoPlayers, videoPlayButton } from '../lib/selection-video-player';
   const I: Record<string, any> = (typeof window !== 'undefined' && (window as any).__MY_EVALS_I18N) || {};
 
   let sb: any = null;
@@ -333,13 +337,10 @@ const ME_I18N = {
     } catch { return []; }
   }
 
-  function fitVideoSection(rows: any[]): string {
+  function fitVideoSection(rows: any[], applicationId: string): string {
     const items = rows.map((v: any) => {
-      const fileId = String(v.drive_file_id || '');
-      const open = /^[A-Za-z0-9_-]+$/.test(fileId)
-        ? `<a href="https://drive.google.com/file/d/${esc(fileId)}/view" target="_blank" rel="noopener noreferrer"
-             class="inline-flex items-center px-3 py-1.5 rounded-lg bg-navy text-white text-xs font-semibold no-underline hover:opacity-90">${esc(I.fitVideoOpen)} ↗</a>`
-        : '';
+      // #3371: toca aqui dentro. O arquivo no Drive só abre para a conta do Núcleo, então o link dava acesso negado.
+      const open = v.drive_file_id ? videoPlayButton(v.id, applicationId, I.videoTexts) : '';
       const transcript = String(v.transcription || '').trim();
       return `<div class="mb-4 pb-4 border-b border-[var(--border)] last:border-0 last:mb-0 last:pb-0" data-me-fit-video="${esc(v.question_index)}">
         <p class="text-xs uppercase tracking-wide text-[var(--text-muted)] mb-1">${esc(I.fitVideoQuestion)} ${esc(v.question_index)}</p>
@@ -519,7 +520,7 @@ const ME_I18N = {
       </div>
 
       ${part === 'fit' && data?.objective_evaluations ? fitObjectiveSection(data.objective_evaluations) : ''}
-      ${fitVideos.length ? fitVideoSection(fitVideos) : ''}
+      ${fitVideos.length ? fitVideoSection(fitVideos, applicationId) : ''}
       <div class="bg-white border border-[var(--border)] rounded-2xl p-5">
         <h3 class="text-sm font-bold uppercase tracking-wide text-[var(--text-secondary)] mb-4">
           ${esc(I.criteriaHeading)} &middot; ${esc(partLabel(part))}${data?.rubric_version ? ` &middot; ${esc(I.rubricVersion || 'rubrica v')}${esc(data.rubric_version)}` : ''}</h3>
@@ -853,6 +854,7 @@ const ME_I18N = {
     if (r.kind === 'no-member') { showOnly('guest'); return; }
     if (r.kind === 'member-failed') { showOnly('failed'); return; }
     sb = (window as any).navGetSb?.();
+    installVideoPlayers(() => sb, I.videoTexts);
     $('me-back')?.addEventListener('click', () => { currentForm = null; loadPending(); });
     const formBody = $('me-form-body');
     const onEdit = () => { if (currentForm && formBody) { saveDraft(currentForm.app, currentForm.part, formBody); updateCounter(formBody); } };

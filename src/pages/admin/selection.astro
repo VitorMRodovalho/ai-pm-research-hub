@@ -223,6 +223,10 @@ const SEL_I18N = {
     videosTranscription: t('admin.selection.modal.videosTranscription', lang),
     videosNoTranscription: t('admin.selection.modal.videosNoTranscription', lang),
     videosViewFile: t('admin.selection.modal.videosViewFile', lang),
+    videoTexts: {
+      watch: t('selectionVideo.watch', lang), loading: t('selectionVideo.loading', lang),
+      failed: t('selectionVideo.failed', lang), unsupported: t('selectionVideo.unsupported', lang),
+    },
     videosViewYoutube: t('admin.selection.modal.videosViewYoutube', lang),
     videosDuration: t('admin.selection.modal.videosDuration', lang),
     videosConfidence: t('admin.selection.modal.videosConfidence', lang),
@@ -968,6 +972,7 @@ const SEL_I18N = {
   import { canFor } from '../../lib/permissions.ts';
   import { adminLoadFailedText, adminSignInText, onMemberResolved } from '../../lib/member-ready';
   import { rpcChecked } from '../../lib/rpc-checked';
+  import { installVideoPlayers, videoPlayButton } from '../../lib/selection-video-player';
   import { SELECTION_STATUS_TONE, GROUP_TONE, TONE_BADGE } from '../../lib/statusFarol';
   import { formatDateOnly, isDateOnlyString, isOverdueDateOnly } from '../../lib/date-only';
 
@@ -3491,7 +3496,8 @@ const SEL_I18N = {
               <div class="text-[10px] font-semibold text-[var(--text-muted)] mb-1">${esc(T.modal.videosTranscription)} ${confidenceStr ? `<span class="font-normal">(${esc(confidenceStr)})</span>` : ''}</div>
               ${transcription}
             </div>
-            <div class="flex gap-3">${driveLink}${youtubeLink}</div>
+            ${v.drive_file_id && v.status !== 'opted_out' ? videoPlayButton(v.id, applicationId, T.modal.videoTexts) : ''}
+            <div class="flex gap-3 mt-1">${driveLink}${youtubeLink}</div>
           </div>`;
       }).join('');
 
@@ -7208,6 +7214,7 @@ const SEL_I18N = {
   /* ── boot ─────────────────────────────────────────── */
   // #2973: o acesso se decide quando o Nav resolve o membro, sem prazo de tentativas, e de novo a cada nav:member
   // (troca de membro, simulação). Quem decide é applyGate, por canAccessAdminRoute.
+  installVideoPlayers(() => sb, T.modal.videoTexts);  // uma vez: o bloco abaixo roda a cada troca de membro
   let eventsBound = false;
   onMemberResolved((r) => {
     if (r.kind === 'no-session') { showDenied(adminSignInText()); return; }

@@ -30,11 +30,12 @@ test('#3301 f3: o avaliador lê os vídeos só na parte fit, pela leitura que te
     'recusa da leitura = sem seção, nunca erro na tela');
   assert.match(PAGE, /return rows\.filter\(\(v: any\) => v\.pillar === 'fit' && v\.status !== 'opted_out'\)/,
     'só os vídeos do fit, nunca os pilares gerais');
-  assert.match(PAGE, /\$\{fitVideos\.length \? fitVideoSection\(fitVideos\) : ''\}/, 'sem vídeo (ao vivo), sem seção');
+  assert.match(PAGE, /\$\{fitVideos\.length \? fitVideoSection\(fitVideos, applicationId\) : ''\}/, 'sem vídeo (ao vivo), sem seção');
 });
 
-test('#3301 f3: o link do vídeo só sai com id de arquivo válido, e a transcrição vai escapada', () => {
-  assert.match(PAGE, /const open = \/\^\[A-Za-z0-9_-\]\+\$\/\.test\(fileId\)\s+\? `<a href="https:\/\/drive\.google\.com\/file\/d\/\$\{esc\(fileId\)\}\/view" target="_blank" rel="noopener noreferrer"/);
+test('#3301 f3: o vídeo toca na tela (#3371), sem link do Drive, e a transcrição vai escapada', () => {
+  assert.match(PAGE, /const open = v\.drive_file_id \? videoPlayButton\(v\.id, applicationId, I\.videoTexts\) : '';/);
+  assert.doesNotMatch(PAGE, /drive\.google\.com/, 'o arquivo só abre para a conta do Núcleo: o link dá acesso negado');
   assert.match(PAGE, /whitespace-pre-wrap max-h-72 overflow-y-auto">\$\{esc\(transcript\)\}<\/p>/);
 });
 
@@ -45,7 +46,7 @@ test('#3301 f3: a gestão vê a pergunta do vídeo de fit', () => {
 test('#3301 f3: os textos existem nos três idiomas', () => {
   for (const lang of ['pt-BR', 'en-US', 'es-LATAM']) {
     const src = readFileSync(resolve(ROOT, `src/i18n/${lang}.ts`), 'utf8');
-    for (const k of ['heading', 'hint', 'question', 'open', 'transcript', 'noTranscript'])
+    for (const k of ['heading', 'hint', 'question', 'transcript', 'noTranscript'])
       assert.match(src, new RegExp(`'myEvals\\.fitVideo\\.${k}': '[^']+'`), `${lang}: ${k}`);
   }
 });
