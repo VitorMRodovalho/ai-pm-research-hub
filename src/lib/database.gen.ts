@@ -28658,6 +28658,72 @@ export type Database = {
           },
         ]
       }
+      selection_video_upload_attempts: {
+        Row: {
+          application_id: string
+          id: string
+          init_error: string | null
+          mime_type: string | null
+          organization_id: string
+          pillar: string
+          question_index: number
+          size_bytes: number | null
+          started_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          application_id: string
+          id?: string
+          init_error?: string | null
+          mime_type?: string | null
+          organization_id: string
+          pillar: string
+          question_index: number
+          size_bytes?: number | null
+          started_at?: string
+        }
+        Update: {
+          application_id?: string
+          id?: string
+          init_error?: string | null
+          mime_type?: string | null
+          organization_id?: string
+          pillar?: string
+          question_index?: number
+          size_bytes?: number | null
+          started_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "selection_video_upload_attempts_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "selection_applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "selection_video_upload_attempts_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "v_application_interview_state"
+            referencedColumns: ["application_id"]
+          },
+          {
+            foreignKeyName: "selection_video_upload_attempts_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "v_nucleo_contract_status"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "selection_video_upload_attempts_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       site_config: {
         Row: {
           key: string
@@ -34504,6 +34570,27 @@ export type Database = {
       }
       _vaga_de_apoio: { Args: { p_application_id: string }; Returns: boolean }
       _validate_gates_shape: { Args: { p_gates: Json }; Returns: boolean }
+      _video_envio_alertas: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          detail: Json
+          key: string
+          kind: string
+          severity: string
+          title: string
+        }[]
+      }
+      _video_envios_abertos: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          application_id: string
+          erro_init: string
+          mais_antiga: string
+          mais_recente: string
+          perguntas: number
+          vep_opportunity_id: string
+        }[]
+      }
       _volunteer_term_signed_digest_cron: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -38026,6 +38113,10 @@ export type Database = {
           p_version_a: string
           p_version_b: string
         }
+        Returns: Json
+      }
+      get_video_envios_health: {
+        Args: Record<PropertyKey, never>
         Returns: Json
       }
       get_volunteer_agreement_status: {

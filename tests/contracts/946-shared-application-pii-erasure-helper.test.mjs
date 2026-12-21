@@ -107,6 +107,7 @@ test('#946 helper DELETEs every candidate-derived child table (biometric + 10 pu
     'selection_dispatch_url_log',
     'onboarding_progress',
     'selection_owner_interview_notes', // #3382: só texto livre do dono da vaga sobre a pessoa
+    'selection_video_upload_attempts', // #3342: hora, pergunta e tamanho das tentativas de envio de vídeo
   ];
   for (const t of deleteTables) {
     const re = new RegExp(`DELETE\\s+FROM\\s+public\\.${t}\\s+WHERE\\s+application_id\\s*=\\s*p_application_id`, 'i');

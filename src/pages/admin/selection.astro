@@ -196,6 +196,14 @@ const SEL_I18N = {
     forbidden: t('admin.selection.iaHealth.forbidden', lang),
     toggleError: t('admin.selection.iaHealth.toggleError', lang),
   },
+  videoUploads: {
+    title: t('admin.selection.videoUploads.title', lang),
+    none: t('admin.selection.videoUploads.none', lang),
+    attempts14d: t('admin.selection.videoUploads.attempts14d', lang),
+    candidates: t('admin.selection.videoUploads.candidates', lang),
+    questions: t('admin.selection.videoUploads.questions', lang),
+    since: t('admin.selection.videoUploads.since', lang),
+  },
   modal: {
     deepLinkNotFound: t('admin.selection.modal.deepLinkNotFound', lang),
     tabInfo: t('admin.selection.modal.tabInfo', lang),
@@ -1060,6 +1068,14 @@ const SEL_I18N = {
       reasonRequired: 'Informe um motivo com pelo menos 5 caracteres.',
       pausedOk: 'Reenvio automático pausado.', resumedOk: 'Reenvio automático retomado.',
       forbidden: 'Sem permissão para pausar o reenvio.', toggleError: 'Não foi possível alterar o reenvio.',
+    },
+    videoUploads: {
+      title: 'Envios de vídeo não concluídos',
+      none: 'nenhum aberto há mais de 2 h',
+      attempts14d: 'tentativas em 14 dias',
+      candidates: 'candidaturas',
+      questions: 'perguntas',
+      since: 'desde',
     },
     modal: {
       tabInfo: 'Informações', tabEvaluate: 'Avaliar', tabInterview: 'Entrevista',
@@ -2261,7 +2277,8 @@ const SEL_I18N = {
     const { data, error } = await sb.rpc('get_ia_selecao_health');
     if (error || !data || data.error || !Array.isArray(data.tipos)) { el.classList.add('hidden'); return; }
     const L = T.iaHealth;
-    const fmt = (iso: string | null) => iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' }) : L.never;
+    // A data sai no idioma da pagina (o <html lang> do layout), nao no do navegador.
+    const fmt = (iso: string | null) => iso ? new Date(iso).toLocaleString(document.documentElement.lang || 'pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : L.never;
     const sig: Record<string, { label: string; cls: string }> = {
       green: { label: L.signalGreen, cls: 'bg-emerald-50 text-emerald-700' },
       yellow: { label: L.signalYellow, cls: 'bg-amber-50 text-amber-700' },
@@ -2288,6 +2305,18 @@ const SEL_I18N = {
         <button id="sel-ia-toggle" type="button" ${iaToggling ? 'disabled' : ''}
           class="text-[12px] font-semibold px-2.5 py-1 rounded border border-[var(--border-default)] hover:bg-[var(--surface-hover)] disabled:opacity-50">${esc(pausado ? L.resumeBtn : L.pauseBtn)}</button>
       </div>` : '';
+    /* #3342: envio de video iniciado e nao concluido, por vaga. Sem permissao ou com erro, o bloco nao aparece. */
+    const V = T.videoUploads;
+    const { data: vid, error: vidErr } = await sb.rpc('get_video_envios_health');
+    const videoBloco = (vidErr || !vid || vid.error || !Array.isArray(vid.abertas)) ? '' : `
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 border-t border-[var(--border-default)]">
+          <span class="text-[12px] font-semibold text-[var(--text-secondary)]">${esc(V.title)}</span>
+          <span class="text-[12px] text-[var(--text-muted)]">${esc(V.attempts14d)}: <strong>${Number(vid.tentativas_14d ?? 0)}</strong></span>
+          ${vid.abertas.length === 0 ? `<span class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700">${esc(V.none)}</span>` : ''}
+        </div>
+        ${vid.abertas.map((a: any) => `<div class="text-[12px] text-amber-700">
+          ${esc(a.titulo || a.vaga || '?')}: ${Number(a.candidaturas ?? 0)} ${esc(V.candidates)}, ${Number(a.perguntas ?? 0)} ${esc(V.questions)}, ${esc(V.since)} ${esc(fmt(a.mais_antiga))}
+        </div>`).join('')}`;
     el.classList.remove('hidden');
     el.innerHTML = `
       <div class="rounded-xl border border-[var(--border-default)] bg-[var(--surface-elevated)] p-3 space-y-1">
@@ -2297,6 +2326,7 @@ const SEL_I18N = {
         </div>
         ${linhas}
         ${controle}
+        ${videoBloco}
       </div>`;
     document.getElementById('sel-ia-toggle')?.addEventListener('click', () => { void toggleIaPause(!pausado); });
   }
