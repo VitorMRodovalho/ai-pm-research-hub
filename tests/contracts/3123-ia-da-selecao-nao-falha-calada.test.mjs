@@ -71,6 +71,15 @@ test('#3123 S: os quatro alertas casam a condição com o tipo e a severidade', 
   assert.match(c, /IF v_pausado AND v_pausa_em < now\(\) - interval '24 hours' THEN kind := 'ia_selecao_pausada'; key := 'reenvio'; severity := 'warning';/, 'pausa esquecida');
 });
 
+test('#3123 S: o último sucesso e a última falha são de sempre, não da janela de 24 h', () => {
+  const c = captura('get_ia_selecao_health');
+  for (const st of ['completed', 'failed']) {
+    assert.ok(c.includes(`(SELECT max(k.created_at) FROM public.ai_processing_log k WHERE k.purpose = 'triage' AND k.status = '${st}')`), `triagem ${st}: a data voltou à janela`);
+    assert.ok(c.includes(`(SELECT max(k.started_at) FROM public.ai_analysis_runs k WHERE k.status = '${st}')`), `análise ${st}: a data voltou à janela`);
+  }
+  assert.match(c, /INTO v_ok24, v_falha24, v_ult_ok, v_ult_falha FROM public\.ai_processing_log l WHERE l\.purpose = 'triage' AND l\.created_at >= now\(\) - interval '24 hours';/, 'as contagens perderam a janela de 24 h');
+});
+
 test('#3123 S: a varredura horária leva os alertas da IA ao trilho, antes da resolução', () => {
   const c = captura('_alert_sweep_cron');
   const m = c.match(/FOR v_rec IN SELECT \* FROM public\._ia_selecao_alertas\(\) LOOP INSERT INTO _alert_seen VALUES \(v_rec\.kind, v_rec\.key\); IF public\._alert_upsert\(v_rec\.kind, v_rec\.key, v_rec\.severity, v_rec\.title, v_rec\.detail\) THEN v_novo := v_novo \+ 1; END IF; END LOOP;/);
