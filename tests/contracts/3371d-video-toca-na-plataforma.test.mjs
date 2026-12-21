@@ -98,6 +98,6 @@ test('#3371d T: as três telas tocam o vídeo pelo player, com a chave nos 3 idi
 test('#3371d C: a CSP libera o vídeo vindo do Supabase nas duas cópias', () => {
   for (const p of ['src/lib/securityHeaders.ts', 'public/_headers']) {
     const m = ler(p).match(/media-src ('self'[^;]*);/);
-    assert.ok(m?.[1].split(/\s+/).includes('https://ldrfrvwhxsmgaabwmaik.supabase.co'), `${p}: media-src sem o Supabase`);
+    assert.ok(m?.[1].split(/\s+/).some((h) => h === 'https://ldrfrvwhxsmgaabwmaik.supabase.co'), `${p}: media-src sem o Supabase`);
   }
 });
