@@ -34483,6 +34483,7 @@ export type Database = {
         Args: { p_application_id: string; p_com_perguntas: boolean }
         Returns: Json
       }
+      _vaga_de_apoio: { Args: { p_application_id: string }; Returns: boolean }
       _validate_gates_shape: { Args: { p_gates: Json }; Returns: boolean }
       _volunteer_term_signed_digest_cron: {
         Args: Record<PropertyKey, never>

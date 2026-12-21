@@ -223,12 +223,19 @@ describe('#1584 B — camada DB-aware (corpo vivo, ACL, resolução real)', { sk
   // base viva sem poluir nada — é a única asserção aqui que exercita comportamento, não texto.
   for (const track of ['leader', 'researcher']) {
     it(`resolução real da trilha ${track} devolve destino e trilha coerentes`, async () => {
-      const { data: apps, error: appErr } = await sb
+      // #3343: a sonda é uma candidatura da avaliação geral. Antes era a primeira linha que o banco
+      // devolvesse, e uma escrita em lote em selection_applications mudou essa linha para uma de vaga
+      // piloto, cujo destino é a agenda do dono da vaga e pode estar vazio por desenho.
+      const { data: pilotos, error: pilErr } = await sb
+        .from('vep_opportunities').select('opportunity_id').eq('evaluation_track', 'line_pilot');
+      assert.ifError(pilErr);
+      let q = sb
         .from('selection_applications')
         .select('id, role_applied, vep_opportunity_id, organization_id, selection_cycles!inner(cycle_code, status)')
         .eq('role_applied', track)
-        .eq('selection_cycles.status', 'open')
-        .limit(1);
+        .eq('selection_cycles.status', 'open');
+      if (pilotos?.length) q = q.not('vep_opportunity_id', 'in', `(${pilotos.map((x) => x.opportunity_id).join(',')})`);
+      const { data: apps, error: appErr } = await q.order('created_at', { ascending: true }).limit(1);
       assert.ifError(appErr);
       if (!apps?.length) {
         // Sem candidatura viva da trilha não há o que afirmar; dizer isso alto evita ler como verde.

@@ -140,7 +140,7 @@ test('#2393c S: a revisão por pares não tem elegível para o piloto', () => {
 
 test('#2393c S: o cron do convite à entrevista geral não pega o piloto', () => {
   const { corpo } = captura('_selection_cutoff_pending_cron');
-  assert.match(corpo, /AND c\.status = 'open' AND public\._na_avaliacao_geral\(a\.id\) ORDER BY a\.objective_score_avg DESC LIMIT 50 LOOP/,
+  assert.match(corpo, /AND c\.status = 'open' AND public\._na_avaliacao_geral\(a\.id\) AND NOT public\._vaga_de_apoio\(a\.id\) ORDER BY a\.objective_score_avg DESC LIMIT 50 LOOP/,
     'a seleção do cron não tira o piloto');
 });
 
@@ -153,17 +153,17 @@ test('#2393c S: o convite à entrevista geral recusa o piloto por retorno, antes
 
 test('#2393c S (D2): o corte PERT tira o piloto da população e do carimbo', () => {
   const { corpo } = captura('_compute_pert_cutoff_core');
-  assert.match(corpo, /WHERE sa\.cycle_id = p_cycle_id AND sa\.role_applied = p_role AND public\._na_avaliacao_geral\(sa\.id\) AND \(NOT p_filter_active_only/,
+  assert.match(corpo, /WHERE sa\.cycle_id = p_cycle_id AND sa\.role_applied = p_role AND public\._na_avaliacao_geral\(sa\.id\) AND NOT public\._vaga_de_apoio\(sa\.id\) AND \(NOT p_filter_active_only/,
     'a população do corte inclui o piloto');
   const updates = conta(corpo, /UPDATE public\.selection_applications SET/g);
   assert.equal(updates, 3, `o corte tem ${updates} carimbos, e o guard espera 3`);
-  assert.equal(conta(corpo, /WHERE cycle_id = p_cycle_id AND role_applied = p_role AND public\._na_avaliacao_geral\(id\);/g), 3,
+  assert.equal(conta(corpo, /WHERE cycle_id = p_cycle_id AND role_applied = p_role AND public\._na_avaliacao_geral\(id\) AND NOT public\._vaga_de_apoio\(id\);/g), 3,
     'algum carimbo do corte cai no piloto');
 });
 
 test('#2393c S: a mudança automática de status não move o piloto, e a mediana é só da avaliação geral', () => {
   const { corpo } = captura('recompute_application_status');
-  assert.match(corpo, /WHERE objective_score_avg IS NOT NULL AND role_applied = 'researcher' AND public\._na_avaliacao_geral\(id\) GROUP BY cycle_id/,
+  assert.match(corpo, /WHERE objective_score_avg IS NOT NULL AND role_applied = 'researcher' AND public\._na_avaliacao_geral\(id\) AND NOT public\._vaga_de_apoio\(id\) GROUP BY cycle_id/,
     'a mediana do ciclo inclui o piloto');
   assert.match(corpo, /AND \(p_cycle_id IS NULL OR a\.cycle_id = p_cycle_id\) AND public\._na_avaliacao_geral\(a\.id\) \), canon AS/,
     'a base das transições inclui o piloto');
@@ -173,19 +173,19 @@ test('#2393c S (D2): calculate_rankings tira o piloto do ranking, da mediana, do
   const { corpo } = captura('calculate_rankings');
   assert.match(corpo, /WITH scored AS \( SELECT id, chapter, final_score FROM public\.selection_applications WHERE cycle_id = p_cycle_id AND final_score IS NOT NULL AND status NOT IN \('withdrawn', 'cancelled'\) AND public\._na_avaliacao_geral\(id\) \)/, 'o ranking inclui o piloto');
   assert.match(corpo, /INTO v_median FROM public\.selection_applications WHERE cycle_id = p_cycle_id AND final_score IS NOT NULL AND status NOT IN \('withdrawn', 'cancelled'\) AND public\._na_avaliacao_geral\(id\);/, 'a mediana inclui o piloto');
-  assert.match(corpo, /INTO v_p90 FROM public\.selection_applications WHERE cycle_id = p_cycle_id AND objective_score_avg IS NOT NULL AND role_applied = 'researcher' AND status NOT IN \('withdrawn', 'cancelled'\) AND public\._na_avaliacao_geral\(id\);/, 'o p90 inclui o piloto');
+  assert.match(corpo, /INTO v_p90 FROM public\.selection_applications WHERE cycle_id = p_cycle_id AND objective_score_avg IS NOT NULL AND role_applied = 'researcher' AND status NOT IN \('withdrawn', 'cancelled'\) AND public\._na_avaliacao_geral\(id\) AND NOT public\._vaga_de_apoio\(id\);/, 'o p90 inclui o piloto');
   assert.match(corpo, /INTO v_ranked FROM public\.selection_applications a WHERE a\.cycle_id = p_cycle_id AND a\.status NOT IN \('withdrawn', 'cancelled'\) AND public\._na_avaliacao_geral\(a\.id\);/, 'a lista inclui o piloto');
 });
 
 test('#2393c S (D2): recalculate_cycle_rankings tira o piloto das duas trilhas', () => {
   const { corpo } = captura('recalculate_cycle_rankings');
-  assert.match(corpo, /AND a\.research_score IS NOT NULL AND a\.status NOT IN \('withdrawn','rejected','cancelled'\) AND public\._na_avaliacao_geral\(a\.id\) AND NOT EXISTS/, 'a trilha de pesquisador inclui o piloto');
+  assert.match(corpo, /AND a\.research_score IS NOT NULL AND a\.status NOT IN \('withdrawn','rejected','cancelled'\) AND public\._na_avaliacao_geral\(a\.id\) AND NOT public\._vaga_de_apoio\(a\.id\) AND NOT EXISTS/, 'a trilha de pesquisador inclui o piloto');
   assert.match(corpo, /AND a\.leader_score IS NOT NULL AND a\.status NOT IN \('withdrawn','rejected','cancelled'\) AND public\._na_avaliacao_geral\(a\.id\) \) UPDATE selection_applications a SET rank_leader/, 'a trilha de líder inclui o piloto');
 });
 
 test('#2393c S (D2): get_selection_rankings tira o piloto das duas trilhas', () => {
   const { corpo } = captura('get_selection_rankings');
-  assert.match(corpo, /AND a\.research_score IS NOT NULL AND a\.status NOT IN \('withdrawn','rejected','cancelled','merged'\) AND public\._na_avaliacao_geral\(a\.id\) AND NOT EXISTS/, 'a trilha de pesquisador inclui o piloto');
+  assert.match(corpo, /AND a\.research_score IS NOT NULL AND a\.status NOT IN \('withdrawn','rejected','cancelled','merged'\) AND public\._na_avaliacao_geral\(a\.id\) AND NOT public\._vaga_de_apoio\(a\.id\) AND NOT EXISTS/, 'a trilha de pesquisador inclui o piloto');
   assert.match(corpo, /AND a\.leader_score IS NOT NULL AND a\.status NOT IN \('withdrawn','rejected','cancelled','merged'\) AND public\._na_avaliacao_geral\(a\.id\) \) SELECT coalesce\(jsonb_agg/, 'a trilha de líder inclui o piloto');
 });
 
