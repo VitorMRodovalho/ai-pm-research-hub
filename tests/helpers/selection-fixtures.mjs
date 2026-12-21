@@ -80,6 +80,11 @@ async function insertSyntheticMember(sb, tag, n) {
       email,
       // #1437: `admin_send_campaign` seleciona em `is_active AND current_cycle_active`. Nascer
       // inativo faz a fixture satisfazer aquele guard POR CONSTRUÇÃO, e não por limpeza pontual.
+      // #3275: `is_active: false` sozinho NÃO basta. `member_status` tem default 'active', e o
+      // trigger BEFORE INSERT `sync_member_status_consistency` faz `is_active := true` quando o
+      // status é 'active'. Medido em 21/12/2026 num INSERT revertido: sem `member_status` a linha
+      // nasce `is_active = true`; com 'inactive' nasce `false`. O status é quem manda.
+      member_status: 'inactive',
       is_active: false,
       current_cycle_active: false,
     })
@@ -179,9 +184,24 @@ export async function createSyntheticApplication(sb, opts = {}) {
     // 4. o CASCADE leva gate_attempts, selection_interviews e selection_evaluations junto.
     const a = await sb.from('selection_applications').delete().eq('id', app.id);
     assert.ifError(a.error);
+    // #3275: tentar TODOS os membros antes de levantar. Parar no primeiro erro deixava o segundo
+    // avaliador sintético vivo, e cada sobra é uma linha em produção.
+    const memberErrors = [];
     for (const id of memberIds) {
       const m = await sb.from('members').delete().eq('id', id);
-      assert.ifError(m.error);
+      if (m.error) memberErrors.push(`${id}: ${m.error.message}`);
+    }
+    if (memberIds.length) {
+      const { count: left, error: mcErr } = await sb
+        .from('members')
+        .select('id', { count: 'exact', head: true })
+        .in('id', memberIds);
+      assert.ifError(mcErr);
+      assert.equal(
+        left,
+        0,
+        `#3275: ${left} membro(s) sintético(s) sobreviveram à limpeza. ${memberErrors.join('; ')}`,
+      );
     }
 
     // Confirmar o EFEITO, não a ausência de erro: um DELETE que não casa linha nenhuma volta
