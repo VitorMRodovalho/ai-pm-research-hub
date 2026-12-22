@@ -8683,6 +8683,7 @@ const esLATAM: Record<string, string> = {
   'myOpenings.panel.videosLoad': 'Ver las respuestas en video',
   'myOpenings.panel.videosNone': 'Esta postulación no tiene respuestas en video.',
   'myOpenings.panel.videosFailed': 'No se pudieron cargar los videos.',
+  'myOpenings.panel.fitBeforeVideo': 'Nota anterior al video',
   'myEvals.fitVideo.transcript': 'Transcripción',
   'myEvals.fitVideo.noTranscript': 'Transcripción aún no disponible.',
   // #3351: no fit do piloto, a objetiva enviada (notas e comentários), inclusive a do outro avaliador

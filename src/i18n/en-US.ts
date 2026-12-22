@@ -8683,6 +8683,7 @@ const enUS: Record<string, string> = {
   'myOpenings.panel.videosLoad': 'See the video answers',
   'myOpenings.panel.videosNone': 'This application has no video answers.',
   'myOpenings.panel.videosFailed': 'The videos could not be loaded.',
+  'myOpenings.panel.fitBeforeVideo': 'Scored before the video',
   'myEvals.fitVideo.transcript': 'Transcript',
   'myEvals.fitVideo.noTranscript': 'Transcript not available yet.',
   // #3351: no fit do piloto, a objetiva enviada (notas e comentários), inclusive a do outro avaliador
