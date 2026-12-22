@@ -301,7 +301,11 @@ export default function PMIOnboardingPortal({
   // #3370: membro ativo candidato a outra vaga. Fora da aprovação, o portal não o trata como recém-chegado.
   const memberContext = payload.member_context ?? null;
   const isActiveMember = Boolean(memberContext?.is_active_member);
-  const videoScreenings = payload.video_screenings ?? [];
+  // Vídeo no lugar da entrevista (fatia 3): vaga em vídeo com convite (há prazo).
+  const isVideoFormat = app.interview_format === 'video' && Boolean(app.video_due_at);
+  // #3399: a recusa do vídeo na inscrição é de outra pergunta, feita antes do convite. Para quem foi convidado, ela não
+  // conta: contava como "entrevista selecionada" e escondia a gravação. O "prefiro ao vivo" de hoje não passa por aqui.
+  const videoScreenings = (payload.video_screenings ?? []).filter(v => !isVideoFormat || v.status !== 'opted_out');
   const isInterviewMode = videoScreenings.length >= 5 && videoScreenings.every(v => v.status === 'opted_out');
   // #2948: as duas vêm de app.status, que é o do payload do servidor ou o que uma RPC devolveu.
   const canBookInterview = INTERVIEW_BOOKING_STATUSES.includes(app.status);
@@ -331,7 +335,6 @@ export default function PMIOnboardingPortal({
   // Vídeo no lugar da entrevista (fatia 3). Na vaga em vídeo, convidada (há prazo), a entrega é por botão e o
   // "prefiro ao vivo" troca a trilha por RPC própria, que já devolve o link de agenda. Depois da entrega, ou depois
   // de escolher o ao vivo, os pilares saem da tela.
-  const isVideoFormat = app.interview_format === 'video' && Boolean(app.video_due_at);
   const videoSubmitted = isVideoFormat && Boolean(app.video_submitted_at);
   const liveChosenAfterVideoInvite = app.interview_format === 'live' && Boolean(app.video_due_at);
   const videoTrailOpen = !videoSubmitted && !liveChosenAfterVideoInvite;
