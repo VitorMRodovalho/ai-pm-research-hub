@@ -220,6 +220,8 @@ const CHAMADORES = [
   // #3301 fatia 1: vídeo no lugar da conversa de fit no piloto. O convite, o disparo, o registro, a entrega e a
   // escolha do ao vivo ganham o ramo do piloto (guard 3301-video-no-fit-do-piloto).
   '_convidar_piloto_para_video_do_fit', '_piloto_convidado_ao_video_do_fit', 'register_video_screening',
+  // #3399: o estado do vídeo separa a trilha: 5 pilares e nota de entrevista na geral, perguntas e nota do fit no piloto.
+  '_estado_do_video',
   'submit_video_answers_via_token', 'choose_live_interview_via_token',
   // #3351: a gestão substitui a nota de fit só no piloto (guard 3351-substituir-fit-e-objetiva-no-fit).
   'supersede_fit_evaluation',

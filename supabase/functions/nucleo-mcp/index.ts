@@ -10964,9 +10964,9 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
     "selection_dashboard",
     { description: "Selection-cycle command surface (absorbs get_selection_dashboard/cycles/rankings/pert_cutoff_summary/evaluator_calibration_stats/selection_health/selection_pipeline_metrics/selection_committee/cutoff_dispatch_health/selection_routing_overview/get_interview_booking_funnel). Set `scope`: 'dashboard' (cycle_code), 'cycles', 'rankings' (cycle_code [+ track]), 'cutoff' (cycle_id [+ score_column]), 'calibration' (cycle_code), 'health', 'pipeline' (cycle_id [+ chapter]), 'committee' (cycle_id), 'routing' (cycle_id — #1590 onda C: quem está cadastrado para roteamento, com os três eixos separados, motivo de não-roteável e contagem de despachos; a URL crua só sai para a própria linha e para manage_member), 'funnel' (cycle_id — #1590 onda D: cada oferta de agenda com o desfecho DERIVADO na leitura; separa 'abriu a agenda e não reservou' de 'nunca abriu', que até esta onda tinham registro idêntico. Linhas anteriores à instrumentação saem como 'pre_instrumentation' e NÃO afirmam falta), 'dispatch'. Authority is enforced by each RPC (view_internal_analytics / view_aggregate_analytics; 'routing' and 'funnel' = committee-of-cycle | sponsor | manage_member | superadmin) with ADR-0109 conflict-of-interest recusal (an active candidate in the cycle is blocked). Candidate PII stays behind those gates. Stable envelope.",
     inputSchema: z.object({
-      scope: z.enum(["dashboard", "cycles", "rankings", "cutoff", "calibration", "health", "pipeline", "committee", "routing", "funnel", "dispatch"]).describe("Which selection surface."),
+      scope: z.enum(["dashboard", "cycles", "rankings", "cutoff", "calibration", "health", "pipeline", "committee", "routing", "funnel", "dispatch", "video"]).describe("Which selection surface. 'video' (#3399, cycle_id): video funnel per posting (invited, delivered, evaluated, waiting, overdue) with application ids and stage, no names."),
       cycle_code: z.string().optional().describe("Cycle code (e.g. 'C5') — dashboard / rankings / calibration."),
-      cycle_id: z.string().optional().describe("Cycle UUID — cutoff / pipeline / committee / routing / funnel."),
+      cycle_id: z.string().optional().describe("Cycle UUID — cutoff / pipeline / committee / routing / funnel / video."),
       track: z.string().optional().describe("scope='rankings' — track filter (researcher|leader|all)."),
       score_column: z.string().optional().describe("scope='cutoff' — score column (default 'research_score')."),
       chapter: z.string().optional().describe("scope='pipeline' — chapter code filter."),
@@ -11012,6 +11012,9 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
           // taxa de sucesso de agendamento dizia 100% por construção.
           if (!isUUID(params.cycle_id)) return invalid("scope='funnel' requires cycle_id (UUID).", "Use scope='cycles' to list them.");
           ({ data, error } = await sb.rpc("get_interview_booking_funnel", { p_cycle_id: params.cycle_id })); source = "get_interview_booking_funnel"; break;
+        case "video":
+          if (!isUUID(params.cycle_id)) return invalid("scope='video' requires cycle_id (UUID).", "Use scope='cycles' to list them.");
+          ({ data, error } = await sb.rpc("get_selection_video_funnel", { p_cycle_id: params.cycle_id })); source = "get_selection_video_funnel"; break;
         case "dispatch": ({ data, error } = await sb.rpc("get_cutoff_dispatch_health")); source = "get_cutoff_dispatch_health"; break;
         default: return invalid(`Unknown scope '${params.scope}'.`);
       }
@@ -11032,9 +11035,9 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   const CV_LINK_TTL_S = 600;
   mcp.registerTool(
     "application_get",
-    { description: "One application, 360° (absorbs get_application_score_breakdown/interviews/gate_attempts/returning_context + get_application_onboarding_pct). Set `scope`: 'scores' (score breakdown + blind-review state), 'interviews' (schedule/notes — committee-visible since #1383 W4), 'gate_attempts' (authority-gate audit trail), 'returning' (prior-cycle context), 'onboarding' (onboarding %). All require application_id. Authority enforced by each RPC: committee-of-this-cycle OR manage_member/curate_content, plus ADR-0109 COI recusal. Candidate PII (high) stays behind those gates. Stable envelope.",
+    { description: "One application, 360° (absorbs get_application_score_breakdown/interviews/gate_attempts/returning_context + get_application_onboarding_pct). Set `scope`: 'scores' (score breakdown + blind-review state), 'interviews' (schedule/notes — committee-visible since #1383 W4), 'gate_attempts' (authority-gate audit trail), 'returning' (prior-cycle context), 'onboarding' (onboarding %), 'cv' (resume link), 'video' (video answers: stage, deadline, transcription). All require application_id. Authority enforced by each RPC: committee-of-this-cycle OR manage_member/curate_content, plus ADR-0109 COI recusal. Candidate PII (high) stays behind those gates. Stable envelope.",
     inputSchema: z.object({
-      scope: z.enum(["scores", "interviews", "gate_attempts", "returning", "onboarding", "cv"]).describe("Which slice of the application. 'cv' (#3067): a 10-minute signed URL to the resume PDF; needs view_pii, logged in pii_access_log."),
+      scope: z.enum(["scores", "interviews", "gate_attempts", "returning", "onboarding", "cv", "video"]).describe("Which slice of the application. 'cv' (#3067): a 10-minute signed URL to the resume PDF; needs view_pii, logged in pii_access_log. 'video' (#3399): invitation, deadline, delivery stage and, when not locked, one row per answer with its transcription; reading the rows is logged. The video itself plays only on the platform."),
       application_id: z.string().describe("selection_applications.id (UUID)."),
     }) },
     async (params: { scope: string; application_id: string }) => {
@@ -11065,6 +11068,33 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
             }
           } else if (!error) {
             data = { resume_storage_path: null, signed_url: null, note: "Esta candidatura não tem CV no storage." };
+          }
+          break;
+        }
+        case "video": {
+          // #3399: o estado (convite, prazo, entrega) vem primeiro e tem o portão do vídeo. As respostas vêm da leitura
+          // que tem a trava do corte e o registro de acesso, e só quando há o que ler. Arquivo e pasta do Drive não
+          // saem: quem avalia assiste pela plataforma.
+          source = "get_application_video_status";
+          ({ data, error } = await sb.rpc("get_application_video_status", { p_application_id: params.application_id }));
+          if (!error && data && !(data as any).error) {
+            const status = data as any;
+            let answers: any[] = [];
+            let answers_note: string | null = null;
+            if (status.locked_until_cut) {
+              answers_note = "O vídeo abre depois que a segunda avaliação objetiva confirmar o corte.";
+            } else if ((status.videos_received ?? 0) > 0) {
+              const rows = await sb.rpc("get_application_video_screenings", { p_application_id: params.application_id });
+              if (rows.error || (rows.data as any)?.error) {
+                answers_note = `Respostas não lidas: ${rows.error?.message ?? (rows.data as any).error}`;
+              } else {
+                answers = ((rows.data as any)?.rows ?? []).filter((v: any) => v.status !== "opted_out").map((v: any) => ({
+                  screening_id: v.id, pillar: v.pillar, question_index: v.question_index, question_text: v.question_text,
+                  status: v.status, uploaded_at: v.uploaded_at, transcription: v.transcription ?? null,
+                }));
+              }
+            }
+            data = { ...status, answers, answers_note, watch_on: "/admin/selection (aba Vídeos), /minhas-avaliacoes ou /minhas-vagas (aba Entrevistas)" };
           }
           break;
         }

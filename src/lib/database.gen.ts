@@ -33968,6 +33968,7 @@ export type Database = {
         Args: { p_application_id: string }
         Returns: Json
       }
+      _estado_do_video: { Args: { p_application_id: string }; Returns: Json }
       _event_end_instant: {
         Args: {
           p_date: string
@@ -36528,6 +36529,10 @@ export type Database = {
         Args: { p_application_id: string }
         Returns: Json
       }
+      get_application_video_status: {
+        Args: { p_application_id: string }
+        Returns: Json
+      }
       get_artifact_classification: {
         Args: { p_item_id: string }
         Returns: Json
@@ -37997,6 +38002,10 @@ export type Database = {
         Returns: Json
       }
       get_selection_routing_overview: {
+        Args: { p_cycle_id: string }
+        Returns: Json
+      }
+      get_selection_video_funnel: {
         Args: { p_cycle_id: string }
         Returns: Json
       }
