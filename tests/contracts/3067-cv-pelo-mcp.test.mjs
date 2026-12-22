@@ -66,7 +66,7 @@ test('#3067 S: o MCP cria o link com o cliente do usuário, só depois da RPC, e
   assert.match(ef,
     /case "cv": \{ source = "get_application_resume_path"; \(\{ data, error \} = await sb\.rpc\("get_application_resume_path", \{ p_application_id: params\.application_id \}\)\); if \(!error && data && \(data as any\)\.resume_storage_path\) \{ const path = String\(\(data as any\)\.resume_storage_path\); const signed = await sb\.storage\.from\("selection-resumes"\)\.createSignedUrl\(path, CV_LINK_TTL_S\);/,
     'o link não sai do cliente do usuário (sb), não depende da RPC ou não usa a validade curta');
-  assert.match(ef, /scope: z\.enum\(\["scores", "interviews", "gate_attempts", "returning", "onboarding", "cv"\]\)/, 'o escopo cv não está no schema');
+  assert.match(ef, /scope: z\.enum\(\["scores", "interviews", "gate_attempts", "returning", "onboarding", "cv"[^\]]*\]\)/, 'o escopo cv não está no schema');
 });
 
 const URL_BASE = process.env.SUPABASE_URL || process.env.PUBLIC_SUPABASE_URL;

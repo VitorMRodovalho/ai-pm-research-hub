@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T19:55:50.686Z",
+  "generated_at": "2026-12-22T01:40:36.515Z",
   "source": "supabase/functions/nucleo-mcp/index.ts",
   "total": 391,
   "by_domain": {
@@ -2321,7 +2321,7 @@
     },
     {
       "name": "application_get",
-      "description": "One application, 360° (absorbs get_application_score_breakdown/interviews/gate_attempts/returning_context + get_application_onboarding_pct). Set `scope`: 'scores' (score breakdown + blind-review state), 'interviews' (schedule/notes — committee-visible since #1383 W4), 'gate_attempts' (authority-gate audit trail), 'returning' (prior-cycle context), 'onboarding' (onboarding %). All require application_id. Authority enforced by each RPC: committee-of-this-cycle OR manage_member/curate_content, plus ADR-0109 COI recusal. Candidate PII (high) stays behind those gates. Stable envelope.",
+      "description": "One application, 360° (absorbs get_application_score_breakdown/interviews/gate_attempts/returning_context + get_application_onboarding_pct). Set `scope`: 'scores' (score breakdown + blind-review state), 'interviews' (schedule/notes — committee-visible since #1383 W4), 'gate_attempts' (authority-gate audit trail), 'returning' (prior-cycle context), 'onboarding' (onboarding %), 'cv' (resume link), 'video' (video answers: stage, deadline, transcription). All require application_id. Authority enforced by each RPC: committee-of-this-cycle OR manage_member/curate_content, plus ADR-0109 COI recusal. Candidate PII (high) stays behind those gates. Stable envelope.",
       "domain": "selection",
       "permission": "read",
       "is_sensitive": false
