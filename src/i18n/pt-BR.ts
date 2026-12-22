@@ -8692,6 +8692,7 @@ const ptBR: Record<string, string> = {
   'myOpenings.panel.videosLoad': 'Ver as respostas em vídeo',
   'myOpenings.panel.videosNone': 'Esta candidatura não tem resposta em vídeo.',
   'myOpenings.panel.videosFailed': 'Não foi possível carregar os vídeos.',
+  'myOpenings.panel.fitBeforeVideo': 'Nota anterior ao vídeo',
   'myEvals.fitVideo.transcript': 'Transcrição',
   'myEvals.fitVideo.noTranscript': 'Transcrição ainda não disponível.',
   // #3351: no fit do piloto, a objetiva enviada (notas e comentários), inclusive a do outro avaliador

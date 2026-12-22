@@ -37,7 +37,8 @@ test('#3371c P: a volta só pega vídeo entregue, sem avaliação, e na trilha g
   assert.match(c, /WHERE si\.format = 'video' AND si\.status = 'pending'/);
   assert.match(c, /AND \(NOT public\._na_avaliacao_geral\(a\.id\) OR a\.cutoff_approved_email_sent_at IS NOT NULL\)/,
     'a regra 3 saiu da seleção da volta');
-  assert.match(c, /AND NOT EXISTS \( SELECT 1 FROM public\.selection_evaluations e WHERE e\.application_id = a\.id AND e\.submitted_at IS NOT NULL AND e\.evaluation_type = CASE WHEN public\._na_avaliacao_geral\(a\.id\) THEN 'interview' ELSE 'fit' END\)/);
+  assert.match(c, /AND NOT EXISTS \( SELECT 1 FROM public\.selection_evaluations e WHERE e\.application_id = a\.id AND e\.submitted_at IS NOT NULL AND e\.evaluation_type = CASE WHEN public\._na_avaliacao_geral\(a\.id\) THEN 'interview' ELSE 'fit' END AND \(public\._na_avaliacao_geral\(a\.id\) OR e\.submitted_at >= si\.created_at\)\)/,
+    'no piloto, a nota anterior à entrega voltou a encerrar o vídeo (#3399)');
 });
 
 test('#3371c P: o aviso sai uma vez por entrevista, marcado na auditoria, para o destinatário certo', () => {
@@ -57,7 +58,7 @@ test('#3371c P: o aviso sai uma vez por entrevista, marcado na auditoria, para o
 test('#3371c S: o alerta de prazo sai depois do prazo, uma vez, à gestão', () => {
   const c = corpo('_avisar_video_pronto_cron');
   assert.match(c, /SELECT value_interval INTO v_prazo FROM public\.sla_policies WHERE policy_key = 'selection_video_review';/);
-  const ramo = c.indexOf('ELSIF v_avisado_em < now() - v_prazo AND NOT EXISTS ( SELECT 1 FROM public.admin_audit_log l WHERE l.action = \'selection.video_review_overdue_notified\'');
+  const ramo = c.indexOf('ELSIF NOT v_visto AND v_avisado_em < now() - v_prazo AND NOT EXISTS ( SELECT 1 FROM public.admin_audit_log l WHERE l.action = \'selection.video_review_overdue_notified\'');
   assert.ok(ramo > 0, 'o alerta perdeu o prazo ou a idempotência');
   const bloco = c.slice(ramo, c.indexOf('END IF;', ramo));
   assert.match(bloco, /'selection_video_review_overdue'/);

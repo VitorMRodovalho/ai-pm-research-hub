@@ -37,7 +37,7 @@ const PANEL_KEYS = ['openBtn', 'title', 'hint', 'print', 'back', 'notPilot', 'cu
   'notesTitle', 'notesHint', 'notesSave', 'notesSaved', 'notesCleared', 'notesFailed', 'notesOthers',
   'relationQuestion', 'relationNo', 'relationYes', 'relationRequired', 'relationBlocked',
   // #3371: as respostas em vídeo continuam ao alcance do dono depois da nota de fit.
-  'videosTitle', 'videosLoad', 'videosNone', 'videosFailed'];
+  'videosTitle', 'videosLoad', 'videosNone', 'videosFailed', 'fitBeforeVideo'];
 
 const MV_I18N = {
   heading: t('myOpenings.heading', lang),
@@ -391,6 +391,11 @@ const MV_I18N = {
       </div>`).join('');
   }
 
+  // #3399: a nota de fit foi enviada antes de o vídeo chegar.
+  const notaAntesDoVideo = (a: any) => (a?.fit_before_video === true
+    ? `<span class="inline-block mt-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-semibold" data-testid="mv-fit-before-video">${esc(P('fitBeforeVideo'))}</span>`
+    : '');
+
   function cartaoCandidatura(a: any) {
     const ia = a?.ai_analysis && typeof a.ai_analysis === 'object' ? a.ai_analysis : null;
     const avals: any[] = Array.isArray(a?.evaluations) ? a.evaluations : [];
@@ -400,6 +405,7 @@ const MV_I18N = {
           <p class="font-bold text-navy">${esc(a.applicant_name)}</p>
           <p class="text-xs text-[var(--text-muted)]">${esc(P('colObjective'))} ${esc(num(a.objective_average))} · ${esc(P('colFit'))} ${esc(pct(a.fit_normalized))}
             · ${esc(P('colFinal'))} ${esc(pct(a.final_score))} · ${esc(P('colProposal'))}: ${esc(P('prop.' + (a.proposal || 'pendente')))}${posicao(a)}</p>
+          ${notaAntesDoVideo(a)}
         </header>
         <div class="mb-4 rounded-xl bg-teal-50 border border-teal-200 p-3">
           <p class="text-xs uppercase tracking-wide text-teal-900 font-semibold mb-1">${esc(P('probe'))}</p>
@@ -470,7 +476,7 @@ const MV_I18N = {
             <tr class="border-t border-[var(--border)]">
               <td class="py-2 pr-3 font-semibold text-navy">${esc(a.applicant_name)}</td>
               <td class="py-2 pr-3">${esc(num(a.objective_average))}</td>
-              <td class="py-2 pr-3">${esc(pct(a.fit_normalized))}</td>
+              <td class="py-2 pr-3">${esc(pct(a.fit_normalized))} ${notaAntesDoVideo(a)}</td>
               <td class="py-2 pr-3">${esc(pct(a.final_score))}</td>
               <td class="py-2 pr-3">${esc(P('prop.' + (a.proposal || 'pendente')))}${posicao(a)}</td>
             </tr>` : `
