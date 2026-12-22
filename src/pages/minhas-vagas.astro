@@ -35,7 +35,9 @@ const PANEL_KEYS = ['openBtn', 'title', 'hint', 'print', 'back', 'notPilot', 'cu
   'prop.lista_de_espera', 'prop.convidar_comunidade', 'prop.pendente', 'prop.decisao_manual', 'noCohort',
   // #3382: notas da entrevista do dono da vaga, independentes do fit.
   'notesTitle', 'notesHint', 'notesSave', 'notesSaved', 'notesCleared', 'notesFailed', 'notesOthers',
-  'relationQuestion', 'relationNo', 'relationYes', 'relationRequired', 'relationBlocked'];
+  'relationQuestion', 'relationNo', 'relationYes', 'relationRequired', 'relationBlocked',
+  // #3371: as respostas em vídeo continuam ao alcance do dono depois da nota de fit.
+  'videosTitle', 'videosLoad', 'videosNone', 'videosFailed'];
 
 const MV_I18N = {
   heading: t('myOpenings.heading', lang),
@@ -87,6 +89,10 @@ const MV_I18N = {
   status: Object.fromEntries(STATUS_KEYS.map((k) => [k, t(`meStatus.statusBadge.${k}`, lang)])),
   locale: lang === 'es-LATAM' ? 'es' : lang,
   setup: Object.fromEntries(SETUP_KEYS.map((k) => [k, t(`myOpenings.setup.${k}`, lang)])),
+  videoTexts: {
+    watch: t('selectionVideo.watch', lang), loading: t('selectionVideo.loading', lang),
+    failed: t('selectionVideo.failed', lang), unsupported: t('selectionVideo.unsupported', lang),
+  },
   panel: Object.fromEntries(PANEL_KEYS.map((k) => [k, t(`myOpenings.panel.${k}`, lang)])),
 };
 ---
@@ -148,6 +154,7 @@ const MV_I18N = {
 </script>
 <script>
   import { waitMemberResolved } from '../lib/member-ready';
+  import { installVideoPlayers, videoPlayButton } from '../lib/selection-video-player';
   const I: Record<string, any> = (typeof window !== 'undefined' && (window as any).__MY_OPENINGS_I18N) || {};
 
   let sb: any = null;
@@ -355,6 +362,35 @@ const MV_I18N = {
     marca(msg, data.has_notes ? P('notesSaved') : P('notesCleared'), true);
   }
 
+  /* ── #3371: respostas em vídeo, só ao pedir: cada leitura grava um registro de acesso ── */
+  function blocoVideos(a: any) {
+    return `
+      <div class="mb-4 rounded-xl border border-[var(--border)] p-3 print:hidden">
+        <p class="text-xs uppercase tracking-wide text-[var(--text-muted)] font-semibold mb-2">${esc(P('videosTitle'))}</p>
+        <div data-videos-body><button type="button" data-videos-load="${esc(a.application_id)}"
+          class="px-3 py-1.5 rounded-lg border border-navy text-navy text-xs font-semibold hover:bg-navy hover:text-white">${esc(P('videosLoad'))}</button></div>
+      </div>`;
+  }
+
+  async function carregarVideos(btn: HTMLButtonElement) {
+    const id = btn.dataset.videosLoad as string;
+    const corpo = btn.closest('[data-videos-body]') as HTMLElement | null;
+    if (!corpo) return;
+    btn.disabled = true;
+    const { data, error } = await sb.rpc('get_application_video_screenings', { p_application_id: id });
+    const aviso = (texto: string) => { corpo.innerHTML = `<p class="text-sm text-[var(--text-muted)]">${esc(texto)}</p>`; };
+    if (error || data?.error) { aviso(P('videosFailed')); return; }
+    const linhas: any[] = (Array.isArray(data?.rows) ? data.rows : [])
+      .filter((v: any) => v.drive_file_id && v.status !== 'opted_out')
+      .sort((x: any, y: any) => (Number(x.question_index) || 0) - (Number(y.question_index) || 0));
+    if (!linhas.length) { aviso(P('videosNone')); return; }
+    corpo.innerHTML = linhas.map((v) => `
+      <div class="mb-3">
+        <p class="text-sm font-semibold text-navy mb-1">${esc(v.question_index)}. ${esc(v.question_text)}</p>
+        ${videoPlayButton(v.id, id, I.videoTexts)}
+      </div>`).join('');
+  }
+
   function cartaoCandidatura(a: any) {
     const ia = a?.ai_analysis && typeof a.ai_analysis === 'object' ? a.ai_analysis : null;
     const avals: any[] = Array.isArray(a?.evaluations) ? a.evaluations : [];
@@ -370,6 +406,7 @@ const MV_I18N = {
           ${ia ? itens(ia.areas_to_probe) : ''}${ia ? itens(ia.red_flags) : ''}
           ${ia ? '' : `<p class="text-xs text-[var(--text-muted)]">${esc(P('aiNone'))}</p>`}
         </div>
+        ${blocoVideos(a)}
         ${blocoNotas(a)}
         <div class="mb-4">${avals.map(cartaoAvaliacao).join('')}</div>
         ${ia ? `
@@ -447,6 +484,9 @@ const MV_I18N = {
       ${abertas.map(cartaoCandidatura).join('')}`;
     body.querySelectorAll<HTMLFormElement>('form[data-notes-form]').forEach((form) => {
       form.addEventListener('submit', (ev) => { ev.preventDefault(); void salvarNotas(form); });
+    });
+    body.querySelectorAll<HTMLButtonElement>('[data-videos-load]').forEach((btn) => {
+      btn.addEventListener('click', () => { void carregarVideos(btn); });
     });
     showOnly('panel');
   }
@@ -733,6 +773,7 @@ const MV_I18N = {
     if (r.kind === 'no-member') { showOnly('guest'); return; }
     if (r.kind === 'member-failed') { showOnly('failed'); return; }
     sb = (window as any).navGetSb?.();
+    installVideoPlayers(() => sb, I.videoTexts);
     // Voltar só reexibe a lista já carregada: pedir de novo gravaria outro registro por candidatura.
     loadSetup();
     $('mv-panel-back')?.addEventListener('click', () => { showOnly('list'); });

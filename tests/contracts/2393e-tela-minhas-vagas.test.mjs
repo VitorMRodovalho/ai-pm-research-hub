@@ -31,7 +31,8 @@ test('#2393e: a tela chama só as duas RPCs da leitura por vaga', () => {
   // #3261 (GP 11/12/2026): o dono da vaga configura ali a própria agenda e a rubrica do fit. As três RPCs leem e
   // gravam a configuração da vaga, nunca nota de avaliador nem saída de IA, e a lista de proibidas segue abaixo.
   // #3382: as notas da entrevista do dono entram pela aba Entrevistas, com a declaração de relação da #3352 antes.
-  assert.deepEqual(rpcs, ['declare_evaluator_relationship', 'get_my_opening_setup', 'get_opening_application',
+  // #3371: a leitura dos vídeos tem portão próprio e registro de acesso; na tela, só a aba Entrevistas a chama.
+  assert.deepEqual(rpcs, ['declare_evaluator_relationship', 'get_application_video_screenings', 'get_my_opening_setup', 'get_opening_application',
     'get_opening_interview_notes', 'get_opening_interview_panel', 'list_opening_applications', 'save_selection_rubric',
     'set_my_interview_booking_url', 'set_opening_interview_notes'], 'a tela chama outra RPC');
   for (const proibido of ['get_selection_dashboard', 'get_evaluation_form', 'submit_evaluation', 'ai_suggestion', 'ai_triage',

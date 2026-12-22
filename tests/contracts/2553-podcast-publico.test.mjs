@@ -128,7 +128,7 @@ test('C3: toda chave podcast.* usada na página existe nos 3 dicionários', () =
 
 test('C4: a CSP libera o áudio e a capa do feed, sem abrir frame-src', () => {
   const ssot = read('src/lib/securityHeaders.ts');
-  assert.match(ssot, /"media-src 'self' https:\/\/anchor\.fm https:\/\/d3ctxlq1ktw2nl\.cloudfront\.net; "/);
+  assert.match(ssot, /"media-src 'self' https:\/\/anchor\.fm https:\/\/d3ctxlq1ktw2nl\.cloudfront\.net https:\/\/ldrfrvwhxsmgaabwmaik\.supabase\.co; "/);
   assert.match(ssot, /"img-src [^"]*https:\/\/d3t3ozftmdmh3i\.cloudfront\.net; "/);
   // O podcast não abriu frame-src. A única fonte que entrou depois é o player sem cookies do hero (#2553 PR 3).
   assert.match(ssot, /"frame-src https:\/\/calendar\.google\.com https:\/\/www\.youtube-nocookie\.com; "/);
