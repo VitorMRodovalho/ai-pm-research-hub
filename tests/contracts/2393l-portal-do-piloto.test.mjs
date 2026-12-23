@@ -79,7 +79,8 @@ test('#2393l C10 e C12: status com rótulo e validade do link com data', () => {
   // #3354: na etapa do fit em vídeo, o status diz a etapa; fora dela, continua o rótulo do dicionário.
   assert.match(SRC, /\{T\('pmi\.onboarding\.status'\)\}: <strong>\{isFitStage \? T\('pmi\.onboarding\.statusFitStage'\) : statusHumano\}<\/strong>/, 'o status voltou a sair cru');
   assert.match(SRC, /⏰ \{T\('pmi\.onboarding\.expiresOn'\)\.replace\('\{date\}', fmtData\(token_metadata\.expires_at\)\)\}/, 'a validade voltou a ser em dias');
-  for (const p of ['src/pages/pmi-onboarding/[token].astro', 'src/pages/en/pmi-onboarding/[token].astro', 'src/pages/es/pmi-onboarding/[token].astro'])
+  // #2265: en e es renderizam a página da raiz (guard 2265b), então a entrega dos rótulos é uma só.
+  for (const p of ['src/pages/pmi-onboarding/[token].astro'])
     assert.match(readFileSync(resolve(ROOT, p), 'utf8'), /buildPageI18n\(\['pmi\.onboarding', 'pmi\.enrichment', 'meStatus\.statusBadge'\], lang\)/, `${p} não entrega os rótulos de status`);
 });
 

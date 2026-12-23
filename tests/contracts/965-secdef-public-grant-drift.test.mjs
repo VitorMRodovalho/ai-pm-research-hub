@@ -65,6 +65,10 @@ const ALLOWLIST = new Set([
   // cliente pudesse escolher, um acesso nasceria num endereço que o reconhecimento não conhece e
   // a pessoa entraria como ghost.
   'request_portal_account_setup',
+  // #2265 — pedido de link novo na tela de link vencido, mesma classe da vizinha acima. O link vencido só identifica
+  // a candidatura: não abre o portal, não aceita e-mail por parâmetro e a resposta é igual para link desconhecido,
+  // candidatura encerrada e pedido repetido. Teto por IP e por candidatura (guard 2265b).
+  'request_new_portal_link',
   'give_consent_via_token',
   'revoke_consent_via_token',
   'update_application_profile_via_token',
