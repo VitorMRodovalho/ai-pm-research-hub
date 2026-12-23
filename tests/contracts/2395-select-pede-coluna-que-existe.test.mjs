@@ -27,16 +27,33 @@ const GEN = join(RAIZ, 'src/lib/database.gen.ts');
  * Ao consertar um destes, REMOVA a linha daqui - o teste reprova se a divida some sem baixa.
  */
 const BASELINE = [
-  'src/pages/admin/governance/ip-ratification.astro :: approval_chains.title',
+  // #2399: função sem chamador; consertar religaria um envio em massa. Sai daqui quando ela for aposentada.
   'supabase/functions/send-allocation-notify/index.ts :: members.selected_tribe_id',
   'supabase/functions/send-allocation-notify/index.ts :: members.fixed_tribe_id',
-  'supabase/functions/send-campaign/index.ts :: tribes.chapter',
-  'supabase/functions/sync-knowledge-insights/index.ts :: knowledge_chunks.source',
-  'supabase/functions/sync-knowledge-insights/index.ts :: knowledge_chunks.title',
-  'supabase/functions/sync-knowledge-insights/index.ts :: knowledge_chunks.source_url',
-  'supabase/functions/sync-knowledge-insights/index.ts :: knowledge_chunks.tags',
-  'supabase/functions/sync-knowledge-insights/index.ts :: knowledge_chunks.is_active',
 ];
+
+/**
+ * #2399: as colunas que um select pede, cada uma com a SUA tabela. A vírgula dentro de `outra!inner(a,b)` separa
+ * colunas de `outra`; cortar o texto inteiro nas vírgulas atribuía `b` à tabela de fora (6 dos 9 achados originais).
+ */
+function pedidos(tabela, campos, cat, out = []) {
+  let nivel = 0, ini = 0;
+  const partes = [];
+  for (let i = 0; i <= campos.length; i++) {
+    const c = campos[i];
+    if (c === '(') nivel++;
+    else if (c === ')') nivel--;
+    else if (c === undefined || (c === ',' && nivel === 0)) { partes.push(campos.slice(ini, i)); ini = i + 1; }
+  }
+  for (const bruto of partes) {
+    const t = bruto.trim();
+    const emb = t.match(/^(?:[a-z0-9_]+\s*:\s*)?([a-z0-9_]+)(?:![a-z0-9_]+)*\s*\(([\s\S]*)\)$/);
+    // embutido pelo nome da tabela é conferido nela; pelo nome da FK, o catálogo não o descreve
+    if (emb) { if (cat.has(emb[1])) pedidos(emb[1], emb[2], cat, out); continue; }
+    if (/^[a-z0-9_]+$/.test(t)) out.push([tabela, t]);
+  }
+  return out;
+}
 
 function catalogo() {
   const gen = readFileSync(GEN, 'utf8');
@@ -74,12 +91,8 @@ function violacoes() {
       const cols = cat.get(tabela);
       if (!cols) continue;
       selects++;
-      for (const bruto of campos.split(',')) {
-        const t = bruto.trim();
-        // embutidos (`a:b(c)`), `*`, modificadores e caminhos ficam fora: o catalogo nao os descreve
-        if (!t || t === '*' || /[():!.]/.test(t)) continue;
-        if (!/^[a-z0-9_]+$/.test(t)) continue;
-        if (!cols.has(t)) achados.push(`${rel} :: ${tabela}.${t}`);
+      for (const [tab, col] of pedidos(tabela, campos, cat)) {
+        if (!cat.get(tab).has(col)) achados.push(`${rel} :: ${tab}.${col}`);
       }
     }
   }
@@ -128,4 +141,20 @@ test('#2395 E - o erro do board TEM leitor, e o leitor RETORNA antes de publicar
     /if\s*\(\s*boardRes\.error\s*\)\s*\{[\s\S]*?return ok\(buildSemanticError\(/,
     '`boardRes.error` precisa decidir um retorno ANTES de `const board = ... ?? null`, senao o erro vira "sem board"',
   );
+});
+
+test('#2399 F - coluna de tabela embutida é conferida nela, e não na de fora', () => {
+  const cat = new Map([['a', new Set(['id'])], ['b', new Set(['id', 'title'])]]);
+  const faltam = (sel) => pedidos('a', sel, cat).filter(([t, c]) => !cat.get(t).has(c)).map((x) => x.join('.'));
+  assert.deepEqual(faltam('id, b!inner(id, title)'), []);
+  assert.deepEqual(faltam('id, title, x:b(id, title)'), ['a.title']);
+  assert.deepEqual(faltam('id, b!inner(id, nada), sumiu'), ['b.nada', 'a.sumiu']);
+  assert.deepEqual(faltam('id, b!fk_x(id, a(id, zz))'), ['a.zz']);
+});
+
+test('#2399 G - na campanha, o capítulo vem da pessoa e a falha ao ler a tribo é registrada', () => {
+  const src = maskJsComments(readFileSync(join(RAIZ, 'supabase/functions/send-campaign/index.ts'), 'utf8')).replace(/\s+/g, ' ');
+  assert.match(src, /from\('members'\) \.select\('id, email, name, tribe_id, chapter'\)/);
+  assert.match(src, /select\('id, name'\)\.in\('id', tribeIds\) if \(tribeErr\) console\.error\(/);
+  assert.match(src, /tribe_name: \(m\.tribe_id && tribeMap\[m\.tribe_id\]\) \|\| '', chapter: m\.chapter \|\| '',/);
 });
