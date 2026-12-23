@@ -224,13 +224,18 @@ const INIT_I18N = {
     }
   }
 
+  // Falha aqui não pode impedir a lista: sem quadrantes, só a criação de tribo fica indisponível.
   async function loadQuadrants() {
     if (!sb) return;
-    const { data, error } = await sb.from('quadrants').select('id, name_pt, name_en, name_es').eq('is_active', true).order('display_order');
-    if (error) { console.error('loadQuadrants', error); return; }
-    const nome = LANG === 'en-US' ? 'name_en' : LANG === 'es-LATAM' ? 'name_es' : 'name_pt';
-    (document.getElementById('init-quadrant') as HTMLSelectElement).innerHTML = `<option value="">${escapeHtml(T.chooseQuadrant)}</option>`
-      + (data || []).map((q: any) => `<option value="${escapeHtml(q.id)}">Q${escapeHtml(q.id)}: ${escapeHtml(q[nome])}</option>`).join('');
+    try {
+      const { data, error } = await sb.from('quadrants').select('id, name_pt, name_en, name_es').eq('is_active', true).order('display_order');
+      if (error) throw error;
+      const nome = LANG === 'en-US' ? 'name_en' : LANG === 'es-LATAM' ? 'name_es' : 'name_pt';
+      (document.getElementById('init-quadrant') as HTMLSelectElement).innerHTML = `<option value="">${escapeHtml(T.chooseQuadrant)}</option>`
+        + (data || []).map((q: any) => `<option value="${escapeHtml(q.id)}">Q${escapeHtml(q.id)}: ${escapeHtml(q[nome])}</option>`).join('');
+    } catch (e: any) {
+      console.error('loadQuadrants', e);
+    }
   }
 
   // #1219: tribo nova nasce ativa, com quadro, por um caminho próprio; status e metadata não se escolhem aqui.
