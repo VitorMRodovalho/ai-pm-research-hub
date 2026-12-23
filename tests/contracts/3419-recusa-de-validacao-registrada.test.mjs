@@ -29,7 +29,7 @@ test('#3419 a recusa registra campo e tipo, sem o valor', async () => {
 test('#3419 nome de campo hostil sai limpo e curto', async () => {
   const s = esquema(); const visto = [];
   observarRecusa(s, async (r) => { visto.push(r); });
-  await s['~standard'].validate({ acao: 'ler', [`fulano@exemplo.com ${'x'.repeat(200)}`]: 1 });
+  await s['~standard'].validate({ acao: 'ler', [`fulano@example.com ${'x'.repeat(200)}`]: 1 });
   assert.doesNotMatch(visto[0], /@|\sx/);
   assert.ok(visto[0].length < 100, visto[0]);
 });
