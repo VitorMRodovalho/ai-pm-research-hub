@@ -289,9 +289,7 @@ export default function MemberListIsland() {
 
   // Bulk operation state
   const [showBulkAllocate, setShowBulkAllocate] = useState(false);
-  const [showBulkStatus, setShowBulkStatus] = useState(false);
   const [bulkTribeId, setBulkTribeId] = useState('');
-  const [bulkActive, setBulkActive] = useState(true);
   const [bulkSaving, setBulkSaving] = useState(false);
 
   // Edit form state
@@ -550,6 +548,21 @@ export default function MemberListIsland() {
     await fetchMembers();
   };
 
+  const openOffboard = (m: MemberRow) => {
+    setOffboardMember(m); setOffboardStatus('alumni'); setOffboardCategory(''); setOffboardDetail(''); setOffboardReassign(''); setOffboardDate('');
+  };
+
+  // A página individual do membro traz para cá: ?desligar=<id> abre a janela de desligamento uma vez.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const id = url.searchParams.get('desligar');
+    const m = id ? allMembers.find(x => x.id === id && x.is_active) : null;
+    if (!m) return;
+    openOffboard(m);
+    url.searchParams.delete('desligar');
+    window.history.replaceState(null, '', url);
+  }, [allMembers]);
+
   const handleReactivate = async (member: MemberRow) => {
     const sb = getSb();
     if (!sb) return;
@@ -614,25 +627,6 @@ export default function MemberListIsland() {
       setSelectedIds(new Set());
       setShowBulkAllocate(false);
       setBulkTribeId('');
-      await fetchMembers();
-    } else {
-      (window as any).toast?.(error?.message || t('comp.memberList.operationError', 'Erro na operação'), 'error');
-    }
-    setBulkSaving(false);
-  };
-
-  const handleBulkStatus = async () => {
-    const sb = getSb();
-    if (!sb) return;
-    setBulkSaving(true);
-    const { data, error } = await sb.rpc('admin_bulk_set_status', {
-      p_member_ids: [...selectedIds],
-      p_is_active: bulkActive,
-    });
-    if (!error && data?.success) {
-      (window as any).toast?.(`${data.count} ${bulkActive ? t('comp.memberList.membersActivated', 'membro(s) ativado(s)') : t('comp.memberList.membersDeactivated', 'membro(s) desativado(s)')}`, 'success');
-      setSelectedIds(new Set());
-      setShowBulkStatus(false);
       await fetchMembers();
     } else {
       (window as any).toast?.(error?.message || t('comp.memberList.operationError', 'Erro na operação'), 'error');
@@ -756,9 +750,6 @@ export default function MemberListIsland() {
           <div className="ml-auto flex gap-2">
             <button onClick={() => setShowBulkAllocate(true)} className="px-3 py-1.5 text-[13px] bg-teal-600 text-white rounded-lg border-0 cursor-pointer hover:bg-teal-700">
               {t('comp.memberList.allocateToTribe', 'Alocar em Tribo')}
-            </button>
-            <button onClick={() => setShowBulkStatus(true)} className="px-3 py-1.5 text-[13px] bg-amber-500 text-white rounded-lg border-0 cursor-pointer hover:bg-amber-600">
-              {t('comp.memberList.changeStatus', 'Mudar Status')}
             </button>
             <button onClick={() => setSelectedIds(new Set())} className="px-3 py-1.5 text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)] bg-transparent border-0 cursor-pointer">
               {t('comp.memberList.cancel', 'Cancelar')}
@@ -962,7 +953,7 @@ export default function MemberListIsland() {
             <div className="px-5 py-3.5 border-t border-[var(--border-default)] flex justify-between gap-2 flex-shrink-0">
               <div className="flex gap-2">
                 {editMember.is_active ? (
-                  <button onClick={() => { setOffboardMember(editMember); setOffboardStatus('alumni'); setOffboardCategory(''); setOffboardDetail(''); setOffboardReassign(''); setOffboardDate(''); closeEdit(); }}
+                  <button onClick={() => { openOffboard(editMember); closeEdit(); }}
                     className="px-3 py-2 rounded-lg text-[12px] font-semibold border border-amber-300 text-amber-700 bg-transparent hover:bg-amber-50 cursor-pointer">
                     Gerenciar Status
                   </button>
@@ -1011,37 +1002,6 @@ export default function MemberListIsland() {
         </div>
       )}
 
-      {/* Bulk Status Modal */}
-      {showBulkStatus && (
-        <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setShowBulkStatus(false)}>
-          <div className="bg-[var(--surface-card)] rounded-2xl w-full max-w-[400px] overflow-hidden" onClick={e => e.stopPropagation()}>
-            <div className="px-5 py-4 border-b border-[var(--border-default)]">
-              <h3 className="text-base font-bold text-[var(--text-primary)]">{t('comp.memberList.changeStatusOf', 'Mudar status de')} {selectedIds.size} {t('comp.memberList.membersParens', 'membro(s)')}</h3>
-            </div>
-            <div className="p-5 space-y-4">
-              <div className="flex gap-4">
-                <label className="flex items-center gap-2 cursor-pointer text-sm text-[var(--text-primary)]">
-                  <input type="radio" name="bulk-status" checked={bulkActive} onChange={() => setBulkActive(true)} className="accent-teal-500" />
-                  🟢 {t('comp.memberList.activate', 'Ativar')}
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer text-sm text-[var(--text-primary)]">
-                  <input type="radio" name="bulk-status" checked={!bulkActive} onChange={() => setBulkActive(false)} className="accent-red-500" />
-                  🔴 {t('comp.memberList.deactivate', 'Desativar')}
-                </label>
-              </div>
-              <p className="text-sm text-[var(--text-muted)]">
-                {bulkActive ? t('comp.memberList.willActivate', 'Esta ação ativará') : t('comp.memberList.willDeactivate', 'Esta ação desativará')} {selectedIds.size} {t('comp.memberList.membersParens', 'membro(s)')}.
-              </p>
-            </div>
-            <div className="px-5 py-3.5 border-t border-[var(--border-default)] flex justify-end gap-2">
-              <button onClick={() => setShowBulkStatus(false)} className="px-4 py-2 rounded-lg text-[13px] font-semibold border border-[var(--border-default)] text-[var(--text-secondary)] bg-transparent hover:bg-[var(--surface-hover)] cursor-pointer">{t('comp.memberList.cancel', 'Cancelar')}</button>
-              <button onClick={handleBulkStatus} disabled={bulkSaving} className="px-4 py-2 rounded-lg text-[13px] font-semibold bg-teal-600 text-white border-0 hover:bg-teal-700 cursor-pointer disabled:opacity-50">
-                {bulkSaving ? t('comp.memberList.processing', 'Processando...') : t('comp.memberList.confirm', 'Confirmar')}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
       {/* History Modal */}
       {historyMemberId && (
         <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" onClick={() => setHistoryMemberId(null)}>

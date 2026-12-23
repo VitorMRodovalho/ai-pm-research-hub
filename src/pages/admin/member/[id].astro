@@ -37,7 +37,7 @@ const MEMBER_EDIT_I18N = {
   tribePrefix: t('admin.memberEdit.tribePrefix', lang),
   tribeReadonlyHint: t('admin.memberEdit.tribeReadonlyHint', lang),
   action: {
-    inactivate: t('admin.memberEdit.action.inactivate', lang),
+    offboard: t('admin.memberEdit.action.offboard', lang),
     reactivate: t('admin.memberEdit.action.reactivate', lang),
     save: t('admin.memberEdit.action.save', lang),
     sendInvite: t('admin.memberEdit.action.sendInvite', lang),
@@ -67,12 +67,10 @@ const MEMBER_EDIT_I18N = {
   },
   toast: {
     saved: t('admin.memberEdit.toast.saved', lang),
-    inactivated: t('admin.memberEdit.toast.inactivated', lang),
     reactivated: t('admin.memberEdit.toast.reactivated', lang),
     inviteSent: t('admin.memberEdit.toast.inviteSent', lang),
   },
   prompt: {
-    inactivateReason: t('admin.memberEdit.prompt.inactivateReason', lang),
     sendInviteAfterCreate: t('admin.memberEdit.prompt.sendInviteAfterCreate', lang),
   },
 };
@@ -105,13 +103,13 @@ const MEMBER_EDIT_I18N = {
     option: { selectChapter: '— Selecionar —', noTribe: '— Nenhuma —' },
     tribePrefix: 'Tribo',
     tribeReadonlyHint: 'Alterar na página da tribo',
-    action: { inactivate: '🔴 Inativar membro', reactivate: '🟢 Reativar membro', save: '💾 Salvar', sendInvite: '✉️ Enviar convite de acesso' },
+    action: { offboard: '🔴 Desligar membro', reactivate: '🟢 Reativar membro', save: '💾 Salvar', sendInvite: '✉️ Enviar convite de acesso' },
     hint: { noLogin: 'Este membro ainda não entrou na plataforma.' },
     inviteError: { already_linked: 'Este membro já tem acesso à plataforma.', inactive: 'Membro inativo: reative antes de convidar.', no_email: 'Membro sem e-mail cadastrado.', rate_limited: 'Limite de 3 convites por hora para este membro. Tente mais tarde.', generic: 'Não foi possível enviar o convite.' },
     createError: { email_exists: 'Já existe um cadastro com este e-mail. Abra o membro existente em vez de criar outro.', invalid_email: 'E-mail inválido.', invalid_chapter: 'Capítulo não reconhecido.', missing_fields: 'Nome e e-mail são obrigatórios.', generic: 'Não foi possível criar o membro.', partial: 'Membro criado, mas papel e dados extras não foram salvos. Abra a ficha e salve de novo.' },
     error: { requiredNameEmail: 'Nome e email obrigatórios', actionFailed: 'Não foi possível concluir a ação.' },
-    toast: { saved: 'Salvo ✅', inactivated: 'Membro inativado 🔴', reactivated: 'Membro reativado 🟢', inviteSent: 'Convite de acesso enviado para {email} ✉️' },
-    prompt: { inactivateReason: 'Motivo da inativação de {name} (opcional):', sendInviteAfterCreate: 'Membro criado. Enviar agora o convite de acesso para {email}?' },
+    toast: { saved: 'Salvo ✅', reactivated: 'Membro reativado 🟢', inviteSent: 'Convite de acesso enviado para {email} ✉️' },
+    prompt: { sendInviteAfterCreate: 'Membro criado. Enviar agora o convite de acesso para {email}?' },
   };
   import { ROLE_LABELS, ROLE_COLORS } from '../../../lib/supabase';
   import { canAccessAdminRoute, OPROLE_LABELS, DESIG_LABELS } from '../../../lib/admin/constants';
@@ -268,7 +266,7 @@ const MEMBER_EDIT_I18N = {
       </div>
       <div class="flex justify-between items-center mt-6 pt-4 border-t border-[var(--border-subtle)]">
         <div>
-          ${!isNew && m?.current_cycle_active ? `<button type="button" class="btn-inactivate-member text-xs text-crimson font-semibold hover:underline cursor-pointer border-0 bg-transparent" data-member-id="${escapeAttr(m.id)}" data-member-name="${escapeAttr(m.name||'')}">${T.action.inactivate}</button>` : ''}
+          ${!isNew && m?.is_active ? `<button type="button" class="btn-offboard-member text-xs text-crimson font-semibold hover:underline cursor-pointer border-0 bg-transparent" data-member-id="${escapeAttr(m.id)}">${T.action.offboard}</button>` : ''}
           ${!isNew && m?.is_active && !m?.auth_id ? `<button type="button" class="btn-send-access-invite text-xs text-navy font-semibold hover:underline cursor-pointer border-0 bg-transparent" title="${escapeAttr(T.hint.noLogin)}" data-member-id="${escapeAttr(m.id)}">${T.action.sendInvite}</button>` : ''}
           ${!isNew && !m?.current_cycle_active ? `<button type="button" class="btn-reactivate-member text-xs text-emerald-600 font-semibold hover:underline cursor-pointer border-0 bg-transparent" data-member-id="${escapeAttr(m.id)}">${T.action.reactivate}</button>` : ''}
         </div>
@@ -418,14 +416,11 @@ const MEMBER_EDIT_I18N = {
     return false;
   };
 
-  const inactivateMember = async (id, name) => {
-    const reason = prompt(T.prompt.inactivateReason.replace('{name}', name));
-    if (reason === null) return;
-    const sb = (window as any).navGetSb?.();
-    const { data: inact, error: inactErr } = await sb.rpc('admin_inactivate_member', { p_member_id: id, p_reason: reason || null });
-    if (inactErr || inact?.error) { (window as any).toast?.(inact?.error || inactErr?.message || T.error.actionFailed, 'error'); return; }
-    (window as any).toast?.(T.toast.inactivated,'info');
-    setTimeout(() => location.href = ((typeof window !== 'undefined' && (window as any).__LANG_PREFIX) || '') + '/admin', 1200);
+  // O desligamento tem motivo, data e registro, e mora na lista de membros. A inativação que havia aqui não mudava nada.
+  const offboardMember = (id) => {
+    // Direto no endereço final: /en e /es redirecionam para ?lang= e perderiam o ?desligar.
+    const idioma = new URLSearchParams(location.search).get('lang');
+    location.href = '/admin/members?' + new URLSearchParams({ ...(idioma ? { lang: idioma } : {}), desligar: id });
   };
 
   const reactivateMember = async (id) => {
@@ -454,9 +449,9 @@ const MEMBER_EDIT_I18N = {
         toggleRole(r);
         return;
       }
-      const inactBtn = target.closest('.btn-inactivate-member');
-      if (inactBtn) {
-        inactivateMember(inactBtn.getAttribute('data-member-id') || '', inactBtn.getAttribute('data-member-name') || '');
+      const offBtn = target.closest('.btn-offboard-member');
+      if (offBtn) {
+        offboardMember(offBtn.getAttribute('data-member-id') || '');
         return;
       }
       const inviteBtn = target.closest('.btn-send-access-invite');

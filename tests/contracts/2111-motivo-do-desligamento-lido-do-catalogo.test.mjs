@@ -73,7 +73,7 @@ test('C: there is no default reason, at start or when the modal opens', () => {
   const args = [...ISLAND.matchAll(/setOffboardCategory\(([^)]*)\)/g)].map((m) => m[1]);
   const unexpected = args.filter((a) => a !== "''" && a !== 'e.target.value');
   assert.deepEqual(unexpected, [], `the reason is set to a fixed code: ${JSON.stringify(unexpected)}`);
-  assert.match(ISLAND, /setOffboardMember\(editMember\); setOffboardStatus\('alumni'\); setOffboardCategory\(''\);/,
+  assert.match(ISLAND, /setOffboardMember\(m\); setOffboardStatus\('alumni'\); setOffboardCategory\(''\);/,
     'opening the modal does not reset the reason to empty');
 });
 

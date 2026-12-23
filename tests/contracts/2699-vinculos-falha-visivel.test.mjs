@@ -40,7 +40,7 @@ test('#2699 /admin/members/[id]: Tribo é leitura com link, e o salvar não grav
     'o campo tem de levar à página da tribo');
 });
 
-test('#2699 /admin/member/[id]: tribo leitura, salvar/inativar/reativar leem o erro', () => {
+test('#2699 /admin/member/[id]: tribo leitura, salvar/reativar leem o erro', () => {
   assert.doesNotMatch(OLD, /<select id="f-tribe"/, 'o seletor de tribo voltou');
   assert.match(OLD, /p_tribe_id: null, /, 'o salvar não pode mandar tribo do formulário');
   assert.match(OLD, /id="f-tribe-readonly"[\s\S]{0,200}href="\$\{\(window as any\)\.__LANG_PREFIX \|\| ''\}\/tribe\/\$\{m\.tribe_id\}"/,
@@ -48,10 +48,8 @@ test('#2699 /admin/member/[id]: tribo leitura, salvar/inativar/reativar leem o e
   assert.match(OLD,
     /result = compat\.error \? \{ error: compat\.error\.message \|\| T\.error\.actionFailed \} : compat\.data;/,
     'o erro de rede do salvar era descartado');
-  const inact = fnBody(OLD, 'const inactivateMember = async');
-  assert.match(inact,
-    /if \(inactErr \|\| inact\?\.error\) \{[^}]*'error'\); return; \}\s+\(window as any\)\.toast\?\.\(T\.toast\.inactivated/,
-    'inativar tem de parar no erro antes do toast');
+  // a inativacao que ficava aqui saiu: nao tinha efeito (tests/contracts/3421-inativacao-sem-efeito.test.mjs)
+  assert.doesNotMatch(OLD, /inactivateMember/);
   const react = fnBody(OLD, 'const reactivateMember = async');
   assert.match(react, /sb\.rpc\('admin_reactivate_member', \{ p_member_id: id, p_tribe_id: null \}\)/,
     'p_tribe_id é obrigatório na assinatura; sem ele a chamada não acha a função');

@@ -16,7 +16,7 @@ const A = maskLineComments(latestFunctionCapture(process.cwd(), 'amend_offboardi
 
 test('#2111 T: a data do pedido vai na chamada e não passa de uma pessoa para outra', () => {
   assert.match(TELA, /sb\.rpc\('admin_offboard_member', \{[^}]*p_effective_date: offboardDate \|\| null, \}\)/);
-  assert.match(TELA, /setOffboardMember\(editMember\);[^}]*setOffboardDate\(''\);/);
+  assert.match(TELA, /const openOffboard = \(m: MemberRow\) => \{\s*setOffboardMember\(m\);[^}]*setOffboardDate\(''\);/);
   assert.match(TELA, /<input id="offboard-date" type="date" value=\{offboardDate\} max=\{hojeBrasilia\(\)\}/);
   assert.match(TELA, /setTransitions\(\[\]\); setExitDate\(null\); setAmendDate\(''\); setAmendWhy\(''\); setAmendMsg\(null\); void loadExitDate\(m\.id\);/);
   assert.match(TELA, /if \(error \|\| data\?\.ok !== true\) \{ setAmendMsg\(\{ ok: false,/);
