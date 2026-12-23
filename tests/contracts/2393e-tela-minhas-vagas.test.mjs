@@ -97,3 +97,11 @@ test('#2393e: admin/selection filtra e marca a trilha line_pilot pelo campo do p
     'a célula da vaga não leva o selo da trilha');
   assert.match(SELECAO, /<button id="filter-pilot-only"[^>]*data-active="false"/, 'o chip do filtro não nasce desligado');
 });
+
+test('#3277: filiação vazia e data ilegível não viram afirmação errada, e a validade decide o texto', () => {
+  assert.match(SCRIPT, /if \(!Array\.isArray\(lista\) \|\| lista\.length === 0\) return I\.membershipNone;/);
+  assert.match(SCRIPT, /if \(!m \|\| mes < 0\) return \[f\?\.chapter, f\?\.expires\]\.filter\(Boolean\)\.join\(' · '\);/);
+  assert.match(SCRIPT, /const rotulo = fim\.getTime\(\) < Date\.now\(\) \? I\.membershipExpired : I\.membershipUntil;/);
+  assert.match(SCRIPT, /\$\{linha\(I\.fieldMemberships, textoFiliacoes\(data\.pmi_memberships\)\)\}/);
+  assert.match(SCRIPT, /data\.service_history_count == null \? I\.notInformed : I\.volunteeringCount\.replace\('\{n\}', String\(data\.service_history_count\)\)/);
+});

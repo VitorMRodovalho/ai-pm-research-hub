@@ -19,9 +19,9 @@
 # contagem que cresce, e `tests/contracts/1966-codeql-baseline-ratchet.test.mjs` reprova
 # se o total declarado aqui divergir do arquivo.
 #
-# TOTAL_ABERTOS=96
+# TOTAL_ABERTOS=95
 # TOTAL_ALTOS=50
-# TOTAL_CHAVES=61
+# TOTAL_CHAVES=60
 #
 # formato: <contagem>\t<severidade>\t<rule.id>\t<caminho>
 1	high	js/bad-tag-filter	src/components/governance/ReviewChainIsland.tsx
@@ -75,7 +75,6 @@
 1	medium	js/stack-trace-exposure	supabase/functions/resend-webhook/index.ts
 2	medium	js/stack-trace-exposure	supabase/functions/revoke-drive-permission/index.ts
 1	medium	js/stack-trace-exposure	supabase/functions/send-account-claim/index.ts
-1	medium	js/stack-trace-exposure	supabase/functions/send-allocation-notify/index.ts
 1	medium	js/stack-trace-exposure	supabase/functions/send-campaign/index.ts
 1	medium	js/stack-trace-exposure	supabase/functions/send-email-verification/index.ts
 1	medium	js/stack-trace-exposure	supabase/functions/send-global-onboarding/index.ts

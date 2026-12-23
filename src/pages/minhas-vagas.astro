@@ -75,6 +75,12 @@ const MV_I18N = {
   fieldLocation: t('myOpenings.field.location', lang),
   fieldChapter: t('myOpenings.field.chapter', lang),
   fieldChapterAffiliation: t('myOpenings.field.chapterAffiliation', lang),
+  fieldMemberships: t('myOpenings.field.memberships', lang),
+  fieldVolunteering: t('myOpenings.field.volunteering', lang),
+  membershipUntil: t('myOpenings.membership.until', lang),
+  membershipExpired: t('myOpenings.membership.expired', lang),
+  membershipNone: t('myOpenings.membership.none', lang),
+  volunteeringCount: t('myOpenings.volunteering.count', lang),
   fieldRole: t('myOpenings.field.role', lang),
   fieldStatus: t('myOpenings.field.status', lang),
   fieldDate: t('myOpenings.field.date', lang),
@@ -574,6 +580,20 @@ const MV_I18N = {
     <div class="mb-3"><p class="text-xs uppercase tracking-wide text-[var(--text-muted)]">${esc(rotulo)}</p>
     <p class="text-sm text-[var(--text-primary)] whitespace-pre-line">${valor ? esc(valor) : `<span class="text-[var(--text-muted)]">${esc(I.noAnswer)}</span>`}</p></div>`;
 
+  // #3277: o VEP manda a validade como "31 Mar 2027". Data que não se lê sai como veio, sem dizer se venceu.
+  const MESES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function textoFiliacoes(lista: unknown): string {
+    if (!Array.isArray(lista) || lista.length === 0) return I.membershipNone;
+    return lista.map((f: any) => {
+      const m = String(f?.expires ?? '').match(/^(\d{1,2}) ([A-Z][a-z]{2}) (\d{4})$/);
+      const mes = m ? MESES.indexOf(m[2]) : -1;
+      if (!m || mes < 0) return [f?.chapter, f?.expires].filter(Boolean).join(' · ');
+      const fim = new Date(Number(m[3]), mes, Number(m[1]), 23, 59, 59);
+      const rotulo = fim.getTime() < Date.now() ? I.membershipExpired : I.membershipUntil;
+      return `${f?.chapter ?? ''} · ${rotulo.replace('{d}', fim.toLocaleDateString(I.locale))}`;
+    }).join('\n');
+  }
+
   async function openDetail(applicationId: string) {
     showOnly('loading');
     const { data, error } = await sb.rpc('get_opening_application', { p_application_id: applicationId });
@@ -626,6 +646,8 @@ const MV_I18N = {
         ${linha(I.fieldLocation, local)}
         ${linha(I.fieldChapter, texto(data.chapter))}
         ${usados.has('chapter_affiliation') ? '' : linha(I.fieldChapterAffiliation, texto(data.chapter_affiliation))}
+        ${linha(I.fieldMemberships, textoFiliacoes(data.pmi_memberships))}
+        ${linha(I.fieldVolunteering, data.service_history_count == null ? I.notInformed : I.volunteeringCount.replace('{n}', String(data.service_history_count)))}
       </div>
       <div class="bg-white border border-[var(--border)] rounded-2xl p-5 mb-4">
         <h3 class="text-sm font-bold uppercase tracking-wide text-[var(--text-secondary)] mb-3">${esc(I.sectionAnswers)}</h3>

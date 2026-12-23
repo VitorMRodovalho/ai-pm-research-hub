@@ -25,7 +25,7 @@ const SQL = files.length === 1 ? maskLineComments(readFileSync(join(MIG_DIR, fil
 const cap = (n) => maskLineComments(latestFunctionCapture(ROOT, n).block);
 const ef = (n) => readFileSync(join(FN_DIR, n, 'index.ts'), 'utf8').replace(/^\s*\/\/.*$/gm, '');
 
-const CONSULTA = ['send-notification-email', 'send-campaign', 'send-tribe-broadcast', 'send-allocation-notify'];
+const CONSULTA = ['send-notification-email', 'send-campaign', 'send-tribe-broadcast'];
 const PEDIDO_PELA_PESSOA = ['send-email-verification', 'send-account-claim', 'send-competition-email'];
 
 test('a migration existe', () => {
@@ -69,12 +69,9 @@ test('E. campanha: descadastro fora do avulso, suppressed_at, e sem leitura volt
   assert.ok(s.indexOf('suppressedAmong(sb') < s.indexOf("fetch('https://api.resend.com/emails'"), 'a supressao tem de ser lida antes do envio');
 });
 
-test('F. os envios em massa filtram a lista antes de enviar', () => {
+test('F. o envio em massa filtra a lista antes de enviar', () => {
   const b = ef('send-tribe-broadcast');
   assert.match(b, /const suppressedBcc = await suppressedAmong\(sb, allBccRaw, true\)\s+const allBcc = suppressedBcc === null \? allBccRaw : allBccRaw\.filter\(\(e\) => !suppressedBcc\.has\(normalizeEmail\(e\)\)\)/);
-  const a = ef('send-allocation-notify');
-  assert.match(a, /const suppressedAlloc = await suppressedAmong\(sb, allocated\.map\(\(m: any\) => m\.email\), false\)/);
-  assert.match(a, /const emails = tribeMembers\.map\(\(m: any\) => m\.email\)\s+\.filter\(\(e: string\) => !\(suppressedAlloc && e && suppressedAlloc\.has\(normalizeEmail\(e\)\)\)\)/);
 });
 
 test('G. todo EF que chama o provedor esta classificado', () => {

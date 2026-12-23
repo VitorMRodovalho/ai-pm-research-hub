@@ -56,7 +56,7 @@ test('M2. o portal recebe o contexto de membro só quando ele é ativo, e o cons
 
 test('M3. o lembrete de consentimento deixa membro ativo de fora', () => {
   assert.match(corpo('_dispatch_consent_nudge_core'),
-    /AND al\.created_at > now\(\) - interval '7 days' \) AND public\._application_active_member\(a\.id\) IS NULL ORDER BY/,
+    /AND al\.created_at > now\(\) - interval '7 days' \) AND \( SELECT .*? \) < 2 AND public\._application_active_member\(a\.id\) IS NULL ORDER BY/,
     'membro ativo voltou a receber o lembrete de recém-chegado');
 });
 

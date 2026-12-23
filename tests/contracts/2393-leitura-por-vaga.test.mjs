@@ -53,6 +53,8 @@ const CHAVES_DETALHE = [
   'status', 'interview_status', 'application_date', 'certifications', 'academic_background',
   'motivation_letter', 'reason_for_applying', 'proposed_theme', 'areas_of_interest',
   'availability_declared', 'leadership_experience', 'non_pmi_experience',
+  // #3277, decisão do GP de 23/12/2026: filiação (capítulo e validade) e quantidade de voluntariados.
+  'pmi_memberships', 'service_history_count',
 ];
 
 /** Captura vigente, sem comentário de linha e com espaço colapsado. */
@@ -73,7 +75,7 @@ function recorte(corpo, de, ate) {
 
 const chavesDe = (bloco, alias) =>
   // #2393 A4 (R2): o e-mail da candidatura piloto não sai para o líder; a condição está no guard 2393i.
-  [...bloco.matchAll(new RegExp(`'([a-z_]+)', (?:${alias}\\.|v_perguntas\\b|CASE WHEN public\\._na_avaliacao_geral\\(v_app\\.id\\) THEN ${alias}\\.)`, 'g'))].map((m) => m[1]);
+  [...bloco.matchAll(new RegExp(`'([a-z_]+)', (?:${alias}\\.|v_perguntas\\b|v_filiacoes\\b|CASE WHEN public\\._na_avaliacao_geral\\(v_app\\.id\\) THEN ${alias}\\.)`, 'g'))].map((m) => m[1]);
 
 const PORTAO_MEMBRO =
   /SELECT m\.id INTO v_caller_id FROM public\.members m WHERE m\.auth_id = auth\.uid\(\) AND m\.is_active = true; v_org := public\.auth_org\(\); IF v_caller_id IS NULL OR v_org IS NULL THEN RETURN jsonb_build_object\('error', 'Unauthorized'\);/;
@@ -174,12 +176,12 @@ test('#2393 S: list_opening_applications, por candidatura: conflito de interesse
 test('#2393 S: get_opening_application: cada passo recusa, na ordem, e o registro vem antes do retorno', () => {
   const { corpo } = captura('get_opening_application');
   assert.match(corpo,
-    /WHERE sa\.id = p_application_id AND sa\.anonymized_at IS NULL; IF v_app\.id IS NULL OR v_app\.organization_id IS DISTINCT FROM v_org THEN RETURN jsonb_build_object\('error', 'Unauthorized'\); END IF; IF v_app\.vo_opportunity_id IS NULL OR v_app\.vo_organization_id IS DISTINCT FROM v_org THEN RETURN jsonb_build_object\('error', 'Unauthorized'\); END IF; IF v_app\.vo_initiative_id IS NULL THEN RETURN jsonb_build_object\('error', 'Unauthorized'\); END IF; IF NOT public\.can_by_member\(v_caller_id, 'view_opening_applications', 'initiative', v_app\.vo_initiative_id\) OR NOT public\.rls_can_see_initiative\(v_app\.vo_initiative_id\) THEN RETURN jsonb_build_object\('error', 'Unauthorized'\); END IF; IF public\.selection_coi_recused\(v_caller_id, v_app\.cycle_id\) THEN RETURN jsonb_build_object\('error', 'recused_conflict_of_interest'.*?\); END IF; PERFORM public\._log_opening_application_access\( v_app\.id, v_caller_id, CASE WHEN public\._na_avaliacao_geral\(v_app\.id\) THEN ARRAY\['email'\] ELSE ARRAY\[\]::text\[\] END \|\| ARRAY\[[^\]]+\], 'get_opening_application' \); v_perguntas := \( SELECT .*? END\) q \); RETURN jsonb_build_object\(/,
+    /WHERE sa\.id = p_application_id AND sa\.anonymized_at IS NULL; IF v_app\.id IS NULL OR v_app\.organization_id IS DISTINCT FROM v_org THEN RETURN jsonb_build_object\('error', 'Unauthorized'\); END IF; IF v_app\.vo_opportunity_id IS NULL OR v_app\.vo_organization_id IS DISTINCT FROM v_org THEN RETURN jsonb_build_object\('error', 'Unauthorized'\); END IF; IF v_app\.vo_initiative_id IS NULL THEN RETURN jsonb_build_object\('error', 'Unauthorized'\); END IF; IF NOT public\.can_by_member\(v_caller_id, 'view_opening_applications', 'initiative', v_app\.vo_initiative_id\) OR NOT public\.rls_can_see_initiative\(v_app\.vo_initiative_id\) THEN RETURN jsonb_build_object\('error', 'Unauthorized'\); END IF; IF public\.selection_coi_recused\(v_caller_id, v_app\.cycle_id\) THEN RETURN jsonb_build_object\('error', 'recused_conflict_of_interest'.*?\); END IF; PERFORM public\._log_opening_application_access\( v_app\.id, v_caller_id, CASE WHEN public\._na_avaliacao_geral\(v_app\.id\) THEN ARRAY\['email'\] ELSE ARRAY\[\]::text\[\] END \|\| ARRAY\[[^\]]+\], 'get_opening_application' \); v_perguntas := \( SELECT .*? END\) q \); v_filiacoes := \( SELECT .*? END\) WITH ORDINALITY f \); RETURN jsonb_build_object\(/,
     'a sequência candidatura → vaga → vaga geral → autoridade → conflito de interesse → registro → retorno foi quebrada');
   assert.match(corpo,
     /LEFT JOIN public\.vep_opportunities vo ON vo\.opportunity_id = sa\.vep_opportunity_id AND vo\.cycle_id = sa\.cycle_id/,
     'a vaga deixou de ser a do mesmo ciclo da candidatura');
-  const retorno = recorte(corpo, 'END) q ); RETURN jsonb_build_object(', '); END;');
+  const retorno = recorte(corpo, 'WITH ORDINALITY f ); RETURN jsonb_build_object(', '); END;');
   assert.deepEqual(chavesDe(retorno, 'v_app'), CHAVES_DETALHE, 'as chaves do detalhe não são as decididas (D2)');
 });
 
@@ -188,9 +190,17 @@ test('#2393 S: get_opening_application devolve das perguntas da vaga só o campo
   assert.match(corpo,
     /v_perguntas := \( SELECT jsonb_object_agg\(q\.key, jsonb_build_object\('field', q\.value->>'field', 'question', q\.value->>'question'\)\) FROM jsonb_each\(CASE WHEN jsonb_typeof\(v_app\.vo_essay_mapping\) = 'object' THEN v_app\.vo_essay_mapping ELSE '\{\}'::jsonb END\) q \);/,
     'as perguntas deixaram de ser montadas só com field e question');
-  const retorno = recorte(corpo, 'END) q ); RETURN jsonb_build_object(', '); END;');
+  const retorno = recorte(corpo, 'WITH ORDINALITY f ); RETURN jsonb_build_object(', '); END;');
   assert.doesNotMatch(retorno, /vo_essay_mapping/, 'o essay_mapping inteiro voltou a sair no detalhe');
   assert.match(retorno, /'essay_questions', v_perguntas,/, 'essay_questions deixou de vir da lista filtrada');
+});
+
+test('#3277 S: da filiação saem só o capítulo e a validade, e a leitura dos dois campos novos fica registrada', () => {
+  const { corpo } = captura('get_opening_application');
+  assert.match(corpo,
+    /v_filiacoes := \( SELECT coalesce\(jsonb_agg\(jsonb_build_object\('chapter', f\.value->>'chapterName', 'expires', f\.value->>'expiryDate'\) ORDER BY f\.ordinality\), '\[\]'::jsonb\) FROM jsonb_array_elements\(CASE WHEN jsonb_typeof\(v_app\.pmi_memberships\) = 'array' THEN v_app\.pmi_memberships ELSE '\[\]'::jsonb END\) WITH ORDINALITY f \);/);
+  assert.match(corpo, /'pmi_memberships', v_filiacoes, 'service_history_count', v_app\.service_history_count \); END;/);
+  assert.match(corpo, /ARRAY\['applicant_name',[^\]]*'pmi_memberships', 'service_history_count'\], 'get_opening_application' \);/);
 });
 
 test('#2393 S: as sementes da ação são só os 4 pares de liderança, só em initiative', () => {

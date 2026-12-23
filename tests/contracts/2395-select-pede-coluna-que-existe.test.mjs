@@ -27,9 +27,6 @@ const GEN = join(RAIZ, 'src/lib/database.gen.ts');
  * Ao consertar um destes, REMOVA a linha daqui - o teste reprova se a divida some sem baixa.
  */
 const BASELINE = [
-  // #2399: função sem chamador; consertar religaria um envio em massa. Sai daqui quando ela for aposentada.
-  'supabase/functions/send-allocation-notify/index.ts :: members.selected_tribe_id',
-  'supabase/functions/send-allocation-notify/index.ts :: members.fixed_tribe_id',
 ];
 
 /**
