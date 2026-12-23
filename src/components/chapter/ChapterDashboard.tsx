@@ -92,17 +92,20 @@ const REASONS: Record<string, Record<string, string>> = {
   'pt-BR': {
     end_of_cycle: 'Fim de ciclo', personal_agenda: 'Agenda pessoal', personal_workload: 'Sobrecarga profissional',
     academic_conflict: 'Conflito acadêmico', relocation: 'Mudança de localidade', external_priority: 'Prioridade externa',
-    lack_of_fit: 'Falta de fit', other: 'Outros',
+    lack_of_fit: 'Falta de fit', low_participation: 'Falta de participação', membership_lapse: 'Lapso de filiação PMI',
+    other: 'Outros',
   },
   'en-US': {
     end_of_cycle: 'End of cycle', personal_agenda: 'Personal agenda', personal_workload: 'Work overload',
     academic_conflict: 'Academic conflict', relocation: 'Relocation', external_priority: 'External priority',
-    lack_of_fit: 'Lack of fit', other: 'Other',
+    lack_of_fit: 'Lack of fit', low_participation: 'Lack of participation', membership_lapse: 'PMI membership lapse',
+    other: 'Other',
   },
   'es-LATAM': {
     end_of_cycle: 'Fin de ciclo', personal_agenda: 'Agenda personal', personal_workload: 'Sobrecarga profesional',
     academic_conflict: 'Conflicto académico', relocation: 'Mudanza', external_priority: 'Prioridad externa',
-    lack_of_fit: 'Falta de fit', other: 'Otros',
+    lack_of_fit: 'Falta de fit', low_participation: 'Falta de participación', membership_lapse: 'Lapso de afiliación PMI',
+    other: 'Otros',
   },
 };
 

@@ -15,7 +15,7 @@
  * bodies these fail — no INSERT INTO member_offboarding_records existed in admin_offboard_member.
  * The behavioral proof was run live via RAISE-rollback smoke (documented in the PR):
  *   BEFORE mig 375: offboard with 'end_of_cycle' + free detail → record 'other'
- *   AFTER  mig 375: same call → record 'end_of_cycle'; invalid category → 'other' (#449a, no crash)
+ *   AFTER  mig 375: same call → record 'end_of_cycle'; invalid category → 'other' (#449a; since #2111 it is refused)
  * Live==file is enforced by the Phase C body-drift gate.
  *
  * Cross-ref: #1200, #449a (never-crash stub), #1022 (offboard targets), mig 20260805000078 (trigger).
@@ -25,30 +25,30 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { latestFunctionCapture, maskLineComments } from '../helpers/guard-pin-staleness.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const R = (p) => { const f = join(__dirname, p); return existsSync(f) ? readFileSync(f, 'utf8') : ''; };
 
-const MIG = R('../../supabase/migrations/20260805000375_1200_offboard_reason_category_authoritative_write.sql');
+const MIG = latestFunctionCapture(process.cwd(), 'admin_offboard_member').block; // a definição vigente (#1932)
 const EF = R('../../supabase/functions/nucleo-mcp/index.ts');
 // executable SQL only (strip `-- ...` comment lines; the header narrates the old 'other' behavior).
 const code = MIG.split('\n').filter((l) => !/^\s*--/.test(l)).join('\n');
 
-test('#1200 migration exists and redefines admin_offboard_member in place (no signature change)', () => {
-  assert.ok(MIG, 'migration file missing at expected path');
-  assert.match(MIG, /CREATE OR REPLACE FUNCTION public\.admin_offboard_member\(p_member_id uuid, p_new_status text, p_reason_category text, p_reason_detail text DEFAULT NULL::text, p_reassign_to uuid DEFAULT NULL::uuid\)/);
-  assert.doesNotMatch(code, /DROP FUNCTION/i, 'signature is unchanged — must be CREATE OR REPLACE, not DROP+CREATE');
+test('#1200/#1571 a definição vigente é a que recebe a data efetiva', () => {
+  assert.match(MIG.replace(/\s+/g, ' '), /^CREATE OR REPLACE FUNCTION public\.admin_offboard_member\( p_member_id uuid, p_new_status text, p_reason_category text, p_reason_detail text DEFAULT NULL::text, p_reassign_to uuid DEFAULT NULL::uuid, p_effective_date date DEFAULT NULL::date \)/);
 });
 
-test('#1200 RPC writes the record itself with the FK-validated caller category (fallback other)', () => {
-  assert.match(code, /SELECT code INTO v_reason_code FROM public\.offboard_reason_categories WHERE code = p_reason_category/,
-    'category must be validated against offboard_reason_categories');
-  assert.match(code, /v_reason_code := COALESCE\(v_reason_code, 'other'\)/,
-    "#449a never-crash: invalid/unknown category falls back to 'other'");
-  assert.match(code, /INSERT INTO public\.member_offboarding_records/,
-    'the RPC must insert the offboarding record directly');
-  assert.match(code, /ON CONFLICT \(member_id\) DO NOTHING/,
-    'one-record-per-member, first-offboard-wins semantics (UNIQUE member_id) must be preserved');
+// #2111 (GP 23/12/2026): o corpo vivo recusa motivo fora da lista antes de escrever, em vez de cair em 'other'.
+const VIVO = maskLineComments(latestFunctionCapture(process.cwd(), 'admin_offboard_member').body).replace(/\s+/g, ' ');
+
+test('#1200/#2111 a RPC grava o motivo escolhido e recusa o que não está na lista, antes de qualquer escrita', () => {
+  const recusa = VIVO.match(/SELECT code INTO v_reason_code FROM public\.offboard_reason_categories WHERE code = p_reason_category AND is_active; IF v_reason_code IS NULL THEN RETURN jsonb_build_object\('error',/);
+  assert.ok(recusa, 'motivo fora da lista não é recusado');
+  assert.ok(recusa.index < VIVO.search(/\b(INSERT INTO|UPDATE) public\./), 'a recusa vem depois de uma escrita');
+  assert.equal((VIVO.match(/v_reason_code\s*:=/g) || []).length, 0, 'o motivo é trocado depois de validado');
+  assert.match(VIVO, /INSERT INTO public\.member_offboarding_records \([^)]*\) VALUES \( p_member_id, v_effective_ts, v_caller\.id, v_reason_code,[\s\S]*?ON CONFLICT \(member_id\) DO NOTHING;/);
+  assert.ok(VIVO.indexOf('INSERT INTO public.member_offboarding_records') < VIVO.indexOf('UPDATE public.members SET'));
 });
 
 test('#1200 record insert runs BEFORE the members UPDATE (trigger EXISTS guard must skip the stub)', () => {

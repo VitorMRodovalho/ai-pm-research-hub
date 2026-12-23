@@ -35345,6 +35345,14 @@ export type Database = {
         Returns: string
       }
       affiliation_vep_snapshot: { Args: { p_member_id: string }; Returns: Json }
+      amend_offboarding_date: {
+        Args: {
+          p_justification: string
+          p_member_id: string
+          p_new_date: string
+        }
+        Returns: Json
+      }
       analytics_is_leadership_role: {
         Args: { p_designations: string[]; p_operational_role: string }
         Returns: boolean

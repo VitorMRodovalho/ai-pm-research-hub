@@ -86,6 +86,9 @@ function reasonLabel(c: ReasonCategory, locale: Locale): string {
   return c.label_pt;
 }
 
+/* #2111 — today in Brasília as YYYY-MM-DD: the latest date an offboarding can carry. */
+const hojeBrasilia = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+
 /* #625 C2 — chronological sort key for a cycle_code ('cycle_1'..'cycle_N'); a non-numbered
    code like 'pilot' (the 2024 pilot, oldest) sorts before all numbered cycles. */
 function cycleOrder(code: string): number {
@@ -308,6 +311,7 @@ export default function MemberListIsland() {
   const [offboardCategory, setOffboardCategory] = useState('');
   const [offboardDetail, setOffboardDetail] = useState('');
   const [offboardReassign, setOffboardReassign] = useState('');
+  const [offboardDate, setOffboardDate] = useState(''); // #2111: vazio = hoje
   const [offboardSaving, setOffboardSaving] = useState(false);
   const [reasonCategories, setReasonCategories] = useState<ReasonCategory[] | null>(null);
   const [reasonLoadError, setReasonLoadError] = useState(false);
@@ -406,12 +410,51 @@ export default function MemberListIsland() {
   const [historyMemberName, setHistoryMemberName] = useState('');
   const [transitions, setTransitions] = useState<any[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  // #2111: the offboarding record date (the one that counts), and the form that amends it.
+  const [exitDate, setExitDate] = useState<string | null>(null);
+  const [amendDate, setAmendDate] = useState('');
+  const [amendWhy, setAmendWhy] = useState('');
+  const [amendSaving, setAmendSaving] = useState(false);
+  const [amendMsg, setAmendMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const loadExitDate = async (memberId: string) => {
+    const sb = getSb(); if (!sb) return;
+    const { data } = await sb.rpc('get_member_offboarding_record', { p_member_id: memberId });
+    const at = data?.found && ['alumni', 'inactive'].includes(data.member?.member_status) ? String(data.record?.offboarded_at || '') : '';
+    setExitDate(at ? at.slice(0, 10) : null);
+  };
+
+  const handleAmendDate = async () => {
+    const sb = getSb();
+    if (!sb || !historyMemberId) return;
+    setAmendSaving(true);
+    setAmendMsg(null);
+    const { data, error } = await sb.rpc('amend_offboarding_date', { p_member_id: historyMemberId, p_new_date: amendDate, p_justification: amendWhy });
+    setAmendSaving(false);
+    if (error || data?.ok !== true) {
+      setAmendMsg({ ok: false, text: data?.reason === 'before_engagement_start'
+        ? t('comp.memberList.amendBeforeStart', 'A data é anterior ao início do vínculo da pessoa.')
+        : t('comp.memberList.amendError', 'Não foi possível corrigir a data. Confira a data e a justificativa.') });
+      return;
+    }
+    setAmendMsg({ ok: true, text: data.certificate_keeps_old_date
+      ? t('comp.memberList.amendOkCert', 'Data corrigida. O certificado já emitido continua com a data antiga.')
+      : t('comp.memberList.amendOk', 'Data corrigida.') });
+    setAmendDate('');
+    setAmendWhy('');
+    await Promise.all([loadExitDate(historyMemberId), fetchMembers()]);
+  };
 
   const openHistory = async (m: MemberRow) => {
     setHistoryMemberId(m.id);
     setHistoryMemberName(m.full_name);
     setHistoryLoading(true);
     setTransitions([]);
+    setExitDate(null);
+    setAmendDate('');
+    setAmendWhy('');
+    setAmendMsg(null);
+    void loadExitDate(m.id);
     const sb = getSb(); if (!sb) return;
     const { data } = await sb.rpc('get_member_transitions', { p_member_id: m.id });
     if (data?.transitions) setTransitions(data.transitions);
@@ -495,6 +538,7 @@ export default function MemberListIsland() {
       p_reason_category: offboardCategory,
       p_reason_detail: offboardDetail || null,
       p_reassign_to: offboardReassign || null,
+      p_effective_date: offboardDate || null,
     });
     setOffboardSaving(false);
     if (error || data?.error) {
@@ -918,7 +962,7 @@ export default function MemberListIsland() {
             <div className="px-5 py-3.5 border-t border-[var(--border-default)] flex justify-between gap-2 flex-shrink-0">
               <div className="flex gap-2">
                 {editMember.is_active ? (
-                  <button onClick={() => { setOffboardMember(editMember); setOffboardStatus('alumni'); setOffboardCategory(''); setOffboardDetail(''); setOffboardReassign(''); closeEdit(); }}
+                  <button onClick={() => { setOffboardMember(editMember); setOffboardStatus('alumni'); setOffboardCategory(''); setOffboardDetail(''); setOffboardReassign(''); setOffboardDate(''); closeEdit(); }}
                     className="px-3 py-2 rounded-lg text-[12px] font-semibold border border-amber-300 text-amber-700 bg-transparent hover:bg-amber-50 cursor-pointer">
                     Gerenciar Status
                   </button>
@@ -1037,6 +1081,22 @@ export default function MemberListIsland() {
                   })}
                 </div>
               )}
+              {exitDate && (
+                <div className="mt-4 pt-4 border-t border-[var(--border-default)] space-y-2 text-[12px]" data-amend-exit>
+                  <div className="font-semibold text-[var(--text-primary)]">
+                    {t('comp.memberList.exitDate', 'Data do desligamento')}: {new Date(`${exitDate}T12:00:00`).toLocaleDateString(locale === 'pt-BR' ? 'pt-BR' : locale === 'es-LATAM' ? 'es' : 'en-US')}
+                  </div>
+                  <label htmlFor="amend-date" className="block text-[var(--text-muted)]">{t('comp.memberList.amendDate', 'Corrigir para')}</label>
+                  <input id="amend-date" type="date" value={amendDate} max={hojeBrasilia()} onChange={e => setAmendDate(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-[var(--border-default)] text-sm bg-[var(--surface-card)] text-[var(--text-primary)]" />
+                  <label htmlFor="amend-why" className="block text-[var(--text-muted)]">{t('comp.memberList.amendWhy', 'Justificativa (ao menos 10 caracteres)')}</label>
+                  <input id="amend-why" type="text" value={amendWhy} onChange={e => setAmendWhy(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-[var(--border-default)] text-sm bg-[var(--surface-card)] text-[var(--text-primary)]" />
+                  <button type="button" onClick={handleAmendDate} disabled={amendSaving || !amendDate || amendWhy.trim().length < 10}
+                    className="px-3 py-2 rounded-lg text-[12px] font-semibold border border-navy text-navy bg-transparent cursor-pointer disabled:opacity-50">{t('comp.memberList.amendBtn', 'Corrigir data')}</button>
+                  {amendMsg && <div role="status" className={amendMsg.ok ? 'text-green-700' : 'text-rose-700'}>{amendMsg.text}</div>}
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -1082,6 +1142,13 @@ export default function MemberListIsland() {
                 {reasonLoadError && (
                   <div className="text-[11px] text-rose-700 mt-1">{t('comp.memberList.reasonLoadError', 'Não foi possível carregar os motivos. Feche e abra de novo.')}</div>
                 )}
+              </div>
+
+              <div>
+                <label htmlFor="offboard-date" className="text-[.65rem] font-bold text-[var(--text-muted)] uppercase block mb-1">{t('comp.memberList.offboardDate', 'Data do pedido de saída')}</label>
+                <input id="offboard-date" type="date" value={offboardDate} max={hojeBrasilia()} onChange={e => setOffboardDate(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-[var(--border-default)] text-sm bg-[var(--surface-card)] text-[var(--text-primary)]" />
+                <div className="text-[11px] text-[var(--text-muted)] mt-1">{t('comp.memberList.offboardDateHint', 'O dia em que a pessoa pediu para sair. Em branco, vale hoje.')}</div>
               </div>
 
               <div>
