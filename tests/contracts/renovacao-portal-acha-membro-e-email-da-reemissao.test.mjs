@@ -29,7 +29,10 @@ test('o portal acha o membro pelo pmi_id, so quando ele aponta um membro, depois
 test('a reemissao em candidatura aprovada usa o modelo proprio, nunca o de boas-vindas', () => {
   const b = corpo('reissue_onboarding_link');
   assert.match(b,
-    /p_template_slug := CASE WHEN v_app\.status = 'approved' THEN 'pmi_portal_link_approved' ELSE 'pmi_welcome_with_token' END,/);
+    /p_template_slug := CASE WHEN v_app\.status = 'approved' THEN 'pmi_portal_link_approved' ELSE 'pmi_portal_new_link' END,/);
+  // #2265: a validade dita no ensaio, no e-mail e na auditoria é a que o trigger do link garante.
+  assert.match(b, /v_dias := greatest\(p_ttl_days, extract\(day FROM public\._prazo_do_resultado_do_piloto\(\)\)::int\); v_expires := now\(\) \+ make_interval\(days => v_dias\);/);
+  assert.equal(b.split("'expires_in_days', v_dias").length - 1, 2, 'o e-mail ou a auditoria voltou a dizer o prazo pedido');
   assert.equal((b.match(/campaign_send_one_off/g) || []).length, 1, 'um envio so');
 });
 
