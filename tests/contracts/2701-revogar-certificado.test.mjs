@@ -62,8 +62,10 @@ test('#2701 a tela: botão só para quem revoga, motivo obrigatório, erro lido 
 });
 
 test('#2701 o MCP revoga com motivo e só depois do confirm', () => {
-  assert.match(MCP, /action: z\.enum\(\["issue", "update", "revoke", "verify", "list", "my", "timeline"\]\)/);
-  assert.match(MCP, /if \(params\.action === "revoke" && \(!params\.reason \|\| !String\(params\.reason\)\.trim\(\)\)\) return invalid\(/);
-  assert.match(MCP, /if \(\(params\.action === "issue" \|\| params\.action === "update" \|\| params\.action === "revoke"\) && params\.confirm !== true\) \{/);
+  assert.match(MCP, /action: z\.enum\(\["issue", "update", "revoke", "reject_agreement", "verify", "list", "my", "timeline"\]\)/);
+  // #2113: revogar e anular o termo dividem as mesmas exigencias
+  assert.match(MCP, /const anula = params\.action === "revoke" \|\| params\.action === "reject_agreement";/);
+  assert.match(MCP, /if \(anula && \(!params\.reason \|\| !String\(params\.reason\)\.trim\(\)\)\) return invalid\(/);
+  assert.match(MCP, /if \(\(params\.action === "issue" \|\| params\.action === "update" \|\| anula\) && params\.confirm !== true\) \{/);
   assert.match(MCP, /case "revoke":\s+\(\{ data, error \} = await sb\.rpc\("revoke_certificate", \{ p_certificate_id: params\.cert_id, p_reason: String\(params\.reason\)\.trim\(\) \}\)\);/);
 });

@@ -142,6 +142,7 @@ defense. See
 
 - Transport: `@modelcontextprotocol/server@2.5.0` `WebStandardStreamableHTTPServerTransport` (native, stateless, spec 2025; #2860).
 - Tool params: Zod schemas wrapped in `z.object({...})` as `inputSchema` of `registerTool` — NOT plain JSON Schema objects.
+- **An undeclared key is refused, at any depth (#2113).** In this file `z` is `comObjetoEstrito(zod)`: `z.object` with fields is strict. A new RPC parameter must be exposed or justified in `tests/contracts/fixtures/2113-parametros-nao-expostos.json`, and every key a tool suggests in `next_call` must exist in its own schema.
 - Auth: OAuth 2.1 via Workers (nucleoia.org; nucleoia.vitormr.dev co-hosted) → Supabase JWT. All tools log to `mcp_usage_log`.
 - Health observability tools: `get_invitation_health`, `get_lgpd_cron_health`, `get_digest_health`, `get_ots_pipeline_health`.
 
