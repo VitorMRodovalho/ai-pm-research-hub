@@ -8848,6 +8848,18 @@ const esLATAM: Record<string, string> = {
   'myOpenings.section.other': 'Otra información',
   'myOpenings.noAnswer': 'Sin respuesta.',
   // #2393 A4: Minhas vagas do alfa
+  // #3277: andamento por parte, currículo e atalho
+  'myOpenings.progress.objective': 'Objetiva',
+  'myOpenings.progress.fit': 'Conversación de fit',
+  'myOpenings.progress.video': 'Video',
+  'myOpenings.progress.count': '{n} de {t} nota(s)',
+  'myOpenings.progress.due': 'plazo {d}',
+  'myOpenings.progress.late': 'vencida desde {d}',
+  'myOpenings.progress.waiting': 'aún no se abrió',
+  'myOpenings.progress.mineDone': 'su nota fue enviada',
+  'myOpenings.progress.evalObjective': 'Dar la nota objetiva',
+  'myOpenings.progress.evalFit': 'Evaluar la conversación',
+  'myOpenings.progress.videoDone': 'recibido el {d}',
   'myOpenings.nextStep': 'Próximo paso: escriba las preguntas del video y los criterios de la conversación de fit, con el modelo que envió la gestión. Su parte con los candidatos es la conversación de fit, después del video de la línea; hasta entonces, no hace falta contactar a nadie.',
   'myOpenings.emailHidden': 'El correo del candidato queda con la gestión hasta la conversación de fit.',
   'myOpenings.notInformed': 'No informado.',

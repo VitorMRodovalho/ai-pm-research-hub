@@ -39,6 +39,10 @@ const PANEL_KEYS = ['openBtn', 'title', 'hint', 'print', 'back', 'notPilot', 'cu
   // #3371: as respostas em vídeo continuam ao alcance do dono depois da nota de fit.
   'videosTitle', 'videosLoad', 'videosNone', 'videosFailed', 'fitBeforeVideo'];
 
+// #3277: andamento por parte, currículo e atalho para avaliar.
+const PROGRESS_KEYS = ['objective', 'fit', 'video', 'count', 'due', 'late', 'waiting', 'mineDone', 'evalObjective',
+  'evalFit', 'videoDone'];
+
 const MV_I18N = {
   heading: t('myOpenings.heading', lang),
   loading: t('myOpenings.loading', lang),
@@ -88,11 +92,14 @@ const MV_I18N = {
   roleLeader: t('myEvals.role.leader', lang),
   status: Object.fromEntries(STATUS_KEYS.map((k) => [k, t(`meStatus.statusBadge.${k}`, lang)])),
   locale: lang === 'es-LATAM' ? 'es' : lang,
+  lang,
   setup: Object.fromEntries(SETUP_KEYS.map((k) => [k, t(`myOpenings.setup.${k}`, lang)])),
   videoTexts: {
     watch: t('selectionVideo.watch', lang), loading: t('selectionVideo.loading', lang),
     failed: t('selectionVideo.failed', lang), unsupported: t('selectionVideo.unsupported', lang),
   },
+  cv: { open: t('myEvals.field.cvPdf', lang), denied: t('myEvals.field.cvDenied', lang), failed: t('myEvals.field.cvError', lang) },
+  progress: Object.fromEntries(PROGRESS_KEYS.map((k) => [k, t(`myOpenings.progress.${k}`, lang)])),
   panel: Object.fromEntries(PANEL_KEYS.map((k) => [k, t(`myOpenings.panel.${k}`, lang)])),
 };
 ---
@@ -154,6 +161,7 @@ const MV_I18N = {
 </script>
 <script>
   import { waitMemberResolved } from '../lib/member-ready';
+  import { openSelectionResume } from '../lib/selection-resume';
   import { installVideoPlayers, videoPlayButton } from '../lib/selection-video-player';
   const I: Record<string, any> = (typeof window !== 'undefined' && (window as any).__MY_OPENINGS_I18N) || {};
 
@@ -195,6 +203,52 @@ const MV_I18N = {
     const dt = new Date(String(d));
     return Number.isNaN(dt.getTime()) ? '—' : dt.toLocaleDateString(I.locale || 'pt-BR');
   };
+
+  /* ── andamento por parte (#3277) ─────────────────── */
+  // Contagem e prazo, nunca nota nem quem avaliou. A RPC só devolve candidatura em andamento de vaga piloto.
+  const G = (k: string, v: Record<string, unknown> = {}) =>
+    String((I.progress && I.progress[k]) || k).replace(/\{(\w+)\}/g, (_, n) => String(v[n] ?? ''));
+  let andamento: Record<string, any> = {};
+
+  function linhasDoAndamento(id: string): string[] {
+    const p = andamento[id];
+    if (!p) return [];
+    const linhas = ['objective', 'fit'].filter((parte) => p.parts?.[parte]).map((parte) => {
+      const x = p.parts[parte];
+      const pedacos = [G('count', { n: x.submitted, t: x.assigned })];
+      if (!x.open) pedacos.push(G('waiting'));
+      else if (x.due_at) pedacos.push(G(new Date(x.due_at).getTime() < Date.now() ? 'late' : 'due', { d: dataCurta(x.due_at) }));
+      if (x.mine === 'done') pedacos.push(G('mineDone'));
+      return `${G(parte)}: ${pedacos.join(' · ')}`;
+    });
+    if (p.video_submitted_at) linhas.push(`${G('video')}: ${G('videoDone', { d: dataCurta(p.video_submitted_at) })}`);
+    else if (p.video_due_at) linhas.push(`${G('video')}: ${G('due', { d: dataCurta(p.video_due_at) })}`);
+    return linhas;
+  }
+
+  // O atalho só existe para a parte que está aberta e pendente para quem lê.
+  function atalhosDeAvaliar(id: string): string {
+    return ['objective', 'fit'].filter((parte) => andamento[id]?.parts?.[parte]?.mine === 'pending').map((parte) => `
+      <a href="/minhas-avaliacoes?app=${encodeURIComponent(id)}&part=${parte}&lang=${encodeURIComponent(I.lang || 'pt-BR')}" data-mv-eval="${parte}"
+        class="inline-block px-3 py-1.5 rounded-xl border border-navy text-navy text-xs font-semibold hover:bg-navy hover:text-white">${esc(G(parte === 'fit' ? 'evalFit' : 'evalObjective'))}</a>`).join('');
+  }
+
+  function pintaAndamento() {
+    document.querySelectorAll<HTMLElement>('[data-mv-progress]').forEach((el) => {
+      const id = el.dataset.mvProgress as string;
+      const atalhos = atalhosDeAvaliar(id);
+      el.innerHTML = linhasDoAndamento(id).map((l) => `<p>${esc(l)}</p>`).join('')
+        + (atalhos ? `<p class="mt-1 flex flex-wrap gap-2">${atalhos}</p>` : '');
+    });
+  }
+
+  // Um complemento da lista: se falhar, a lista segue inteira sem ele.
+  async function loadProgress() {
+    const { data, error } = await sb.rpc('get_opening_progress', { p_opportunity_id: vagaFiltro || null });
+    if (error || data?.error) return;
+    andamento = data?.progress && typeof data.progress === 'object' ? data.progress : {};
+    pintaAndamento();
+  }
 
   /* ── lista ───────────────────────────────────────── */
   async function loadList() {
@@ -250,6 +304,7 @@ const MV_I18N = {
             <div class="min-w-0">
               <p class="font-semibold text-navy">${esc(a.applicant_name)}</p>
               <p class="text-xs text-[var(--text-muted)]">${esc(a.chapter || '—')} · ${esc(statusLabel(a.status))} · ${esc(dataCurta(a.application_date))}</p>
+              <div class="mt-1 text-xs text-[var(--text-secondary)]" data-mv-progress="${esc(a.application_id)}"></div>
             </div>
             <button type="button" data-mv-app="${esc(a.application_id)}"
               class="shrink-0 px-3 py-1.5 rounded-xl bg-navy text-white text-xs font-semibold hover:opacity-90">${esc(I.viewBtn)}</button>
@@ -267,7 +322,8 @@ const MV_I18N = {
                 <td class="py-2 pr-3 font-semibold text-navy">${esc(a.applicant_name)}</td>
                 <td class="py-2 pr-3">${esc(a.chapter || '—')}</td>
                 <td class="py-2 pr-3">${esc(roleLabel(a.role_applied))}</td>
-                <td class="py-2 pr-3">${esc(statusLabel(a.status))}</td>
+                <td class="py-2 pr-3">${esc(statusLabel(a.status))}
+                  <div class="mt-1 text-xs text-[var(--text-secondary)]" data-mv-progress="${esc(a.application_id)}"></div></td>
                 <td class="py-2 pr-3">${esc(dataCurta(a.application_date))}</td>
                 <td class="py-2 text-right"><button type="button" data-mv-app="${esc(a.application_id)}"
                   class="px-3 py-1.5 rounded-xl bg-navy text-white text-xs font-semibold hover:opacity-90">${esc(I.viewBtn)}</button></td>
@@ -284,6 +340,7 @@ const MV_I18N = {
       btn.addEventListener('click', () => openPanel(btn.dataset.mvPanel as string));
     });
     showOnly('list');
+    loadProgress();
   }
 
   /* ── aba Entrevistas (#3261, emenda à D2 (a)) ────── */
@@ -552,6 +609,9 @@ const MV_I18N = {
         <p class="text-xs text-[var(--text-muted)]"><span class="font-mono">${esc(data.opportunity_id)}</span> · ${esc(data.opening_title)}</p>
         <h2 class="text-xl font-bold text-navy mt-1">${esc(data.applicant_name)}</h2>
         <p class="text-sm text-[var(--text-secondary)] mt-1">${esc(roleLabel(data.role_applied))} · ${esc(statusLabel(data.status))} · ${esc(I.fieldDate)} ${esc(dataCurta(data.application_date))}</p>
+        <div class="mt-3 text-sm text-[var(--text-secondary)]" data-mv-progress="${esc(data.application_id)}"></div>
+        <button type="button" id="mv-cv" class="mt-3 px-3 py-1.5 rounded-xl bg-navy text-white text-xs font-semibold hover:opacity-90">${esc(I.cv?.open)}</button>
+        <p id="mv-cv-msg" role="status" class="hidden text-sm mt-2 text-red-700"></p>
       </div>
       <div class="bg-white border border-[var(--border)] rounded-2xl p-5 mb-4">
         <h3 class="text-sm font-bold uppercase tracking-wide text-[var(--text-secondary)] mb-3">${esc(I.sectionContact)}</h3>
@@ -573,6 +633,15 @@ const MV_I18N = {
       </div>
       ${outros ? `<div class="bg-white border border-[var(--border)] rounded-2xl p-5 mb-4">
         <h3 class="text-sm font-bold uppercase tracking-wide text-[var(--text-secondary)] mb-3">${esc(I.sectionOther)}</h3>${outros}</div>` : ''}`;
+    pintaAndamento();
+    $('mv-cv')?.addEventListener('click', async () => {
+      const msg = $('mv-cv-msg');
+      msg?.classList.add('hidden');
+      const r = await openSelectionResume(sb, applicationId);
+      if (r === 'ok' || !msg) return;
+      msg.textContent = r === 'denied' ? I.cv?.denied : I.cv?.failed;
+      msg.classList.remove('hidden');
+    });
     showOnly('detail');
   }
 

@@ -8857,6 +8857,18 @@ const ptBR: Record<string, string> = {
   'myOpenings.section.other': 'Outras informações',
   'myOpenings.noAnswer': 'Sem resposta.',
   // #2393 A4: Minhas vagas do alfa
+  // #3277: andamento por parte, currículo e atalho
+  'myOpenings.progress.objective': 'Objetiva',
+  'myOpenings.progress.fit': 'Conversa de fit',
+  'myOpenings.progress.video': 'Vídeo',
+  'myOpenings.progress.count': '{n} de {t} nota(s)',
+  'myOpenings.progress.due': 'prazo {d}',
+  'myOpenings.progress.late': 'vencida desde {d}',
+  'myOpenings.progress.waiting': 'ainda não abriu',
+  'myOpenings.progress.mineDone': 'sua nota foi enviada',
+  'myOpenings.progress.evalObjective': 'Dar nota objetiva',
+  'myOpenings.progress.evalFit': 'Avaliar a conversa',
+  'myOpenings.progress.videoDone': 'recebido em {d}',
   'myOpenings.nextStep': 'Próximo passo: escreva as perguntas do vídeo e os critérios da conversa de fit, com o modelo que a gestão enviou. A sua parte com os candidatos é a conversa de fit, depois do vídeo da linha; até lá, não é preciso entrar em contato com ninguém.',
   'myOpenings.emailHidden': 'O e-mail do candidato fica com a gestão até a conversa de fit.',
   'myOpenings.notInformed': 'Não informado.',

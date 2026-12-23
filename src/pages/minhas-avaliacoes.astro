@@ -184,6 +184,7 @@ const ME_I18N = {
 </script>
 <script>
   import { waitMemberResolved } from '../lib/member-ready';
+  import { openSelectionResume } from '../lib/selection-resume';
   import { installVideoPlayers, videoPlayButton } from '../lib/selection-video-player';
   const I: Record<string, any> = (typeof window !== 'undefined' && (window as any).__MY_EVALS_I18N) || {};
 
@@ -821,28 +822,24 @@ const ME_I18N = {
     return /^https:\/\/[^\s"'<>]+$/i.test(s) ? s : '';
   }
 
-  /* #3250: o PDF do currículo. A RPC confere a atribuição e registra o acesso; o link assinado dura 10 min. */
+  /* #3250: o PDF do currículo. O caminho, o registro de acesso e o link assinado ficam em selection-resume. */
   async function openResume(applicationId: string) {
     const err = $('me-cv-error');
     err?.classList.add('hidden');
-    const win = window.open('', '_blank');
-    try {
-      const { data, error } = await sb.rpc('get_application_resume_path', { p_application_id: applicationId });
-      const path = data?.resume_storage_path;
-      // #3250: recusa de permissão não é falha passageira; diz o que é.
-      if (error && (error.code === '42501' || /Unauthorized/i.test(error.message || ''))) {
-        win?.close();
-        if (err) { err.textContent = I.fieldCvDenied || err.textContent; err.classList.remove('hidden'); }
-        return;
-      }
-      if (error || !path) throw error || new Error('no path');
-      const signed = await sb.storage.from('selection-resumes').createSignedUrl(path, 600);
-      if (signed.error || !signed.data?.signedUrl) throw signed.error || new Error('no url');
-      if (win) win.location.href = signed.data.signedUrl; else window.location.href = signed.data.signedUrl;
-    } catch {
-      win?.close();
-      err?.classList.remove('hidden');
-    }
+    const r = await openSelectionResume(sb, applicationId);
+    if (r === 'ok' || !err) return;
+    if (r === 'denied') err.textContent = I.fieldCvDenied || err.textContent;
+    err.classList.remove('hidden');
+  }
+
+  /* #3277: Minhas vagas leva direto à avaliação (?app=…&part=…). Só abre o que está na fila de quem lê. */
+  function openRequested() {
+    const q = new URLSearchParams(window.location.search);
+    const app = q.get('app');
+    const part = q.get('part') || 'objective';
+    if (!app) return;
+    [...document.querySelectorAll<HTMLButtonElement>('#me-pending button[data-eval-app]')]
+      .find((b) => b.dataset.evalApp === app && b.dataset.evalPart === part)?.click();
   }
 
   /* ── boot ────────────────────────────────────────── */
@@ -860,7 +857,8 @@ const ME_I18N = {
     const onEdit = () => { if (currentForm && formBody) { saveDraft(currentForm.app, currentForm.part, formBody); updateCounter(formBody); } };
     formBody?.addEventListener('input', onEdit);
     formBody?.addEventListener('change', onEdit);
-    loadPending();
+    await loadPending();
+    openRequested();
   }
 
   if (document.readyState === 'loading') {
