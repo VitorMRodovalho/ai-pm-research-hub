@@ -206,8 +206,9 @@ const CHAMADORES = [
   // regra passou a valer nas duas trilhas (guard 3371-video-depois-do-corte).
   // #2393 A1: as travas do piloto na decisão, na entrevista e no token de agendamento (guard 2393h).
   'admin_update_application', 'schedule_interview', '_issue_interview_booking_token_core',
-  // #2393 A3 e A4: o link do portal do piloto vale o processo, e o líder não recebe o e-mail (guard 2393i).
-  '_token_do_piloto_vale_o_processo', 'get_opening_application',
+  // #2393 A4: o líder não recebe o e-mail da candidatura piloto (guard 2393i). O prazo do link do portal (A3) saiu
+  // daqui na #2265, quando passou a valer nas duas trilhas.
+  'get_opening_application',
   // #2393 M2: as notas do piloto só a gestão lê (guard 2393n).
   'get_evaluation_results',
   // #2393, emenda de 06/11/2026 à ADR-0134 §4: o detector de divergência avisa a gestão só na candidatura piloto (guard 2393p).
