@@ -17,7 +17,8 @@ import { join, resolve } from 'node:path';
 import { maskJsComments } from '../helpers/guard-pin-staleness.mjs';
 
 const ROOT = process.cwd();
-const PAGES = ['src/pages/pmi-onboarding/[token].astro', 'src/pages/en/pmi-onboarding/[token].astro', 'src/pages/es/pmi-onboarding/[token].astro'];
+// #2265: en and es render the root page (guard 2265b), so there is one i18n delivery to check.
+const PAGES = ['src/pages/pmi-onboarding/[token].astro'];
 const DIR = resolve(ROOT, 'src/components/pmi-onboarding');
 const DICT = readFileSync(resolve(ROOT, 'src/i18n/pt-BR.ts'), 'utf8');
 

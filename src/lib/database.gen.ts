@@ -39771,6 +39771,7 @@ export type Database = {
         Args: { p_application_id: string; p_reason: string }
         Returns: Json
       }
+      request_new_portal_link: { Args: { p_token: string }; Returns: Json }
       request_portal_account_setup: { Args: { p_token: string }; Returns: Json }
       request_secondary_email_verification: {
         Args: { p_email: string }

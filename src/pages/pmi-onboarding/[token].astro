@@ -58,10 +58,14 @@ const pageDesc = t('pmi.onboarding.meta.description', lang);
         </p>
       </div>
     ) : errorMessage ? (
-      <div class="bg-red-50 border border-red-200 rounded-lg p-6 text-red-800">
+      <div class="bg-amber-50 border border-amber-200 rounded-lg p-6 text-amber-900">
         <h1 class="text-2xl font-bold mb-3">{t('pmi.onboarding.error.expiredTitle', lang)}</h1>
-        <p class="mb-4">{t('pmi.onboarding.error.expiredBody', lang)}</p>
-        <p class="text-sm font-mono text-red-700">code: {errorMessage}</p>
+        <div id="new-link" data-token={token} data-url={import.meta.env.PUBLIC_SUPABASE_URL} data-key={import.meta.env.PUBLIC_SUPABASE_ANON_KEY}
+          data-done={t('pmi.onboarding.error.newLinkDone', lang)} data-failed={t('pmi.onboarding.error.newLinkFailed', lang)}>
+          <p class="mb-4">{t('pmi.onboarding.error.expiredBody', lang)}</p>
+          <button type="button" id="new-link-btn" class="px-5 py-2.5 bg-navy text-white rounded-xl font-semibold text-sm border-0 cursor-pointer hover:opacity-90 disabled:opacity-60">{t('pmi.onboarding.error.newLink', lang)}</button>
+        </div>
+        <p id="new-link-msg" role="status" class="mt-4"></p>
         <p class="mt-4">
           <a href="mailto:nucleoia@pmigo.org.br" class="underline">nucleoia@pmigo.org.br</a>
         </p>
@@ -79,3 +83,27 @@ const pageDesc = t('pmi.onboarding.meta.description', lang);
     )}
   </main>
 </BaseLayout>
+
+<script>
+  // #2265: a pessoa pede o link novo aqui. A resposta do servidor é neutra; a tela só separa recebido de falha.
+  const box = document.getElementById('new-link');
+  const btn = document.getElementById('new-link-btn') as HTMLButtonElement | null;
+  const msg = document.getElementById('new-link-msg');
+  btn?.addEventListener('click', async () => {
+    if (!box || !msg) return;
+    const { token, url, key, done, failed } = box.dataset;
+    btn.disabled = true;
+    msg.textContent = '';
+    let recebido = false;
+    try {
+      const r = await fetch(`${url}/rest/v1/rpc/request_new_portal_link`, {
+        method: 'POST',
+        headers: { apikey: key ?? '', Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_token: token }),
+      });
+      recebido = r.ok && (await r.json())?.state === 'received';
+    } catch { /* rede: cai na mensagem de falha */ }
+    msg.textContent = (recebido ? done : failed) ?? '';
+    if (recebido) box.hidden = true; else btn.disabled = false;
+  });
+</script>
