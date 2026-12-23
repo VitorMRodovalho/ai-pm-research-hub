@@ -47,11 +47,11 @@ test('#2393i S: consume_onboarding_token devolve a vaga da candidatura, com per�
     'a vaga saiu do payload, mudou de campos ou deixou de ser a da candidatura');
 });
 
-test('#2393i S: o token do portal da candidatura piloto ganha 45 dias na emissão', () => {
+test('#2393i S: o token do portal ganha 45 dias na emissão, nas duas trilhas (#2265), se a candidatura não encerrou', () => {
   const { corpo } = captura(TOKEN_FN);
   assert.match(corpo,
-    new RegExp(`BEGIN IF NEW\\.source_type = 'pmi_application' AND NEW\\.${ESCOPO.replace('t?\\.?', '')} AND NOT public\\._na_avaliacao_geral\\(NEW\\.source_id\\) THEN NEW\\.expires_at := greatest\\(NEW\\.expires_at, now\\(\\) \\+ public\\._prazo_do_resultado_do_piloto\\(\\)\\); END IF; RETURN NEW; END;`),
-    'a condição ou o prazo do token do piloto mudou');
+    new RegExp(`BEGIN IF NEW\\.source_type = 'pmi_application' AND NEW\\.${ESCOPO.replace('t?\\.?', '')} AND NEW\\.expires_at > now\\(\\) AND EXISTS \\(SELECT 1 FROM public\\.selection_applications sa WHERE sa\\.id = NEW\\.source_id AND sa\\.status NOT IN \\('withdrawn', 'rejected', 'cancelled'\\)\\) THEN NEW\\.expires_at := greatest\\(NEW\\.expires_at, now\\(\\) \\+ public\\._prazo_do_resultado_do_piloto\\(\\)\\); END IF; RETURN NEW; END;`),
+    'a condição ou o prazo do token do portal mudou');
 });
 
 test('#2393i S: o trigger do prazo existe no estado final, antes de gravar o token', () => {
@@ -70,7 +70,7 @@ test('#2393i S: os tokens já emitidos ganham o mesmo prazo, pela mesma condiç�
   const m = ultimaCom(/UPDATE public\.onboarding_tokens t SET expires_at = greatest\(/);
   assert.ok(m, 'os tokens já emitidos não são estendidos');
   assert.match(m.s,
-    new RegExp(`UPDATE public\\.onboarding_tokens t SET expires_at = greatest\\(t\\.expires_at, t\\.issued_at \\+ public\\._prazo_do_resultado_do_piloto\\(\\)\\) WHERE t\\.source_type = 'pmi_application' AND ${ESCOPO.replace('t?\\.?', 't\\.')} AND NOT public\\._na_avaliacao_geral\\(t\\.source_id\\);`),
+    new RegExp(`UPDATE public\\.onboarding_tokens t SET expires_at = greatest\\(t\\.expires_at, t\\.issued_at \\+ public\\._prazo_do_resultado_do_piloto\\(\\)\\) WHERE t\\.source_type = 'pmi_application' AND ${ESCOPO.replace('t?\\.?', 't\\.')} AND t\\.expires_at > now\\(\\) AND EXISTS \\(SELECT 1 FROM public\\.selection_applications sa WHERE sa\\.id = t\\.source_id AND sa\\.status NOT IN \\('withdrawn', 'rejected', 'cancelled'\\)\\);`),
     'a extensão dos tokens já emitidos divergiu da condição do trigger');
 });
 
@@ -163,10 +163,10 @@ test('#2393i S: o líder não recebe nem registra o e-mail da candidatura piloto
 const VENCE_FN = '_token_do_piloto_vence_no_encerramento';
 const VENCE_TRG = 'trg_token_do_piloto_vence_no_encerramento';
 
-test('#2393i S (R3): desistência, recusa ou cancelamento vencem o link do portal do piloto; o resto não mexe no prazo', () => {
+test('#2393i S (R3): desistência, recusa ou cancelamento vencem o link do portal nas duas trilhas (#2265); o resto não mexe no prazo', () => {
   const { corpo } = captura(VENCE_FN);
   assert.match(corpo,
-    new RegExp(`BEGIN IF NEW\\.status IN \\('withdrawn', 'rejected', 'cancelled'\\) AND OLD\\.status IS DISTINCT FROM NEW\\.status AND EXISTS \\(SELECT 1 FROM public\\.vep_opportunities vo WHERE vo\\.opportunity_id = NEW\\.vep_opportunity_id AND vo\\.evaluation_track = 'line_pilot'\\) THEN UPDATE public\\.onboarding_tokens t SET expires_at = least\\(t\\.expires_at, now\\(\\)\\) WHERE t\\.source_type = 'pmi_application' AND t\\.source_id = NEW\\.id AND ${ESCOPO.replace('t?\\.?', 't\\.')}; END IF; RETURN NEW; END;`),
+    new RegExp(`BEGIN IF NEW\\.status IN \\('withdrawn', 'rejected', 'cancelled'\\) AND OLD\\.status IS DISTINCT FROM NEW\\.status THEN UPDATE public\\.onboarding_tokens t SET expires_at = least\\(t\\.expires_at, now\\(\\)\\) WHERE t\\.source_type = 'pmi_application' AND t\\.source_id = NEW\\.id AND ${ESCOPO.replace('t?\\.?', 't\\.')}; END IF; RETURN NEW; END;`),
     'a condição do encerramento ou o resultado no token mudou');
   let ultimo = null;
   for (const { s } of todas()) {
