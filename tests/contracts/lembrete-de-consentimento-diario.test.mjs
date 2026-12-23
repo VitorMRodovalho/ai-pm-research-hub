@@ -5,7 +5,7 @@
  * `_dispatch_consent_nudge_core`, que o agendamento chama sem ator. O que este guard afirma, no estado final
  * das migrations:
  *   L1. a RPC pública só chega ao núcleo depois do portão manage_member, e passa o próprio chamador como ator;
- *   L2. o agendamento chama o núcleo sem ator, para valer (dry_run false), com o link de 7 dias;
+ *   L2. o agendamento chama o núcleo sem ator, para valer (dry_run false), e o prazo do link sai da #2265 (guard 2265e);
  *   L3. o núcleo só escolhe quem está em 'submitted', sem consentimento e sem revogação, nunca abriu o portal e
  *       não recebeu lembrete nos últimos 7 dias. Quem abriu o portal e não consentiu fica de fora;
  *   L4. nenhum papel da API executa o núcleo nem a função do agendamento;
@@ -40,7 +40,7 @@ test('L1. a RPC pública passa pelo portão antes de chegar ao núcleo', () => {
     'o portão manage_member não precede a chamada ao núcleo, ou o ator não é o chamador');
 });
 
-test('L2. o agendamento chama o núcleo sem ator, para valer, com link de 7 dias', () => {
+test('L2. o agendamento chama o núcleo sem ator, para valer', () => {
   assert.match(corpo('_consent_nudge_cron'),
     /BEGIN RETURN public\._dispatch_consent_nudge_core\(NULL, false, NULL, 7, 'consent_nudge_cron'\); END;/);
 });
