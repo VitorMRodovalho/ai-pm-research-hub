@@ -196,10 +196,7 @@ Legenda: **V** = Visualiza | **A** = Ação (criar/editar/enviar) | **—** = Se
 
 || Funcionalidade                     | Visitor | Member | Observer | Leader | Admin | Superadmin | Backend                              |
 ||------------------------------------|:-------:|:------:|:--------:|:------:|:-----:|:----------:|--------------------------------------|
-|| `admin_move_member_tribe` RPC      |    —    |   —    |    —     |   —    |   A   |     A      | SECURITY DEFINER, gestão de projeto (`manager`, `deputy_manager`, `co_gp`) + `is_superadmin` |
-|| `admin_deactivate_member` RPC      |    —    |   —    |    —     |   —    |   A   |     A      | SECURITY DEFINER, gestão de projeto (`manager`, `deputy_manager`, `co_gp`) + `is_superadmin` |
 || `admin_change_tribe_leader` RPC    |    —    |   —    |    —     |   —    |   A   |     A      | SECURITY DEFINER, gestão de projeto (`manager`, `deputy_manager`, `co_gp`) + `is_superadmin` |
-|| `admin_deactivate_tribe` RPC       |    —    |   —    |    —     |   —    |   A   |     A      | SECURITY DEFINER, gestão de projeto (`manager`, `deputy_manager`, `co_gp`) + `is_superadmin` |
 || `admin_list_tribes` RPC            |    —    |   —    |    —     |   V¹   |   V   |     V      | SECURITY DEFINER; ¹ líder consome apenas para gestão local; Superadmin pode incluir inativas |
 || `admin_upsert_tribe` RPC           |    —    |   —    |    —     |   —    |   A   |     A      | SECURITY DEFINER, abre/edita catálogo de tribos para `manager`, `deputy_manager`, `co_gp` e `is_superadmin` |
 || `admin_set_tribe_active` RPC       |    —    |   —    |    —     |   —    |   A   |     A      | SECURITY DEFINER, marca tribo como ativa/inativa no catálogo atual |

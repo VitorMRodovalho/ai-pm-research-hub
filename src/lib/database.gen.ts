@@ -34799,14 +34799,6 @@ export type Database = {
         }
         Returns: Json
       }
-      admin_deactivate_member: {
-        Args: { p_member_id: string; p_reason: string }
-        Returns: Json
-      }
-      admin_deactivate_tribe: {
-        Args: { p_reason: string; p_tribe_id: number }
-        Returns: Json
-      }
       admin_decide_dual_track: {
         Args: {
           p_application_id: string
@@ -35066,10 +35058,6 @@ export type Database = {
           p_reason?: string
           p_target_cycle_id: string
         }
-        Returns: Json
-      }
-      admin_move_member_tribe: {
-        Args: { p_member_id: string; p_new_tribe_id: number; p_reason: string }
         Returns: Json
       }
       admin_offboard_member: {
@@ -40423,7 +40411,6 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
-      trigger_backup: { Args: Record<PropertyKey, never>; Returns: Json }
       try_auto_link_ghost: {
         Args: Record<PropertyKey, never>
         Returns: {

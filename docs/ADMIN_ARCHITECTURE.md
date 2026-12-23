@@ -162,7 +162,6 @@ src/lib/admin/
 - `update_publication_submission_status()` — status change
 
 ### System
-- `trigger_backup()` — manual backup to R2
 - `auto_archive_done_cards()` — housekeeping
 
 ---
