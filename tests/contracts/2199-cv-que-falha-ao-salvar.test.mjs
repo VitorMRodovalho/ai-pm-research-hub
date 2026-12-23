@@ -18,7 +18,7 @@ async function roda(origem, destino) {
   const real = globalThis.fetch;
   const n = { origem: 0, destino: 0 };
   globalThis.fetch = async (url) => {
-    const lado = String(url).startsWith('https://origem.test') ? 'origem' : 'destino';
+    const lado = new URL(url).host === 'origem.test' ? 'origem' : 'destino';
     const passo = (lado === 'origem' ? origem : destino)[n[lado]++];
     if (!passo) throw new Error(`chamada a mais em ${lado}`);
     return passo();
