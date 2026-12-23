@@ -3152,7 +3152,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
   mcp.registerTool("offboard_member", { description: "Transitions a member to alumni / observer / inactive with structured reason. Admin only. Use 'alumni' for 'open door' departures (member can return via new selection), 'observer' for temporary pause, 'inactive' for terminal. Destructive — returns a preview payload unless confirm=true is passed (ADR-0018 W1).", inputSchema: z.object({
     member_id: z.string().describe("UUID of member"),
     new_status: z.enum(["alumni","observer","inactive"]).describe("Target status"),
-    reason_category: z.enum(["personal_workload","personal_agenda","academic_conflict","health","relocation","end_of_cycle","external_priority","lack_of_fit","policy_violation","other"]).describe("Reason taxonomy — see offboard_reason_categories table"),
+    reason_category: z.enum(["personal_workload","personal_agenda","academic_conflict","health","relocation","end_of_cycle","external_priority","low_participation","membership_lapse","lack_of_fit","policy_violation","other"]).describe("Reason taxonomy — see offboard_reason_categories table"),
     reason_detail: z.string().describe("Free-text context (1-3 sentences)"),
     reassign_cards_to: z.string().optional().describe("Optional UUID to reassign open cards to"),
     effective_date: z.string().optional().describe("#1571 - ISO date (YYYY-MM-DD) when the departure actually took effect. Omit to use today. Reaches engagements.end_date, members.offboarded_at and the TEXT of the alumni certificate; a departure communicated earlier and registered later needs this or the certificate carries the wrong date."),
@@ -3234,7 +3234,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
     recommendation_for_future: z.string().optional().describe("What we could have done better"),
     referred_by_tribe_leader: z.boolean().optional().describe("True if leader initiated the offboarding conversation"),
     attachment_urls: z.array(z.string()).optional().describe("URLs of supporting docs (audio refs, screenshots, etc.)"),
-    reason_category_code: z.enum(["personal_workload","personal_agenda","academic_conflict","health","relocation","end_of_cycle","external_priority","lack_of_fit","policy_violation","other"]).optional().describe("Override or set the category if it was inferred incorrectly")
+    reason_category_code: z.enum(["personal_workload","personal_agenda","academic_conflict","health","relocation","end_of_cycle","external_priority","low_participation","membership_lapse","lack_of_fit","policy_violation","other"]).optional().describe("Override or set the category if it was inferred incorrectly")
   }) }, async (params: any) => {
     const start = Date.now();
     const member = await getMember(sb);
@@ -3274,7 +3274,7 @@ function registerTools(mcp: McpServer, sb: Sb) {
 
   // TOOL: list_offboarding_records (#91 G3 — admin scan)
   mcp.registerTool("list_offboarding_records", { description: "Returns offboarding records filtered by category and date range. Excludes free-text fields (use get_member_offboarding_record for detail). Admin only (manage_member). Default limit: 50, max: 500.", inputSchema: z.object({
-    reason_category: z.enum(["personal_workload","personal_agenda","academic_conflict","health","relocation","end_of_cycle","external_priority","lack_of_fit","policy_violation","other"]).optional().describe("Filter by reason category"),
+    reason_category: z.enum(["personal_workload","personal_agenda","academic_conflict","health","relocation","end_of_cycle","external_priority","low_participation","membership_lapse","lack_of_fit","policy_violation","other"]).optional().describe("Filter by reason category"),
     since: z.string().optional().describe("ISO timestamp — offboarded_at >= since"),
     until: z.string().optional().describe("ISO timestamp — offboarded_at <= until"),
     limit: z.number().optional().describe("Default: 50, max: 500")

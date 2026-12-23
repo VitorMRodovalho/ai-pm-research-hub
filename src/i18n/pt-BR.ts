@@ -7385,6 +7385,16 @@ const ptBR: Record<string, string> = {
   'comp.memberList.cancel': 'Cancelar',
   'comp.memberList.reasonPlaceholder': 'Selecione o motivo',
   'comp.memberList.reasonLoadError': 'Não foi possível carregar os motivos. Feche e abra de novo.',
+  'comp.memberList.offboardDate': 'Data do pedido de saída',
+  'comp.memberList.offboardDateHint': 'O dia em que a pessoa pediu para sair. Em branco, vale hoje.',
+  'comp.memberList.exitDate': 'Data do desligamento',
+  'comp.memberList.amendDate': 'Corrigir para',
+  'comp.memberList.amendWhy': 'Justificativa (ao menos 10 caracteres)',
+  'comp.memberList.amendBtn': 'Corrigir data',
+  'comp.memberList.amendOk': 'Data corrigida.',
+  'comp.memberList.amendOkCert': 'Data corrigida. O certificado já emitido continua com a data antiga.',
+  'comp.memberList.amendError': 'Não foi possível corrigir a data. Confira a data e a justificativa.',
+  'comp.memberList.amendBeforeStart': 'A data é anterior ao início do vínculo da pessoa.',
 
   // ── Tribe Dashboard ──
   'comp.tribe.loading': 'Carregando dashboard da tribo...',

@@ -7378,6 +7378,16 @@ const esLATAM: Record<string, string> = {
   'comp.memberList.cancel': 'Cancelar',
   'comp.memberList.reasonPlaceholder': 'Seleccione el motivo',
   'comp.memberList.reasonLoadError': 'No fue posible cargar los motivos. Cierre y abra de nuevo.',
+  'comp.memberList.offboardDate': 'Fecha del pedido de salida',
+  'comp.memberList.offboardDateHint': 'El día en que la persona pidió salir. En blanco, vale hoy.',
+  'comp.memberList.exitDate': 'Fecha de la desvinculación',
+  'comp.memberList.amendDate': 'Corregir a',
+  'comp.memberList.amendWhy': 'Justificación (al menos 10 caracteres)',
+  'comp.memberList.amendBtn': 'Corregir fecha',
+  'comp.memberList.amendOk': 'Fecha corregida.',
+  'comp.memberList.amendOkCert': 'Fecha corregida. El certificado ya emitido conserva la fecha anterior.',
+  'comp.memberList.amendError': 'No fue posible corregir la fecha. Revise la fecha y la justificación.',
+  'comp.memberList.amendBeforeStart': 'La fecha es anterior al inicio del vínculo de la persona.',
 
   // ── Tribe Dashboard ──
   'comp.tribe.loading': 'Cargando dashboard de la tribu...',

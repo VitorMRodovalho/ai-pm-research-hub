@@ -7377,6 +7377,16 @@ const enUS: Record<string, string> = {
   'comp.memberList.cancel': 'Cancel',
   'comp.memberList.reasonPlaceholder': 'Select the reason',
   'comp.memberList.reasonLoadError': 'Could not load the reasons. Close and open again.',
+  'comp.memberList.offboardDate': 'Date the person asked to leave',
+  'comp.memberList.offboardDateHint': 'The day the person asked to leave. If blank, today is used.',
+  'comp.memberList.exitDate': 'Offboarding date',
+  'comp.memberList.amendDate': 'Correct to',
+  'comp.memberList.amendWhy': 'Justification (at least 10 characters)',
+  'comp.memberList.amendBtn': 'Correct date',
+  'comp.memberList.amendOk': 'Date corrected.',
+  'comp.memberList.amendOkCert': 'Date corrected. The certificate already issued keeps the old date.',
+  'comp.memberList.amendError': 'Could not correct the date. Check the date and the justification.',
+  'comp.memberList.amendBeforeStart': 'The date is before the start of this person\u2019s engagement.',
 
   // ── Tribe Dashboard ──
   'comp.tribe.loading': 'Loading tribe dashboard...',
