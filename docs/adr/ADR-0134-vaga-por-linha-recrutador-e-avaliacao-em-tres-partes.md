@@ -348,3 +348,11 @@ A função de borda `analyze-application-video` passa a só transcrever: Whisper
 **Decisão do GP (23/12/2026).** O detalhe da candidatura em `/minhas-vagas` mostra ao dono da vaga, além do que a D2 (a) de 01/11 listou, o capítulo e a validade de cada filiação ao PMI e a quantidade de voluntariados no histórico. São dados do VEP, como estavam na última importação.
 
 **O que não muda.** O portão, a recusa por conflito de interesse e o registro da leitura são os mesmos, e o registro passa a citar os dois campos. Do histórico sai só a quantidade, sem os capítulos nem as datas. A lista continua com as chaves de antes. O e-mail da candidatura piloto segue com a gestão.
+
+## Emenda (23/12/2026, #3415): o dono da vaga registra a conversa ao vivo marcada
+
+**Decisão do GP (23/12/2026).** A reserva feita na agenda do dono da vaga não chega sozinha à plataforma. Em `/minhas-vagas`, ele registra, muda ou remove a data e a hora da conversa na candidatura, pela RPC `set_opening_interview_time`.
+
+**Limites.** Só o dono da vaga registra, em candidatura em andamento e no formato ao vivo, e cada mudança fica na auditoria. A conversa registrada não vira evento da liderança, porque o título levaria o nome do candidato, e não dispara o lembrete de 1 h, que na vaga de linha não foi decidido. O status da candidatura não muda.
+
+**Agenda fechada.** Quando a pessoa escolhe a conversa ao vivo e a última leitura da agenda (até 12 h) mostra 0 dias com horário livre, o dono recebe um aviso na plataforma, no máximo um por dia, sem o nome do candidato.

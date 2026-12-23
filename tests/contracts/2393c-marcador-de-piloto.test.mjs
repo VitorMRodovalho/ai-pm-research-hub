@@ -230,6 +230,9 @@ const CHAMADORES = [
   '_motivo_sem_convite_cedo', '_convidar_cedo_para_video_cron',
   // #3371 fase 3: o aviso de vídeo pronto separa geral (corte confirmado, dono da vaga) de piloto (avaliador 'fit').
   '_avisar_video_pronto_cron',
+  // #3415: a conversa que o dono da vaga registra não vira evento da liderança nem manda o lembrete de 1 h
+  // (guard 3415-dono-registra-a-conversa).
+  '_sync_interview_to_event', 'process_interview_reminders_1h',
 ].sort();
 
 test('#2393c S: as funções que chamam o helper são exatamente as auditadas', () => {

@@ -33740,6 +33740,15 @@ export type Database = {
         Args: { p_application_id: string; p_member_id: string; p_part: string }
         Returns: boolean
       }
+      _avisar_dono_agenda_fechada: {
+        Args: {
+          p_application_id: string
+          p_booking_url: string
+          p_cycle_id: string
+          p_owner_id: string
+        }
+        Returns: undefined
+      }
       _avisar_video_pronto_cron: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -40225,6 +40234,10 @@ export type Database = {
       }
       set_opening_interview_notes: {
         Args: { p_application_id: string; p_notes: string }
+        Returns: Json
+      }
+      set_opening_interview_time: {
+        Args: { p_application_id: string; p_scheduled_at: string }
         Returns: Json
       }
       set_progress: {

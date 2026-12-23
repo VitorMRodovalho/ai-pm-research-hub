@@ -27,7 +27,7 @@ test('#3277 P: portão, recorte e registro antes da linha', () => {
 
 test('#3277 N: saem só contagem, prazo e a situação de quem lê', () => {
   const chaves = [...F.slice(F.indexOf('v_rows := v_rows ||')).matchAll(/'([a-z_]+)', (?=[a-zCp(])/g)].map((m) => m[1]);
-  assert.deepEqual(chaves, ['video_due_at', 'video_submitted_at', 'parts', 'assigned', 'submitted', 'open', 'due_at', 'mine', 'progress']);
+  assert.deepEqual(chaves, ['video_due_at', 'video_submitted_at', 'live', 'live_scheduled_at', 'parts', 'assigned', 'submitted', 'open', 'due_at', 'mine', 'progress']);
   assert.doesNotMatch(F, /score|subtotal|notes|applicant_name|m\.name|ai_/, 'a leitura cita nota, comentário, nome ou IA');
   assert.match(F, /'mine', CASE WHEN p\.minha_enviada THEN 'done' WHEN p\.minha AND p\.aberta THEN 'pending' WHEN p\.minha THEN 'waiting' END/);
   assert.match(F, /bool_or\(a\.evaluator_member_id = v_caller_id AND public\._avaliador_do_piloto\(v_caller_id, v_app\.id, a\.part\)\) AS minha,/);
