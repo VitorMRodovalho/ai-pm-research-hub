@@ -173,22 +173,24 @@ Deno.serve(async (req) => {
     const memberMap: Record<string, { email: string; name: string; tribe_name: string; chapter: string }> = {}
     if (memberIds.length > 0) {
       const { data: members, error: memErr } = await sb.from('members')
-        .select('id, email, name, tribe_id')
+        .select('id, email, name, tribe_id, chapter')
         .in('id', memberIds)
       if (memErr) console.error('[campaign] members query error:', memErr.message)
       const tribeIds = [...new Set((members || []).filter(m => m.tribe_id).map(m => m.tribe_id))]
-      const tribeMap: Record<number, { name: string; chapter: string }> = {}
+      const tribeMap: Record<number, string> = {}
       if (tribeIds.length > 0) {
-        const { data: tribes } = await sb.from('tribes').select('id, name, chapter').in('id', tribeIds)
-        for (const t of (tribes || [])) tribeMap[t.id] = { name: t.name, chapter: t.chapter || '' }
+        // #2399: o capítulo é da pessoa. Pedido a tribes, que não tem a coluna, a consulta inteira falhava e
+        // {member.tribe} saía em branco sem aviso.
+        const { data: tribes, error: tribeErr } = await sb.from('tribes').select('id, name').in('id', tribeIds)
+        if (tribeErr) console.error('[campaign] tribes query error:', tribeErr.message)
+        for (const t of (tribes || [])) tribeMap[t.id] = t.name
       }
       for (const m of (members || [])) {
-        const tribe = m.tribe_id ? tribeMap[m.tribe_id] : null
         memberMap[m.id] = {
           email: m.email,
           name: m.name || 'Membro',
-          tribe_name: tribe?.name || '',
-          chapter: tribe?.chapter || '',
+          tribe_name: (m.tribe_id && tribeMap[m.tribe_id]) || '',
+          chapter: m.chapter || '',
         }
       }
       console.log('[campaign] memberMap entries:', Object.keys(memberMap).length)
