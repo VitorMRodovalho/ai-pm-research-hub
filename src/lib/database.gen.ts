@@ -27081,6 +27081,7 @@ export type Database = {
           id: string
           organization_id: string
           part: string
+          reminded_for_due_at: string | null
           withdrawn_at: string | null
           withdrawn_reason: string | null
         }
@@ -27094,6 +27095,7 @@ export type Database = {
           id?: string
           organization_id: string
           part: string
+          reminded_for_due_at?: string | null
           withdrawn_at?: string | null
           withdrawn_reason?: string | null
         }
@@ -27106,6 +27108,7 @@ export type Database = {
           id?: string
           organization_id?: string
           part?: string
+          reminded_for_due_at?: string | null
           withdrawn_at?: string | null
           withdrawn_reason?: string | null
         }
@@ -33721,6 +33724,18 @@ export type Database = {
           view_name: string
         }[]
       }
+      _avaliacoes_pendentes: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          application_id: string
+          assignment_id: string
+          due_at: string
+          evaluator_member_id: string
+          part: string
+          reminded_for_due_at: string
+          vaga: string
+        }[]
+      }
       _avaliador_do_piloto: {
         Args: { p_application_id: string; p_member_id: string; p_part: string }
         Returns: boolean
@@ -34109,6 +34124,10 @@ export type Database = {
         }
         Returns: Json
       }
+      _lembrar_avaliacoes_cron: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       _lembrete_do_portal_do_piloto_cron: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -34306,6 +34325,16 @@ export type Database = {
       _prazo_do_resultado_do_piloto: {
         Args: Record<PropertyKey, never>
         Returns: string
+      }
+      _prazos_alertas: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          detail: Json
+          key: string
+          kind: string
+          severity: string
+          title: string
+        }[]
       }
       _prior_gates_satisfied: {
         Args: { p_chain_id: string; p_gate_kind: string }
