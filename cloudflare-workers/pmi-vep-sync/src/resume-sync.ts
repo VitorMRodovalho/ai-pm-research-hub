@@ -40,6 +40,28 @@ export interface ResumeSyncResult {
   error?: string;
 }
 
+// #2199: um 520 na subida custou o CV, porque a importação desistia na primeira tentativa e o link do PMI vence.
+const RETRY_DELAYS_MS = [1000, 3000];
+
+/** Tenta de novo só em falha passageira (rede, 429, 5xx). 403 e 404 são definitivos: o link venceu ou o arquivo não existe. */
+async function fetchComRetentativa(
+  url: string,
+  init: RequestInit | undefined,
+  delays: number[]
+): Promise<Response> {
+  for (let i = 0; ; i++) {
+    const ultima = i >= delays.length;
+    try {
+      const resp = await fetch(url, init);
+      if (ultima || (resp.status !== 429 && resp.status < 500)) return resp;
+      await resp.body?.cancel();
+    } catch (e) {
+      if (ultima) throw e;
+    }
+    await new Promise((r) => setTimeout(r, delays[i]));
+  }
+}
+
 /**
  * Fetch PDF from VEP Azure SAS URL + upload to Supabase Storage.
  * Returns { storage_path, synced_at } on success; { storage_path: null, error } on failure.
@@ -60,7 +82,8 @@ export async function syncResumeToStorage(
     resumeUrl: string | null | undefined;
     applicantId: string | number | null | undefined;
     cycleCode: string;
-  }
+  },
+  delays: number[] = RETRY_DELAYS_MS
 ): Promise<ResumeSyncResult> {
   const { resumeUrl, applicantId, cycleCode } = args;
   if (!resumeUrl || !applicantId) {
@@ -69,7 +92,7 @@ export async function syncResumeToStorage(
 
   let pdfBuffer: ArrayBuffer;
   try {
-    const azureResp = await fetch(resumeUrl);
+    const azureResp = await fetchComRetentativa(resumeUrl, undefined, delays);
     if (!azureResp.ok) {
       return {
         storage_path: null,
@@ -96,7 +119,7 @@ export async function syncResumeToStorage(
   try {
     // Supabase Storage REST API (service-role bypasses RLS)
     // POST /storage/v1/object/{bucket}/{path}?x-upsert=true
-    const uploadResp = await fetch(
+    const uploadResp = await fetchComRetentativa(
       `${supabaseUrl}/storage/v1/object/${BUCKET}/${encodeURIComponent(path)}`,
       {
         method: 'POST',
@@ -108,7 +131,8 @@ export async function syncResumeToStorage(
           'Cache-Control': 'private, max-age=0',
         },
         body: pdfBuffer,
-      }
+      },
+      delays
     );
     if (!uploadResp.ok) {
       const text = await uploadResp.text();
