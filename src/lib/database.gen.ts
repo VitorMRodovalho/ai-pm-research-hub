@@ -37555,6 +37555,10 @@ export type Database = {
         Args: { p_opportunity_id: string }
         Returns: Json
       }
+      get_opening_progress: {
+        Args: { p_opportunity_id?: string }
+        Returns: Json
+      }
       get_operational_arms: {
         Args: Record<PropertyKey, never>
         Returns: {

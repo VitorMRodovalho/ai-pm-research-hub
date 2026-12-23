@@ -52,7 +52,12 @@ test('#1742 (1) a fila consulta a cada 60s/120s e espera a cota por ate 3600s', 
 test('#1742 (2) reset alem do que resta do teto: espera o resto e segue, em vez de desistir', () => {
   const r = run('cota-reset-longe');
   assert.equal(r.exit, 0, `a cota voltou dentro do teto e o job deveria seguir:\n${r.out}`);
-  assert.match(r.out, /aguardando 4s ate o reset — total 6s\/6s/, 'a segunda espera tem de ser o RESTO do teto (6 - 2)');
+  // A primeira espera sai do relogio (reset daqui a 2s): se o segundo vira entre as duas leituras, ela e 1s. O que a
+  // regra garante e que a segunda e o que RESTA do teto, seja qual for a primeira (vermelho falso na main, 23/12/2026).
+  const esperas = [...r.out.matchAll(/aguardando (\d+)s ate o reset — total (\d+)s\/6s/g)].map((m) => [Number(m[1]), Number(m[2])]);
+  assert.equal(esperas.length, 2, `esperava duas esperas:\n${r.out}`);
+  assert.ok(esperas[0][0] >= 1 && esperas[0][0] <= 2, 'a primeira espera e a do reset curto');
+  assert.deepEqual(esperas[1], [6 - esperas[0][0], 6], 'a segunda espera tem de ser o RESTO do teto');
 });
 
 test('#1742 (2) mutacao: o calculo antigo desiste com teto sobrando', () => {

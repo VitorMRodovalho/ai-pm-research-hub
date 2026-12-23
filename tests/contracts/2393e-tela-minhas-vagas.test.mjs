@@ -32,8 +32,9 @@ test('#2393e: a tela chama só as duas RPCs da leitura por vaga', () => {
   // gravam a configuração da vaga, nunca nota de avaliador nem saída de IA, e a lista de proibidas segue abaixo.
   // #3382: as notas da entrevista do dono entram pela aba Entrevistas, com a declaração de relação da #3352 antes.
   // #3371: a leitura dos vídeos tem portão próprio e registro de acesso; na tela, só a aba Entrevistas a chama.
+  // #3277: get_opening_progress devolve contagem e prazo por parte, nunca nota nem quem avaliou (guard 3277).
   assert.deepEqual(rpcs, ['declare_evaluator_relationship', 'get_application_video_screenings', 'get_my_opening_setup', 'get_opening_application',
-    'get_opening_interview_notes', 'get_opening_interview_panel', 'list_opening_applications', 'save_selection_rubric',
+    'get_opening_interview_notes', 'get_opening_interview_panel', 'get_opening_progress', 'list_opening_applications', 'save_selection_rubric',
     'set_my_interview_booking_url', 'set_opening_interview_notes'], 'a tela chama outra RPC');
   for (const proibido of ['get_selection_dashboard', 'get_evaluation_form', 'submit_evaluation', 'ai_suggestion', 'ai_triage',
     'get_pilot_decision_proposal']) {
