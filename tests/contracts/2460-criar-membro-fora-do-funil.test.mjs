@@ -70,7 +70,7 @@ export function mcp(src) {
   return {
     mapeia: /case "create":\s*rpc = "admin_create_member";/.test(c),
     recusa: /params\.action === "create" && \(data as any\)\?\.success !== true\) \{[^}]*return invalid\(/.test(c),
-    admin: /const ADMIN = new Set\(\[[^\]]*"create"\]\)/.test(c),
+    admin: /const ADMIN = new Set\(\[[^\]]*"create"(?:, "[a-z_]+")*\]\)/.test(c),
   };
 }
 

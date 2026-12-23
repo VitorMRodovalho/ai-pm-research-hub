@@ -1,0 +1,48 @@
+{
+  "admin_list_members": {
+    "p_chapter": "filtro de lista; a busca de membros do MCP usa texto, papel e status",
+    "p_cycle": "filtro de lista; o MCP devolve o ciclo corrente",
+    "p_initiative_id": "filtro de lista; o elenco da iniciativa tem ferramenta própria"
+  },
+  "admin_manage_partner_entity": {
+    "p_cycle_code": "campo só da tela de parceiros",
+    "p_description": "campo só da tela de parceiros",
+    "p_partnership_date": "campo só da tela de parceiros"
+  },
+  "approve_change_request": {
+    "p_ip": "evidência do navegador; o servidor MCP não tem o IP da pessoa",
+    "p_user_agent": "evidência do navegador; o servidor MCP não tem o navegador da pessoa"
+  },
+  "counter_sign_certificate": {
+    "p_signed_ip": "evidência do navegador; o servidor MCP não tem o IP da pessoa",
+    "p_signed_user_agent": "evidência do navegador; o servidor MCP não tem o navegador da pessoa"
+  },
+  "create_board_item": {
+    "p_assignee_id": "a atribuição do cartão é uma ação separada",
+    "p_status": "o cartão nasce no backlog e muda de coluna por ação separada"
+  },
+  "create_event": {
+    "p_agenda_url": "campo só da tela de eventos",
+    "p_audience_level": "campo só da tela de eventos",
+    "p_external_attendees": "convite a pessoa de fora passa pela tela de eventos",
+    "p_invited_member_ids": "convite nominal passa pela tela de eventos",
+    "p_nature": "campo só da tela de eventos",
+    "p_timezone": "o MCP cria evento no fuso padrão da RPC",
+    "p_visibility": "evento restrito se cria pela tela de eventos"
+  },
+  "create_external_speaker_engagement": {
+    "p_org_id": "a RPC usa a organização de quem chama"
+  },
+  "exec_cross_initiative_comparison": {
+    "p_cycle": "o MCP devolve o ciclo corrente"
+  },
+  "exec_initiative_dashboard": {
+    "p_cycle": "o MCP devolve o ciclo corrente"
+  },
+  "log_mcp_usage": {
+    "p_auth_user_id": "registro interno de uso, sem ferramenta"
+  },
+  "stage_alumni_for_re_engagement": {
+    "p_source": "a RPC grava a origem padrão"
+  }
+}

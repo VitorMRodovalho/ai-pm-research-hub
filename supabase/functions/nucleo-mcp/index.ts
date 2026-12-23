@@ -194,7 +194,7 @@ import { Hono } from "jsr:@hono/hono@4.13.23";
 // #2860 caminho B: SDK v2 (pacote @modelcontextprotocol/server), versão exata. Nunca < 2.3.0 (GHSA-jm63).
 import { McpServer, WebStandardStreamableHTTPServerTransport } from "npm:@modelcontextprotocol/server@2.5.0";
 import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { z } from "npm:zod@4.6.7";
+import { z as zod } from "npm:zod@4.6.7";
 import {
   htmlToMarkdown,
   extractSectionAnchors,
@@ -208,6 +208,10 @@ import {
 import { avisosDeCopy } from "../_shared/social-copy-rules.mjs";
 // #2495 — pagina publicada pela tribo e ainda nao auditada avisa o assistente (ADR-0129, emenda 2).
 import { withWikiAuditNotice } from "./wiki-audit.mjs";
+import { comObjetoEstrito } from "./strict-input.mjs";
+
+// #2113: todo z.object deste arquivo recusa chave que o schema nao declara, em qualquer nivel.
+const z = comObjetoEstrito(zod);
 
 const app = new Hono().basePath("/nucleo-mcp");
 
@@ -7113,12 +7117,14 @@ function registerTools(mcp: McpServer, sb: Sb) {
   mcp.registerTool("lock_document_version", { description: "LOCK a draft version (becomes immutable) + open an approval_chain with the provided gates. Sets governance_documents.current_version_id. Fails if version is already locked or if a chain exists. Enqueues gate notifications. Requires manage_member authority. #571 Camada 5: optionally classify the version as 'material' or 'editorial' (change_class) — Material change drives re-acceptance (Termo 15.4.4); change_class is frozen once locked.", inputSchema: z.object({
     version_id: z.string().describe("UUID of document_versions row to lock"),
     gates: z.array(z.object({
-      kind: z.string().describe("gate kind: curator | leader_awareness | submitter_acceptance | chapter_witness | president_go | president_others | cert_director_go | member_ratification | external_signer"),
+      kind: z.string().describe("gate kind: curator | leader_awareness | submitter_acceptance | chapter_witness | president_go | president_others | cert_director_go | member_ratification | external_signer | leader | volunteers_in_role_active | committee_majority | partner_consultation"),
       order: z.number().describe("Gate order in chain (1-indexed)"),
-      threshold: z.union([z.string(), z.number()]).describe("'all' or integer N (minimum signatures required)")
+      threshold: z.union([z.string(), z.number()]).describe("'all' | 'majority' | 'window_optional' or integer N (minimum signatures required)"),
+      blocking: z.boolean().optional().describe("Optional - declarative flag kept on the gate."),
+      window_business_days: z.number().int().min(1).optional().describe("Optional - consultation window in business days (partner_consultation; the database uses 15 when absent).")
     })).describe("Ordered gate sequence for this approval chain"),
     change_class: z.enum(["editorial", "material"]).optional().describe("#571 Camada 5: Material vs Editorial classification (Política 12.2 5-prong). Resolved at lock and frozen thereafter. Omit to leave unclassified (treated as non-material downstream).")
-  }) }, async (params: { version_id: string; gates: Array<{ kind: string; order: number; threshold: string | number }>; change_class?: "editorial" | "material" }) => {
+  }) }, async (params: { version_id: string; gates: Array<{ kind: string; order: number; threshold: string | number; blocking?: boolean; window_business_days?: number }>; change_class?: "editorial" | "material" }) => {
     const start = Date.now();
     const member = await getMember(sb);
     if (!member) { await logUsage(sb, null, "lock_document_version", false, "Not authenticated", start); return err("Not authenticated"); }
@@ -9486,9 +9492,9 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   // ── W2 · member_lifecycle (W) — GP-only (manage_member); lifecycle = GP invariant (LGPD Art.18) ─
   mcp.registerTool(
     "member_lifecycle",
-    { description: "Member lifecycle (GP-only) — onboard/offboard dashboards, offboarding, re-engagement, agreements, leader-track. Set `action`: 'offboard' (member_id + new_status + reason_category + reason_detail; DESTRUCTIVE→confirm), 'reissue_agreement' (member_id + reason; DESTRUCTIVE→confirm — WARNING: a member RE-ACCEPTING a term uses Camada-5, NEVER batch-reissue, which DEMOTES authority), 'record_offboarding' (member_id + exit-interview fields), 'get_offboarding_record' (member_id), 'list_offboarding' (filters), 'offboarding_dashboard', 'onboarding_dashboard', 'pending_agreements', 'explain_authority' (optional member_id), 'stage_alumni' (member_id + cycle_code), 'invite_alumni' (pipeline_id + message), 'respond_re_engagement' (pipeline_id + response; SELF), 'cancel_re_engagement' (pipeline_id + reason), 'list_re_engagement' (filters), 'promote_to_leader' (application_id), 'detect_inactive', 'create' (#2460: name + email [+ chapter_code, initiative_id + kind (+ role)]; creates person + member + chapter affiliation + optional initiative engagement atomically; WRITE→confirm). Authority: manage_member for admin verbs (promote→promote; respond_re_engagement/get_offboarding_record are RPC self-gated). member lifecycle = GP-only invariant (LGPD Art.18). Stable envelope.",
+    { description: "Member lifecycle (GP-only) — onboard/offboard dashboards, offboarding, re-engagement, agreements, leader-track. Set `action`: 'offboard' (member_id + new_status + reason_category + reason_detail; DESTRUCTIVE→confirm), 'amend_offboarding_date' (member_id + effective_date + reason; confirm), 'reissue_agreement' (member_id + reason; DESTRUCTIVE→confirm — WARNING: a member RE-ACCEPTING a term uses Camada-5, NEVER batch-reissue, which DEMOTES authority), 'record_offboarding' (member_id + exit-interview fields), 'get_offboarding_record' (member_id), 'list_offboarding' (filters), 'offboarding_dashboard', 'onboarding_dashboard', 'pending_agreements', 'explain_authority' (optional member_id), 'stage_alumni' (member_id + cycle_code), 'invite_alumni' (pipeline_id + message), 'respond_re_engagement' (pipeline_id + response; SELF), 'cancel_re_engagement' (pipeline_id + reason), 'list_re_engagement' (filters), 'promote_to_leader' (application_id), 'detect_inactive', 'create' (#2460: name + email [+ chapter_code, initiative_id + kind (+ role)]; creates person + member + chapter affiliation + optional initiative engagement atomically; WRITE→confirm). Authority: manage_member for admin verbs (promote→promote; respond_re_engagement/get_offboarding_record are RPC self-gated). member lifecycle = GP-only invariant (LGPD Art.18). Stable envelope.",
     inputSchema: z.object({
-      action: z.enum(["offboard", "reissue_agreement", "record_offboarding", "get_offboarding_record", "list_offboarding", "offboarding_dashboard", "onboarding_dashboard", "pending_agreements", "explain_authority", "stage_alumni", "invite_alumni", "respond_re_engagement", "cancel_re_engagement", "list_re_engagement", "promote_to_leader", "detect_inactive", "create"]).describe("Lifecycle operation."),
+      action: z.enum(["offboard", "reissue_agreement", "record_offboarding", "get_offboarding_record", "list_offboarding", "offboarding_dashboard", "onboarding_dashboard", "pending_agreements", "explain_authority", "stage_alumni", "invite_alumni", "respond_re_engagement", "cancel_re_engagement", "list_re_engagement", "promote_to_leader", "detect_inactive", "create", "amend_offboarding_date"]).describe("Lifecycle operation."),
       name: z.string().optional().describe("create — full name."),
       email: z.string().optional().describe("create — primary email (must not exist in any member/person identity)."),
       chapter_code: z.string().optional().describe("create — registry chapter code (DF or PMI-DF). Omit for 'Outro'."),
@@ -9496,13 +9502,13 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       kind: z.string().optional().describe("create — engagement kind when initiative_id is given (e.g. observer for external, workgroup_member)."),
       role: z.string().optional().describe("create — engagement role (default participant)."),
       member_id: z.string().optional().describe("members.id — offboard/reissue/record_offboarding/get_offboarding_record/stage_alumni; optional filter for explain_authority."),
-      new_status: z.enum(["alumni", "observer", "inactive"]).optional().describe("offboard — target status."),
+      new_status: z.enum(["alumni", "inactive"]).optional().describe("offboard — target status."),
       reason_category: z.string().optional().describe("offboard/list_offboarding filter — reason taxonomy code."),
       reason_detail: z.string().optional().describe("offboard — free-text context."),
       reassign_cards_to: z.string().optional().describe("offboard — member UUID to reassign open cards to."),
-      effective_date: z.string().optional().describe("offboard - #1571: ISO date (YYYY-MM-DD) when the departure took effect. Omit to use today. Reaches engagements.end_date, members.offboarded_at and the TEXT of the alumni certificate."),
-      reason: z.string().optional().describe("reissue_agreement / cancel_re_engagement — audit reason."),
-      confirm: z.boolean().optional().describe("offboard/reissue_agreement — pass confirm=true to execute; otherwise a preview is returned (ADR-0018)."),
+      effective_date: z.string().optional().describe("offboard - #1571: ISO date (YYYY-MM-DD) when the departure took effect. Omit to use today. Reaches engagements.end_date, members.offboarded_at and the TEXT of the alumni certificate. amend_offboarding_date - the corrected date (required)."),
+      reason: z.string().optional().describe("reissue_agreement / cancel_re_engagement — audit reason; amend_offboarding_date — justification (at least 10 characters, audited)."),
+      confirm: z.boolean().optional().describe("offboard/reissue_agreement/amend_offboarding_date — pass confirm=true to execute; otherwise a preview is returned (ADR-0018)."),
       cycle_code: z.string().optional().describe("stage_alumni (target cycle) / list_re_engagement filter."),
       pipeline_id: z.string().optional().describe("re_engagement_pipeline UUID — invite_alumni/respond_re_engagement/cancel_re_engagement."),
       message: z.string().optional().describe("invite_alumni — optional custom message."),
@@ -9530,7 +9536,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
 
       // Authority: admin verbs require manage_member; promote_to_leader requires 'promote';
       // respond_re_engagement (self) + get_offboarding_record (RPC self-OR-manage) pass through.
-      const ADMIN = new Set(["offboard", "reissue_agreement", "record_offboarding", "list_offboarding", "offboarding_dashboard", "onboarding_dashboard", "pending_agreements", "explain_authority", "stage_alumni", "invite_alumni", "cancel_re_engagement", "list_re_engagement", "detect_inactive", "create"]);
+      const ADMIN = new Set(["offboard", "reissue_agreement", "record_offboarding", "list_offboarding", "offboarding_dashboard", "onboarding_dashboard", "pending_agreements", "explain_authority", "stage_alumni", "invite_alumni", "cancel_re_engagement", "list_re_engagement", "detect_inactive", "create", "amend_offboarding_date"]);
       let permission = "RPC self-gated";
       if (ADMIN.has(params.action)) {
         if (!(await canV4(sb, member.id, "manage_member"))) { await logUsage(sb, member.id, "member_lifecycle", false, "Unauthorized", start); return denied("Requires manage_member (GP-only lifecycle — LGPD Art.18).", "Ask a GP."); }
@@ -9544,20 +9550,38 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       // uma data que o confirm vai recusar. Preview que promete o que a execucao nega e pior que
       // nao ter preview.
       const efd = parseEffectiveDate(params.effective_date);
-      if (params.action === "offboard" && !efd.ok) {
+      if ((params.action === "offboard" || params.action === "amend_offboarding_date") && !efd.ok) {
         await logUsage(sb, member.id, "member_lifecycle", false, efd.error, start);
         return invalid(efd.error, "Pass effective_date as YYYY-MM-DD, not in the future.");
       }
 
+      // #2113: a previa cobra o que a execucao cobra, e next_call leva a chamada inteira.
+      if (params.action === "offboard" && (!isUUID(params.member_id) || !params.new_status || !params.reason_category || !params.reason_detail)) return invalid("offboard requires member_id + new_status + reason_category + reason_detail.");
+      if (params.action === "reissue_agreement" && (!isUUID(params.member_id) || !params.reason)) return invalid("reissue_agreement requires member_id + reason.");
+
+      // #2111: corrige a data de um desligamento ja gravado; a RPC exige justificativa e audita.
+      if (params.action === "amend_offboarding_date") {
+        if (!isUUID(params.member_id) || !efd.ok || !efd.value || String(params.reason ?? "").trim().length < 10) return invalid("amend_offboarding_date requires member_id + effective_date (the corrected date) + reason (at least 10 characters).");
+        if (params.confirm !== true) {
+          await logUsage(sb, member.id, "member_lifecycle", true, undefined, start, "preview");
+          return semanticOk({
+            data: { action: params.action, preview: true, next_call: { action: params.action, member_id: params.member_id, effective_date: efd.value, reason: params.reason, confirm: true } },
+            summary: `PREVIEW: corrigir a data do desligamento para ${efd.value}. Reenvie com confirm=true.`,
+            warnings: ["Updates the offboarding record, plus the member row and the engagements that hold the same old date. An alumni certificate already issued keeps the old date."],
+            next_actions: ["member_lifecycle action='amend_offboarding_date' confirm=true"],
+            audit: { tool: "member_lifecycle", semantic_domain: dom, pii_level: "self", permission, source_tools: [], caller_member_id: member.id, gate_checked: `${permission} (preview, not executed)`, resource_id: params.member_id, extra: { action: params.action, preview: true } },
+          });
+        }
+      }
+
       // ADR-0018 confirm-gate for destructive verbs (offboard/reissue).
       if ((params.action === "offboard" || params.action === "reissue_agreement") && params.confirm !== true) {
-        if (!isUUID(params.member_id)) return invalid(`action='${params.action}' requires member_id (UUID).`, "Pass member_id.");
         const { data: tgt } = await sb.from("members").select("id, name, member_status").eq("id", params.member_id).maybeSingle();
         await logUsage(sb, member.id, "member_lifecycle", true, undefined, start, "preview");
         return semanticOk({
           data: { action: params.action, preview: true, target: tgt || { id: params.member_id, note: "not found" },
                   ...(params.action === "offboard" ? { effective_date: efd.ok ? efd.value : null, backdated: efd.ok && efd.value !== null } : {}),
-                  next_call: { action: params.action, member_id: params.member_id, confirm: true, ...(params.action === "offboard" && efd.ok && efd.value ? { effective_date: efd.value } : {}) } },
+                  next_call: { ...params, confirm: true } },
           summary: params.action === "offboard" ? `PREVIEW: offboard ${tgt?.name ?? params.member_id} → ${params.new_status ?? "?"}. Reenvie com confirm=true.` : `PREVIEW: reissue agreement de ${tgt?.name ?? params.member_id}. ⚠️ Re-aceite de termo = Camada-5, NÃO reissue (reissue REBAIXA autoridade). Reenvie com confirm=true se realmente for reissue.`,
           warnings: [params.action === "reissue_agreement" ? "reissue supersedes the current agreement link → is_authoritative=false → demotes operational_role. For a member re-accepting, use Camada-5 (#976), not reissue." : "Offboarding revokes engagements + may reassign cards."],
           next_actions: [`member_lifecycle action='${params.action}' confirm=true`],
@@ -9586,12 +9610,12 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       const warnings: string[] = [];
       switch (params.action) {
         case "offboard":
-          if (!isUUID(params.member_id) || !params.new_status || !params.reason_category || !params.reason_detail) return invalid("offboard requires member_id + new_status + reason_category + reason_detail.");
           rpc = "admin_offboard_member"; rpcArgs = { p_member_id: params.member_id, p_new_status: params.new_status, p_reason_category: params.reason_category, p_reason_detail: params.reason_detail, p_reassign_to: params.reassign_cards_to || null, p_effective_date: efd.ok ? efd.value : null }; break;
         case "reissue_agreement":
-          if (!isUUID(params.member_id) || !params.reason) return invalid("reissue_agreement requires member_id + reason.");
           warnings.push("reissue supersedes the current agreement → demotes authority. Use Camada-5 for a re-accept.");
           rpc = "reissue_agreement"; rpcArgs = { p_member_id: params.member_id, p_reason: params.reason }; break;
+        case "amend_offboarding_date":
+          rpc = "amend_offboarding_date"; rpcArgs = { p_member_id: params.member_id, p_new_date: efd.ok ? efd.value : null, p_justification: params.reason }; break;
         case "record_offboarding":
           if (!isUUID(params.member_id)) return invalid("record_offboarding requires member_id.");
           rpc = "record_offboarding_interview"; rpcArgs = { p_member_id: params.member_id, p_exit_interview_full_text: params.exit_interview_full_text ?? null, p_exit_interview_source: params.exit_interview_source ?? null, p_return_interest: params.return_interest ?? null, p_return_window_suggestion: null, p_lessons_learned: params.lessons_learned ?? null, p_recommendation_for_future: null, p_referred_by_tribe_leader: null, p_attachment_urls: null, p_reason_category_code: params.reason_category_code ?? null }; break;
@@ -9631,6 +9655,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       if ((data as any)?.error) { const em = (data as any).error; await logUsage(sb, member.id, "member_lifecycle", false, em, start); return ok(buildSemanticError({ tool: "member_lifecycle", semantic_domain: dom, code: String(em).startsWith("Unauthorized") ? "unauthorized" : String(em).includes("not found") ? "not_found" : "internal_error", message: em })); }
       // #2460: admin_create_member recusa por ESTADO (success=false), nao por `error`: sem isto a
       // recusa (e-mail ja existe, capitulo invalido) sairia como sucesso no envelope.
+      if (params.action === "amend_offboarding_date" && (data as any)?.ok !== true) { const rs = String((data as any)?.reason ?? "unknown"); await logUsage(sb, member.id, "member_lifecycle", false, rs, start); return invalid(`amend_offboarding_date refused: ${rs}`, "Nothing was written. Fix the input and retry."); }
       if (params.action === "create" && (data as any)?.success !== true) { const st = String((data as any)?.state ?? "unknown"); await logUsage(sb, member.id, "member_lifecycle", false, st, start); return invalid(`create refused: ${st}`, st === "email_exists" ? "The email already belongs to a member/person: open that record (member_emails action='resolve') instead of creating another." : "Fix the input and retry."); }
       await logUsage(sb, member.id, "member_lifecycle", true, undefined, start);
       return semanticOk({
@@ -11573,7 +11598,7 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       content_markdown: z.string().optional().describe("create / edit — optional Markdown source."),
       version_label: z.string().optional().describe("create / edit — label; propose_manual — new manual version label (required there)."),
       notes: z.string().optional().describe("create / edit / propose_manual — change notes."),
-      gates: z.array(z.object({ kind: z.string(), order: z.number(), threshold: z.union([z.string(), z.number()]) })).optional().describe("lock — ordered approval gate sequence (kind/order/threshold)."),
+      gates: z.array(z.object({ kind: z.string(), order: z.number(), threshold: z.union([z.string(), z.number()]), blocking: z.boolean().optional(), window_business_days: z.number().int().min(1).optional() })).optional().describe("lock — ordered approval gate sequence (kind/order/threshold [+ blocking, window_business_days])."),
       change_class: z.enum(["editorial", "material"]).optional().describe("lock — Material vs Editorial (Política 12.2); frozen at lock."),
       proposal_id: z.string().optional().describe("confirm_manual / cancel_manual — pending_manual_version_approvals UUID."),
       reason: z.string().optional().describe("cancel_manual — cancellation reason (audited)."),
@@ -11813,9 +11838,9 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   // ── W5 · certificate_manage (R/W) — certificate issuance/verification (NO countersign) ──
   mcp.registerTool(
     "certificate_manage",
-    { description: "Certificate lifecycle (absorbs issue_certificate + update_certificate + verify_certificate + get_all_certificates + get_my_certificates + exec_cert_timeline). Set `action`: 'issue' (member_id + title + type [+ cycle, language, period_start, period_end, function_role, description] — DESTRUCTIVE→confirm), 'update' (cert_id + typed fields — confirm), 'revoke' (#2701: cert_id + reason — manage_member; status passa a revoked, a verificacao publica responde invalido, o membro recebe aviso no sino com o motivo e a auditoria registra; o Termo de Voluntariado NAO e revogado aqui, e sim pelo distrato — DESTRUCTIVE→confirm), 'verify' (code — public), 'list' ([status, search, include_volunteer_agreements] — admin), 'my' ([include_volunteer_agreements] — self), 'timeline' ([months] — admin). Inputs are validated BEFORE dispatch (title required, type/language enums, cycle coerced to int) so a bad payload returns a clean error instead of a DB constraint crash (root cause of the 18/27 issue_certificate failures). Authority: curate_content / manager / superadmin (issue/update/list/timeline). NOTE: counter_sign stays RAW — countersign is the Dir. de Voluntariados' exclusive act, never automated. Stable envelope.",
+    { description: "Certificate lifecycle (absorbs issue_certificate + update_certificate + verify_certificate + get_all_certificates + get_my_certificates + exec_cert_timeline). Set `action`: 'issue' (member_id + title + type [+ cycle, language, period_start, period_end, function_role, description] — DESTRUCTIVE→confirm), 'update' (cert_id + typed fields — confirm), 'revoke' (#2701: cert_id + reason — manage_member; status passa a revoked, a verificacao publica responde invalido, o membro recebe aviso no sino com o motivo e a auditoria registra; o Termo de Voluntariado NAO e revogado aqui, e sim por 'reject_agreement' — DESTRUCTIVE→confirm), 'reject_agreement' (#2113: cert_id + reason — anula um Termo de Voluntariado: solta o termo do engajamento, audita e avisa o membro com o motivo; se o termo ja tinha contra-assinatura, e o distrato; manage_member ou diretoria do capitulo contratante — DESTRUCTIVE→confirm), 'verify' (code — public), 'list' ([status, search, include_volunteer_agreements] — admin), 'my' ([include_volunteer_agreements] — self), 'timeline' ([months] — admin). Inputs are validated BEFORE dispatch (title required, type/language enums, cycle coerced to int) so a bad payload returns a clean error instead of a DB constraint crash (root cause of the 18/27 issue_certificate failures). Authority: curate_content / manager / superadmin (issue/update/list/timeline). NOTE: counter_sign stays RAW — countersign is the Dir. de Voluntariados' exclusive act, never automated. Stable envelope.",
     inputSchema: z.object({
-      action: z.enum(["issue", "update", "revoke", "verify", "list", "my", "timeline"]).describe("Certificate operation."),
+      action: z.enum(["issue", "update", "revoke", "reject_agreement", "verify", "list", "my", "timeline"]).describe("Certificate operation."),
       member_id: z.string().optional().describe("issue — recipient members UUID."),
       title: z.string().optional().describe("issue — certificate title (required for issue)."),
       type: z.enum(["participation", "completion", "contribution", "excellence", "volunteer_agreement", "institutional_declaration", "ip_ratification", "alumni_recognition"]).optional().describe("issue — certificate type (default participation)."),
@@ -11825,14 +11850,14 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
       period_end: z.string().optional().describe("issue / update — period end."),
       function_role: z.string().optional().describe("issue / update — function/role label."),
       description: z.string().optional().describe("issue / update — description."),
-      cert_id: z.string().optional().describe("update / revoke — certificate UUID."),
-      reason: z.string().optional().describe("revoke — #2701: motivo da revogacao (obrigatorio, ate 500 caracteres). Vai para o aviso ao membro e para a auditoria."),
+      cert_id: z.string().optional().describe("update / revoke / reject_agreement — certificate UUID."),
+      reason: z.string().optional().describe("revoke / reject_agreement — #2701: motivo (obrigatorio, ate 500 caracteres). Vai para o aviso ao membro e para a auditoria."),
       code: z.string().optional().describe("verify — verification code."),
       status: z.string().optional().describe("list — status filter."),
       search: z.string().optional().describe("list — search term."),
       include_volunteer_agreements: z.boolean().optional().describe("list / my — include volunteer agreements (default false)."),
       months: z.number().optional().describe("timeline — months back (default 12)."),
-      confirm: z.boolean().optional().describe("issue / update / revoke — pass confirm=true to execute; otherwise a preview (ADR-0018)."),
+      confirm: z.boolean().optional().describe("issue / update / revoke / reject_agreement — pass confirm=true to execute; otherwise a preview (ADR-0018)."),
     }) },
     async (params: any) => {
       const start = Date.now();
@@ -11847,20 +11872,22 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
         return invalid("action='issue' requires member_id (UUID) + a non-empty title.", "The certificate title is NOT NULL; supply it explicitly.");
       }
       if (params.action === "update" && !isUUID(params.cert_id)) return invalid("action='update' requires cert_id.");
-      if (params.action === "revoke" && !isUUID(params.cert_id)) return invalid("action='revoke' requires cert_id.");
-      if (params.action === "revoke" && (!params.reason || !String(params.reason).trim())) return invalid("action='revoke' requires reason.", "O motivo vai para o aviso ao membro e para a auditoria.");
+      const anula = params.action === "revoke" || params.action === "reject_agreement";
+      if (anula && !isUUID(params.cert_id)) return invalid(`action='${params.action}' requires cert_id.`);
+      if (anula && (!params.reason || !String(params.reason).trim())) return invalid(`action='${params.action}' requires reason.`, "O motivo vai para o aviso ao membro e para a auditoria.");
 
       // ADR-0018 confirm-gate for the state-changing certificate actions.
-      if ((params.action === "issue" || params.action === "update" || params.action === "revoke") && params.confirm !== true) {
+      if ((params.action === "issue" || params.action === "update" || anula) && params.confirm !== true) {
         await logUsage(sb, member.id, "certificate_manage", true, undefined, start, "preview");
         return semanticOk({
           data: { action: params.action, preview: true, next_call: { ...params, confirm: true } },
           summary: `PREVIEW: certificate_manage action='${params.action}'. Reenvie com confirm=true.`,
           warnings: [params.action === "issue" ? "Issues a permanent certificate record for the member."
+            : params.action === "reject_agreement" ? "Voids the Volunteer Agreement: the engagement loses its agreement link, the member is notified with the reason, audit-logged. If the board had counter-signed, this is a formal termination (distrato). Not reversible by this tool."
             : params.action === "revoke" ? "Revokes the certificate: public verification answers invalid, the member is notified in-app with the reason, audit-logged. Not reversible by this tool."
             : "Updates an existing certificate (audit-logged)."],
           next_actions: [`certificate_manage action='${params.action}' confirm=true`],
-          audit: { tool: "certificate_manage", semantic_domain: dom, pii_level: "low", permission: params.action === "revoke" ? "manage_member" : "curate_content", source_tools: [], caller_member_id: member.id, gate_checked: params.action === "revoke" ? "RPC internal (manage_member) (preview, not executed)" : "RPC internal (curate_content/manager/superadmin) (preview, not executed)", resource_id: params.cert_id ?? params.member_id ?? null, extra: { action: params.action, preview: true } },
+          audit: { tool: "certificate_manage", semantic_domain: dom, pii_level: "low", permission: anula ? "manage_member" : "curate_content", source_tools: [], caller_member_id: member.id, gate_checked: params.action === "reject_agreement" ? "RPC internal (manage_member or contracting-chapter board) (preview, not executed)" : params.action === "revoke" ? "RPC internal (manage_member) (preview, not executed)" : "RPC internal (curate_content/manager/superadmin) (preview, not executed)", resource_id: params.cert_id ?? params.member_id ?? null, extra: { action: params.action, preview: true } },
         });
       }
 
@@ -11882,6 +11909,8 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
         }
         case "revoke":
           ({ data, error } = await sb.rpc("revoke_certificate", { p_certificate_id: params.cert_id, p_reason: String(params.reason).trim() })); source = "revoke_certificate"; break;
+        case "reject_agreement":
+          ({ data, error } = await sb.rpc("reject_certificate", { p_certificate_id: params.cert_id, p_reason: String(params.reason).trim() })); source = "reject_certificate"; break;
         case "verify":
           if (!params.code) return invalid("action='verify' requires code.");
           ({ data, error } = await sb.rpc("verify_certificate", { p_code: params.code })); source = "verify_certificate"; break;
