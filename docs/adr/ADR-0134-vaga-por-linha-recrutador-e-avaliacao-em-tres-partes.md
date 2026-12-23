@@ -342,3 +342,9 @@ A função de borda `analyze-application-video` passa a só transcrever: Whisper
   - a calibração de cada líder, a rubrica do fit de cada linha e o link de agenda, que dependem da resposta dos líderes;
   - o vídeo no lugar do fit, com proposta própria. O vídeo no lugar da entrevista (#3286) ainda não alcança a vaga piloto.
 
+
+## Emenda (23/12/2026, #3277): filiação e voluntariados para o dono da vaga
+
+**Decisão do GP (23/12/2026).** O detalhe da candidatura em `/minhas-vagas` mostra ao dono da vaga, além do que a D2 (a) de 01/11 listou, o capítulo e a validade de cada filiação ao PMI e a quantidade de voluntariados no histórico. São dados do VEP, como estavam na última importação.
+
+**O que não muda.** O portão, a recusa por conflito de interesse e o registro da leitura são os mesmos, e o registro passa a citar os dois campos. Do histórico sai só a quantidade, sem os capítulos nem as datas. A lista continua com as chaves de antes. O e-mail da candidatura piloto segue com a gestão.

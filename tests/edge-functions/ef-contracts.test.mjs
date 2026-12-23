@@ -50,12 +50,6 @@ const EF_CONTRACTS = [
     externalServices: ['api.resend.com'],
   },
   {
-    name: 'send-allocation-notify',
-    tables: ['members'],
-    imports: [],
-    externalServices: ['api.resend.com'],
-  },
-  {
     name: 'sync-comms-metrics',
     tables: ['comms_channel_config', 'comms_metrics_daily'],
     imports: ['_shared/cors.ts'],

@@ -153,7 +153,7 @@ test('#2393i S: o líder não recebe nem registra o e-mail da candidatura piloto
   assert.match(corpo,
     /PERFORM public\._log_opening_application_access\( v_app\.id, v_caller_id, CASE WHEN public\._na_avaliacao_geral\(v_app\.id\) THEN ARRAY\['email'\] ELSE ARRAY\[\]::text\[\] END \|\| ARRAY\['applicant_name', 'chapter',/,
     'o registro de acesso voltou a gravar o e-mail da candidatura piloto');
-  const retorno = corpo.slice(corpo.indexOf('END) q ); RETURN jsonb_build_object('));
+  const retorno = corpo.slice(corpo.indexOf('WITH ORDINALITY f ); RETURN jsonb_build_object('));
   assert.match(retorno, /'email', CASE WHEN public\._na_avaliacao_geral\(v_app\.id\) THEN v_app\.email END,/,
     'o e-mail da candidatura piloto voltou a sair para o líder');
   assert.doesNotMatch(retorno, /'email', v_app\.email,/, 'o e-mail sai sem a condição');
