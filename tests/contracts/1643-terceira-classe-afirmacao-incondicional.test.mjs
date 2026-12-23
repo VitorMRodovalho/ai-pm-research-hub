@@ -161,11 +161,20 @@ const sb = dbGated
 const LINGUAS = ['pt', 'en', 'es'];
 
 /**
- * O único slug isento, e o motivo: o nudge de consentimento fala de "análise por IA" COM O
- * TITULAR, para dizer que o consentimento é opcional e sem consequência (#1642). Suprimir a
- * palavra ali seria o defeito inverso. Quem tranca esse texto é o teste do #1642.
+ * Os slugs isentos, e o motivo: falam de "análise por IA" COM O TITULAR, para dizer que o
+ * consentimento é opcional e sem consequência. Suprimir a palavra ali seria o defeito inverso.
+ * Cada um tem guarda própria: o nudge, no teste do #1642; os de candidatura recebida (#2265),
+ * logo abaixo, no texto VIVO, porque o template é editável pela UI do admin.
  */
-const ISENTOS = new Set(['pmi_consent_nudge']);
+const TITULAR_2265 = ['pmi_welcome_with_token', 'pmi_application_member_received'];
+const ISENTOS = new Set(['pmi_consent_nudge', ...TITULAR_2265]);
+
+/** As duas afirmações que justificam a isenção: é opcional, e a decisão segue sem ele. */
+const OPCIONAL = {
+  pt: ['É opcional. Com ou sem ele, sua avaliação e a decisão final seguem normalmente.', 'Se você autorizar, a IA gera uma sugestão inicial. Quem avalia e decide são pessoas.'],
+  en: ['It is optional. With or without it, your evaluation and the final decision proceed as usual.', 'If you authorize it, AI generates an initial suggestion. People evaluate and decide.'],
+  es: ['Es opcional. Con o sin él, su evaluación y la decisión final siguen normalmente.', 'Si usted lo autoriza, la IA genera una sugerencia inicial. Quienes evalúan y deciden son personas.'],
+};
 
 describe('#1643 B — nenhum e-mail vivo afirma pré-análise de IA a um terceiro', () => {
   it('varre os 3 idiomas de assunto, corpo-texto e corpo-HTML de TODO template', { skip: dbGated ? false : skipMsg }, async () => {
@@ -196,6 +205,17 @@ describe('#1643 B — nenhum e-mail vivo afirma pré-análise de IA a um terceir
         'A análise depende de consentimento OPCIONAL: o e-mail não sabe se ela existe, e a tela ' +
         'já a mostra quando existe (decisão registrada em 20260807001000).',
     );
+  });
+
+  it('os isentos da #2265 dizem ao titular que o consentimento é opcional, nas 3 línguas', { skip: dbGated ? false : skipMsg }, async () => {
+    const { data, error } = await sb.from('campaign_templates').select('slug, body_text, body_html').in('slug', TITULAR_2265);
+    assert.ifError(error);
+    assert.deepEqual((data ?? []).map((t) => t.slug).sort(), [...TITULAR_2265].sort(), 'um template isento sumiu: tire a isenção');
+    for (const t of data)
+      for (const lang of LINGUAS)
+        for (const campo of ['body_text', 'body_html'])
+          for (const frase of OPCIONAL[lang])
+            assert.ok(t[campo]?.[lang]?.includes(frase), `${t.slug}.${campo}.${lang} perdeu "${frase}": sem ela a isenção não vale`);
   });
 
   it('o `peer_review_request` continua existindo e com as 3 línguas preenchidas', { skip: dbGated ? false : skipMsg }, async () => {
