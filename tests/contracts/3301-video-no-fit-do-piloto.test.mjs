@@ -119,7 +119,7 @@ test('#3301 F: no piloto, a entrega exige um vídeo por pergunta da linha', () =
 
 test('#3301 G: no piloto, o ao vivo usa só a agenda do dono da vaga e volta antes do despacho geral', () => {
   const c = corpo('choose_live_interview_via_token');
-  const ramo = c.indexOf('IF NOT public._na_avaliacao_geral(v_app.id) THEN SELECT r.url, r.path INTO v_url, v_path FROM public.resolve_interview_booking_url(v_app.id)');
+  const ramo = c.indexOf('IF NOT public._na_avaliacao_geral(v_app.id) THEN SELECT r.url, r.path, r.evaluator_id INTO v_url, v_path, v_dono FROM public.resolve_interview_booking_url(v_app.id)');
   const semAgenda = c.indexOf("IF v_url IS NULL OR v_path IS DISTINCT FROM 'opportunity_owner' THEN RETURN jsonb_build_object('success', false, 'failure_code', 'NO_BOOKING_URL');");
   const troca = c.indexOf("SET interview_format_override = 'live'", semAgenda);
   const volta = c.indexOf("'format', 'live'); END IF;", troca);

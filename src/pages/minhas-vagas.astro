@@ -41,7 +41,8 @@ const PANEL_KEYS = ['openBtn', 'title', 'hint', 'print', 'back', 'notPilot', 'cu
 
 // #3277: andamento por parte, currículo e atalho para avaliar.
 const PROGRESS_KEYS = ['objective', 'fit', 'video', 'count', 'due', 'late', 'waiting', 'mineDone', 'evalObjective',
-  'evalFit', 'videoDone'];
+  'evalFit', 'videoDone',
+  'live', 'liveAt', 'liveHint', 'liveSave', 'liveRemove', 'liveSaved', 'liveRemoved', 'liveFailed', 'liveRange'];
 
 const MV_I18N = {
   heading: t('myOpenings.heading', lang),
@@ -216,6 +217,9 @@ const MV_I18N = {
     String((I.progress && I.progress[k]) || k).replace(/\{(\w+)\}/g, (_, n) => String(v[n] ?? ''));
   let andamento: Record<string, any> = {};
 
+  const FUSO = 'America/Sao_Paulo';
+  const emBrasilia = (d: string) => new Date(d).toLocaleString(I.locale || 'pt-BR', { timeZone: FUSO, dateStyle: 'short', timeStyle: 'short' });
+
   function linhasDoAndamento(id: string): string[] {
     const p = andamento[id];
     if (!p) return [];
@@ -229,6 +233,7 @@ const MV_I18N = {
     });
     if (p.video_submitted_at) linhas.push(`${G('video')}: ${G('videoDone', { d: dataCurta(p.video_submitted_at) })}`);
     else if (p.video_due_at) linhas.push(`${G('video')}: ${G('due', { d: dataCurta(p.video_due_at) })}`);
+    if (p.live_scheduled_at) linhas.push(G('liveAt', { d: emBrasilia(p.live_scheduled_at) }));
     return linhas;
   }
 
@@ -246,6 +251,36 @@ const MV_I18N = {
       el.innerHTML = linhasDoAndamento(id).map((l) => `<p>${esc(l)}</p>`).join('')
         + (atalhos ? `<p class="mt-1 flex flex-wrap gap-2">${atalhos}</p>` : '');
     });
+    pintaConversa();
+  }
+
+  /* ── conversa ao vivo marcada (#3415) ────────────── */
+  // A reserva feita na agenda do dono não chega sozinha: ele registra aqui o horário, sempre no de Brasília.
+  function pintaConversa() {
+    const form = document.querySelector<HTMLFormElement>('form[data-mv-live]');
+    const p = form && andamento[form.dataset.mvLive as string];
+    if (!form || !p?.live) return;
+    const campo = form.querySelector('input') as HTMLInputElement;
+    campo.value = p.live_scheduled_at
+      ? new Date(p.live_scheduled_at).toLocaleString('sv-SE', { timeZone: FUSO }).slice(0, 16).replace(' ', 'T') : '';
+    form.querySelector('[data-live-remove]')?.classList.toggle('hidden', !p.live_scheduled_at);
+    form.classList.remove('hidden');
+  }
+
+  async function salvarConversa(form: HTMLFormElement, quando: string | null) {
+    const id = form.dataset.mvLive as string;
+    const msg = form.querySelector('[role="status"]') as HTMLElement;
+    const botoes = form.querySelectorAll('button');
+    botoes.forEach((b) => { b.disabled = true; });
+    const { data, error } = await sb.rpc('set_opening_interview_time', { p_application_id: id, p_scheduled_at: quando });
+    botoes.forEach((b) => { b.disabled = false; });
+    const ok = !error && data?.ok === true;
+    if (ok) {
+      andamento[id] = { ...andamento[id], live_scheduled_at: data.scheduled_at };
+      pintaAndamento();
+    }
+    msg.textContent = G(ok ? (quando ? 'liveSaved' : 'liveRemoved') : data?.reason === 'out_of_range' ? 'liveRange' : 'liveFailed');
+    msg.className = `text-sm mt-2 ${ok ? 'text-green-700' : 'text-red-700'}`;
   }
 
   // Um complemento da lista: se falhar, a lista segue inteira sem ele.
@@ -632,6 +667,16 @@ const MV_I18N = {
         <div class="mt-3 text-sm text-[var(--text-secondary)]" data-mv-progress="${esc(data.application_id)}"></div>
         <button type="button" id="mv-cv" class="mt-3 px-3 py-1.5 rounded-xl bg-navy text-white text-xs font-semibold hover:opacity-90">${esc(I.cv?.open)}</button>
         <p id="mv-cv-msg" role="status" class="hidden text-sm mt-2 text-red-700"></p>
+        <form data-mv-live="${esc(data.application_id)}" class="hidden mt-4 pt-4 border-t border-[var(--border)]">
+          <label for="mv-live-at" class="block text-sm font-semibold text-[var(--text-primary)]">${esc(G('live'))}</label>
+          <p class="text-xs text-[var(--text-muted)] mt-1">${esc(G('liveHint'))}</p>
+          <div class="mt-2 flex flex-wrap items-center gap-2">
+            <input id="mv-live-at" type="datetime-local" required class="border border-[var(--border)] rounded-xl px-3 py-1.5 text-sm bg-white text-[var(--text-primary)]" />
+            <button type="submit" class="px-3 py-1.5 rounded-xl bg-navy text-white text-xs font-semibold hover:opacity-90 disabled:opacity-50">${esc(G('liveSave'))}</button>
+            <button type="button" data-live-remove class="hidden px-3 py-1.5 rounded-xl border border-navy text-navy text-xs font-semibold disabled:opacity-50">${esc(G('liveRemove'))}</button>
+          </div>
+          <p role="status" class="text-sm mt-2"></p>
+        </form>
       </div>
       <div class="bg-white border border-[var(--border)] rounded-2xl p-5 mb-4">
         <h3 class="text-sm font-bold uppercase tracking-wide text-[var(--text-secondary)] mb-3">${esc(I.sectionContact)}</h3>
@@ -655,6 +700,12 @@ const MV_I18N = {
       </div>
       ${outros ? `<div class="bg-white border border-[var(--border)] rounded-2xl p-5 mb-4">
         <h3 class="text-sm font-bold uppercase tracking-wide text-[var(--text-secondary)] mb-3">${esc(I.sectionOther)}</h3>${outros}</div>` : ''}`;
+    const conversa = body.querySelector<HTMLFormElement>('form[data-mv-live]');
+    conversa?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      void salvarConversa(conversa, `${(conversa.querySelector('input') as HTMLInputElement).value}:00-03:00`);
+    });
+    conversa?.querySelector('[data-live-remove]')?.addEventListener('click', () => { void salvarConversa(conversa, null); });
     pintaAndamento();
     $('mv-cv')?.addEventListener('click', async () => {
       const msg = $('mv-cv-msg');
