@@ -121,7 +121,7 @@ test('#1402: the semantic surface still has exactly 55 registered tools', () => 
 });
 
 test('#1402: applySemanticAnnotations is wired into registerSemanticTools', () => {
-  assert.match(BODY, /applySemanticAnnotations\(mcp\)/, 'wrapper not called at top of registerSemanticTools');
+  assert.match(BODY, /applySemanticAnnotations\(mcp, sb\)/, 'wrapper not called at top of registerSemanticTools');
   assert.match(SRC, /reg\.update\(\{ annotations: ann \}\)/, 'annotations must be applied via RegisteredTool.update');
 });
 

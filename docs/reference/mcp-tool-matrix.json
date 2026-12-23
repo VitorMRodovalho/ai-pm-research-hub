@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T16:19:30.625Z",
+  "generated_at": "2026-12-23T17:06:01.463Z",
   "source": "supabase/functions/nucleo-mcp/index.ts",
   "total": 391,
   "runtime_status": "skipped (--runtime not passed)",

@@ -108,7 +108,7 @@ const GROUND_TRUTH = {
 };
 
 test('#1418: applyRawAnnotations is wired into registerTools + applies classifyRawTool', () => {
-  assert.match(BODY, /applyRawAnnotations\(mcp\)/, 'wrapper not called at top of registerTools');
+  assert.match(BODY, /applyRawAnnotations\(mcp, sb\)/, 'wrapper not called at top of registerTools');
   assert.match(SRC, /reg\.update\(\{ annotations: classifyRawTool\(name\) \}\)/,
     'raw annotations must be applied via RegisteredTool.update({annotations: classifyRawTool(name)})');
 });

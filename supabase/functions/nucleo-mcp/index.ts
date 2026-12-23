@@ -208,7 +208,7 @@ import {
 import { avisosDeCopy } from "../_shared/social-copy-rules.mjs";
 // #2495 — pagina publicada pela tribo e ainda nao auditada avisa o assistente (ADR-0129, emenda 2).
 import { withWikiAuditNotice } from "./wiki-audit.mjs";
-import { comObjetoEstrito } from "./strict-input.mjs";
+import { comObjetoEstrito, observarRecusa } from "./strict-input.mjs";
 
 // #2113: todo z.object deste arquivo recusa chave que o schema nao declara, em qualquer nivel.
 const z = comObjetoEstrito(zod);
@@ -350,6 +350,14 @@ async function logUsage(sb: Sb, memberId: string | null, toolName: string, succe
     const execMs = startTime ? Date.now() - startTime : null;
     await sb.rpc("log_mcp_usage", { p_auth_user_id: null, p_member_id: memberId, p_tool_name: toolName, p_success: success, p_error_message: errorMsg || null, p_execution_ms: execMs, p_result_kind: resultKind || "execute", p_response_summary: responseSummary ?? null });
   } catch (_) { /* never break tool execution */ }
+}
+
+// #3419: grava em mcp_usage_log a chamada recusada na validacao de entrada.
+function registrarRecusas(name: string, config: unknown, sb: Sb): void {
+  observarRecusa((config as { inputSchema?: unknown } | undefined)?.inputSchema, async (resumo: string) => {
+    const member = await getMember(sb);
+    await logUsage(sb, member?.id ?? null, name, false, resumo);
+  });
 }
 
 // --- Knowledge Layer: Prompts + Resources ---
@@ -1080,7 +1088,7 @@ Quando engagement.status='active' é criado (via aceite de invite OU aprovação
 // --- Register MCP tools (runtime source of truth: MCP tools/list + /health; never hardcode the count here) ---
 
 function registerTools(mcp: McpServer, sb: Sb) {
-  applyRawAnnotations(mcp); // #1418 — attach MCP annotation hints to every raw tool below (covers /mcp AND /actions)
+  applyRawAnnotations(mcp, sb); // #1418 — attach MCP annotation hints to every raw tool below (covers /mcp AND /actions)
 
   // ===== READ TOOLS (1-10, 16-19, 20-23) =====
 
@@ -8083,10 +8091,11 @@ const SEMANTIC_TOOL_ANNOTATIONS: Record<string, SemanticAnnotation> = {
 // countRegisteredTools() shim (its .registerTool() returns undefined → the `typeof reg.update` guard no-ops,
 // so the count is unaffected) and composes with any other tool wrapper. A registered tool with no
 // map entry warns loudly and the parity guard fails CI.
-function applySemanticAnnotations(mcp: McpServer): void {
+function applySemanticAnnotations(mcp: McpServer, sb: Sb): void {
   const orig = mcp.registerTool.bind(mcp) as (...args: unknown[]) => { update?: (u: { annotations: SemanticAnnotation }) => void } | undefined;
   (mcp as unknown as { registerTool: (...a: unknown[]) => unknown }).registerTool = (...args: unknown[]) => {
     const name = args[0] as string;
+    registrarRecusas(name, args[1], sb);
     const reg = orig(...args);
     const ann = SEMANTIC_TOOL_ANNOTATIONS[name];
     if (!ann) {
@@ -8141,10 +8150,11 @@ function classifyRawTool(name: string): SemanticAnnotation {
 // first → this wraps its FILTERED registerTool; a filtered-out name returns undefined so the
 // `typeof reg.update` guard no-ops) and with the countRegisteredTools() shim (its .registerTool()
 // returns undefined → same guard no-ops → count unaffected).
-function applyRawAnnotations(mcp: McpServer): void {
+function applyRawAnnotations(mcp: McpServer, sb: Sb): void {
   const orig = mcp.registerTool.bind(mcp) as (...args: unknown[]) => { update?: (u: { annotations: SemanticAnnotation }) => void } | undefined;
   (mcp as unknown as { registerTool: (...a: unknown[]) => unknown }).registerTool = (...args: unknown[]) => {
     const name = args[0] as string;
+    registrarRecusas(name, args[1], sb);
     const reg = orig(...args);
     if (reg && typeof reg.update === "function") reg.update({ annotations: classifyRawTool(name) });
     return reg;
@@ -8152,7 +8162,7 @@ function applyRawAnnotations(mcp: McpServer): void {
 }
 
 function registerSemanticTools(mcp: McpServer, sb: Sb) {
-  applySemanticAnnotations(mcp); // #1402 — attach MCP annotation hints to every tool below
+  applySemanticAnnotations(mcp, sb); // #1402 — attach MCP annotation hints to every tool below
 
   // ── SEMANTIC TOOL 1/3: get_my_context ──────────────────────────────────────
   mcp.registerTool(
