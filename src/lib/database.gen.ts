@@ -34799,6 +34799,10 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_create_research_tribe: {
+        Args: { p_description?: string; p_name: string; p_quadrant: number }
+        Returns: Json
+      }
       admin_decide_dual_track: {
         Args: {
           p_application_id: string
