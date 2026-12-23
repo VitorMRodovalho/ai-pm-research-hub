@@ -57,9 +57,10 @@
 - **Tribos C3**: 7 ativas + T3 inativa. Líderes continuantes: member K (T1), member L (T4),
   member M (T5), member N (T6), member O (T7), member B (T8). member P (T2) sai na virada.
   Alocados em tribos: 25 pesquisadores + 9 sem tribo.
-- **Criação de tribo nova** = `admin_upsert_tribe` + `admin_upsert_legacy_tribe` + row em
+- **Criação de tribo nova** = `admin_upsert_tribe` + row em
   `initiatives kind='research_tribe'` com `legacy_tribe_id` (`create_initiative` BLOQUEIA
   research_tribe por design; a ponte initiatives não é automática — gap §6.2).
+  A etapa `admin_upsert_legacy_tribe` saiu na #3419: gravava em `legacy_tribes`, tabela que não existe.
 - **Quadrantes**: `tribes.quadrant` 1–4 + tabela `quadrants` seedada. **Verticais**:
   `initiatives kind='community_vertical'` (5 ativas: Construção, ESG, Negócio, PMO, Ágil) —
   modelo 3 eixos do #661. Tagging de tema = quadrant na tribo + vertical via iniciativa.
@@ -94,7 +95,7 @@
 
 ### §5.1 Criar tribo nova (por líder aprovado com tema inédito — D2)
 Checklist por tribo: `admin_upsert_tribe` (nome, quadrant 1–4 conforme tema, quadrant_name,
-leader_member_id, meeting_link) → `admin_upsert_legacy_tribe` (cycle_code='cycle_4') → row em
+leader_member_id, meeting_link) → row em
 `initiatives` (kind='research_tribe', legacy_tribe_id, board auto se has_board) → verificar
 dual-write (`members.tribe_id` via trigger) → Drive folder + link.
 Mapeamento inicial (dos temas do funil): member A → Q3 (AI & PM Centre lusófono; ponte Q2) ·

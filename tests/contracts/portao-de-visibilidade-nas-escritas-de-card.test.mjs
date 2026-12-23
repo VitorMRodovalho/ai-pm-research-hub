@@ -203,7 +203,6 @@ test('V. anon sem EXECUTE e authenticated com EXECUTE nas 23', { skip }, async (
 // Escritoras sem o portão no corpo, cada uma com o motivo. Fora daqui, toda escritora acusada reprova.
 const EXCECOES = {
   admin_detect_data_anomalies: 'só manage_platform, que vê toda iniciativa (ADR-0105)',
-  admin_map_notion_item_to_board: 'só manage_platform, que vê toda iniciativa (ADR-0105)',
   place_responsibility_handoff: 'só manage_platform ou service, que vê toda iniciativa (ADR-0105)',
   admin_offboard_member: 'ciclo de vida do membro (manage_member): reatribui os cards de quem sai',
   create_external_speaker_engagement: 'escreve só no quadro que a própria chamada cria',

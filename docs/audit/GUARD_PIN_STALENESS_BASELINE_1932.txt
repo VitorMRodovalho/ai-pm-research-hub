@@ -167,15 +167,11 @@ tests/ui-stabilization.test.mjs|admin_check_ingestion_source_timeout
 tests/ui-stabilization.test.mjs|admin_data_quality_audit
 tests/ui-stabilization.test.mjs|admin_detect_board_taxonomy_drift
 tests/ui-stabilization.test.mjs|admin_ensure_communication_tribe
-tests/ui-stabilization.test.mjs|admin_finalize_ingestion_batch
 tests/ui-stabilization.test.mjs|admin_get_ingestion_source_policy
-tests/ui-stabilization.test.mjs|admin_link_board_to_legacy_tribe
 tests/ui-stabilization.test.mjs|admin_link_communication_boards
-tests/ui-stabilization.test.mjs|admin_link_member_to_legacy_tribe
 tests/ui-stabilization.test.mjs|admin_list_archived_board_items
 tests/ui-stabilization.test.mjs|admin_list_tribe_lineage
 tests/ui-stabilization.test.mjs|admin_list_tribes
-tests/ui-stabilization.test.mjs|admin_map_notion_item_to_board
 tests/ui-stabilization.test.mjs|admin_restore_board_item
 tests/ui-stabilization.test.mjs|admin_restore_project_board
 tests/ui-stabilization.test.mjs|admin_run_portfolio_data_sanity
@@ -183,8 +179,6 @@ tests/ui-stabilization.test.mjs|admin_set_ingestion_source_policy
 tests/ui-stabilization.test.mjs|admin_set_ingestion_source_sla
 tests/ui-stabilization.test.mjs|admin_set_release_readiness_policy
 tests/ui-stabilization.test.mjs|admin_set_tribe_active
-tests/ui-stabilization.test.mjs|admin_start_ingestion_batch
-tests/ui-stabilization.test.mjs|admin_upsert_legacy_tribe
 tests/ui-stabilization.test.mjs|admin_upsert_tribe
 tests/ui-stabilization.test.mjs|admin_upsert_tribe_continuity_override
 tests/ui-stabilization.test.mjs|admin_upsert_tribe_lineage

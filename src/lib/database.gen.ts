@@ -34826,10 +34826,6 @@ export type Database = {
         }
         Returns: Json
       }
-      admin_finalize_ingestion_batch: {
-        Args: { p_batch_id: string; p_status: string; p_summary: Json }
-        Returns: Json
-      }
       admin_force_tribe_selection: {
         Args: { p_member_id: string; p_tribe_id: number }
         Returns: Json
@@ -34860,32 +34856,8 @@ export type Database = {
         Args: { p_member_id: string; p_reason?: string }
         Returns: Json
       }
-      admin_link_board_to_legacy_tribe: {
-        Args: {
-          p_board_id: string
-          p_confidence_score: number
-          p_legacy_tribe_id: number
-          p_metadata: Json
-          p_notes: string
-          p_relation_type: string
-        }
-        Returns: Json
-      }
       admin_link_communication_boards: {
         Args: { p_tribe_id?: number }
-        Returns: Json
-      }
-      admin_link_member_to_legacy_tribe: {
-        Args: {
-          p_chapter_snapshot: string
-          p_confidence_score: number
-          p_cycle_code: string
-          p_legacy_tribe_id: number
-          p_link_type: string
-          p_member_id: string
-          p_metadata: Json
-          p_role_snapshot: string
-        }
         Returns: Json
       }
       admin_list_archived_board_items: {
@@ -35042,16 +35014,6 @@ export type Database = {
         Args: { p_action: string; p_data: Json }
         Returns: Json
       }
-      admin_map_notion_item_to_board: {
-        Args: {
-          p_apply_insert: boolean
-          p_board_id: string
-          p_position: number
-          p_staging_id: number
-          p_status: string
-        }
-        Returns: Json
-      }
       admin_move_application_to_cycle: {
         Args: {
           p_application_id: string
@@ -35178,10 +35140,6 @@ export type Database = {
         Args: { p_is_active: boolean; p_reason: string; p_tribe_id: number }
         Returns: Json
       }
-      admin_start_ingestion_batch: {
-        Args: { p_mode: string; p_notes: string; p_source: string }
-        Returns: string
-      }
       admin_update_application: {
         Args: { p_application_id: string; p_data: Json }
         Returns: Json
@@ -35216,22 +35174,6 @@ export type Database = {
       }
       admin_update_setting: {
         Args: { p_key: string; p_new_value: Json; p_reason: string }
-        Returns: Json
-      }
-      admin_upsert_legacy_tribe: {
-        Args: {
-          p_chapter: string
-          p_cycle_code: string
-          p_cycle_label: string
-          p_display_name: string
-          p_id: number
-          p_legacy_key: string
-          p_metadata: Json
-          p_notes: string
-          p_quadrant: number
-          p_status: string
-          p_tribe_id: number
-        }
         Returns: Json
       }
       admin_upsert_tribe: {

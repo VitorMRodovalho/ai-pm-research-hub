@@ -376,38 +376,11 @@ test('analytics v2 grants readonly access without widening admin actions and shi
   assert.equal(migration.includes('raise exception \'Internal analytics access required\''), true);
 });
 
-test('unified ingestion pipeline keeps sensitive governance in backend contracts', () => {
-  const migration = read('supabase/migrations/20260312170000_unified_ingestion_batches.sql');
-  const pipeline = read('scripts/unified_ingestion_pipeline.ts');
+test('ingestion source controls live in backend contracts', () => {
   const controlsMigration = read('supabase/migrations/20260312200000_ingestion_source_controls.sql');
-  const lockingMigration = read('supabase/migrations/20260313000000_ingestion_apply_locking.sql');
-  assert.equal(migration.includes('create table if not exists public.ingestion_batches'), true);
-  assert.equal(migration.includes('create table if not exists public.ingestion_batch_files'), true);
-  assert.equal(migration.includes('create or replace function public.admin_start_ingestion_batch('), true);
-  assert.equal(migration.includes('create or replace function public.admin_finalize_ingestion_batch('), true);
-  assert.equal(pipeline.includes('blocked_by_policy_whatsapp_manual_only'), true);
-  assert.equal(pipeline.includes("sb.rpc('admin_start_ingestion_batch'"), true);
-  assert.equal(pipeline.includes("sb.rpc('admin_finalize_ingestion_batch'"), true);
-  assert.equal(pipeline.includes("sb.rpc('admin_get_ingestion_source_policy'"), true);
   assert.equal(controlsMigration.includes('create table if not exists public.ingestion_source_controls'), true);
   assert.equal(controlsMigration.includes('create or replace function public.admin_set_ingestion_source_policy('), true);
   assert.equal(controlsMigration.includes('create or replace function public.admin_get_ingestion_source_policy('), true);
-  assert.equal(lockingMigration.includes('create table if not exists public.ingestion_apply_locks'), true);
-  assert.equal(lockingMigration.includes('create or replace function public.admin_acquire_ingestion_apply_lock('), true);
-  assert.equal(lockingMigration.includes('create or replace function public.admin_release_ingestion_apply_lock('), true);
-  assert.equal(pipeline.includes("sb.rpc('admin_acquire_ingestion_apply_lock'"), true);
-  assert.equal(pipeline.includes("sb.rpc('admin_release_ingestion_apply_lock'"), true);
-});
-
-test('legacy tribe materialization uses explicit backend lineage/links', () => {
-  const migration = read('supabase/migrations/20260312180000_legacy_tribe_materialization.sql');
-  const script = read('scripts/materialize_legacy_tribes.ts');
-  assert.equal(migration.includes('create table if not exists public.legacy_tribes'), true);
-  assert.equal(migration.includes('create table if not exists public.legacy_tribe_board_links'), true);
-  assert.equal(migration.includes('create or replace function public.admin_upsert_legacy_tribe('), true);
-  assert.equal(migration.includes('create or replace function public.admin_link_board_to_legacy_tribe('), true);
-  assert.equal(script.includes("sb.rpc('admin_upsert_legacy_tribe'"), true);
-  assert.equal(script.includes("sb.rpc('admin_link_board_to_legacy_tribe'"), true);
 });
 
 test('data quality audit contract tracks tribe and legacy integrity', () => {
@@ -418,16 +391,6 @@ test('data quality audit contract tracks tribe and legacy integrity', () => {
   assert.equal(migration.includes("'communication_tribe_missing'"), true);
   assert.equal(migration.includes("'legacy_cycle_1_2_empty'"), true);
   assert.equal(script.includes("sb.rpc('admin_data_quality_audit'"), true);
-});
-
-test('notion normalization contracts are backend-mapped before board insertion', () => {
-  const migration = read('supabase/migrations/20260312210000_notion_normalization_and_board_mapping.sql');
-  const script = read('scripts/notion_normalize_import.ts');
-  assert.equal(migration.includes('create table if not exists public.notion_import_staging'), true);
-  assert.equal(migration.includes('create or replace function public.admin_map_notion_item_to_board('), true);
-  assert.equal(script.includes("sb.from('notion_import_staging').insert(payload)"), true);
-  assert.equal(script.includes("sb.rpc('admin_start_ingestion_batch'"), true);
-  assert.equal(script.includes("sb.rpc('admin_finalize_ingestion_batch'"), true);
 });
 
 test('continuity overrides support explicit renumbering paths', () => {
@@ -448,16 +411,6 @@ test('post-ingestion healthcheck persists governance alerts', () => {
   assert.equal(migration.includes("'communication_tribe_missing'"), true);
   assert.equal(migration.includes("'legacy_cycle_1_2_empty'"), true);
   assert.equal(script.includes("sb.rpc('admin_run_post_ingestion_healthcheck'"), true);
-});
-
-test('legacy member continuity links stay backend-governed', () => {
-  const migration = read('supabase/migrations/20260313010000_legacy_member_links.sql');
-  const script = read('scripts/seed_legacy_member_links.ts');
-
-  assert.equal(migration.includes('create table if not exists public.legacy_member_links'), true);
-  assert.equal(migration.includes('create or replace function public.admin_link_member_to_legacy_tribe('), true);
-  assert.equal(migration.includes("check (link_type in ('historical_member', 'historical_leader', 'continued_member'))"), true);
-  assert.equal(script.includes("sb.rpc('admin_link_member_to_legacy_tribe'"), true);
 });
 
 test('notion board suggestions are generated by backend contracts', () => {
@@ -488,17 +441,6 @@ test('release readiness gate centralizes alerts and snapshot checks', () => {
   assert.equal(migration.includes('from public.data_quality_audit_snapshots'), true);
   assert.equal(migration.includes('from public.ingestion_alerts'), true);
   assert.equal(script.includes("sb.rpc('admin_release_readiness_gate'"), true);
-});
-
-test('ingestion pipeline run ledger enforces idempotent apply runs', () => {
-  const migration = read('supabase/migrations/20260313050000_ingestion_run_ledger.sql');
-  const pipeline = read('scripts/unified_ingestion_pipeline.ts');
-
-  assert.equal(migration.includes('create table if not exists public.ingestion_run_ledger'), true);
-  assert.equal(migration.includes('create or replace function public.admin_register_ingestion_run('), true);
-  assert.equal(migration.includes('create or replace function public.admin_complete_ingestion_run('), true);
-  assert.equal(pipeline.includes("sb.rpc('admin_register_ingestion_run'"), true);
-  assert.equal(pipeline.includes("sb.rpc('admin_complete_ingestion_run'"), true);
 });
 
 test('ingestion alerts have auditable lifecycle transitions', () => {
