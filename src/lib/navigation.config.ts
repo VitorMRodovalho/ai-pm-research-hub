@@ -38,8 +38,8 @@ export interface AdminRouteAccess {
 }
 
 export const ADMIN_ROUTE_ACCESS: Record<string, AdminRouteAccess> = {
-  // create_initiative pede manage_platform.
-  '/admin/initiatives': { actions: ['manage_platform'], rpcs: ['create_initiative'] },
+  // create_initiative e admin_create_research_tribe pedem manage_platform.
+  '/admin/initiatives': { actions: ['manage_platform'], rpcs: ['create_initiative', 'admin_create_research_tribe'] },
   // A fila e as verificações pedem manage_member ou a designação filiacao_director.
   '/admin/filiacao': { actions: ['manage_member'], designations: ['filiacao_director'], rpcs: ['get_affiliation_verification_queue'] },
   // A jornada de onboarding: manage_member e as diretorias veem todos; presidências e vice, o próprio capítulo; o

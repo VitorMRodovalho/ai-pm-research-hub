@@ -61,6 +61,7 @@
   `initiatives kind='research_tribe'` com `legacy_tribe_id` (`create_initiative` BLOQUEIA
   research_tribe por design; a ponte initiatives não é automática — gap §6.2).
   A etapa `admin_upsert_legacy_tribe` saiu na #3419: gravava em `legacy_tribes`, tabela que não existe.
+  **Desde a #1219 (23/12/2026):** `admin_create_research_tribe`, pela tela `/admin/initiatives`, cria tribo, iniciativa e quadro de uma vez.
 - **Quadrantes**: `tribes.quadrant` 1–4 + tabela `quadrants` seedada. **Verticais**:
   `initiatives kind='community_vertical'` (5 ativas: Construção, ESG, Negócio, PMO, Ágil) —
   modelo 3 eixos do #661. Tagging de tema = quadrant na tribo + vertical via iniciativa.
