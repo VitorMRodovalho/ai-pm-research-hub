@@ -153,10 +153,10 @@ test('GAP-205.A: member_resolve_email SECDEF requires authentication (auth.uid()
   for (let i = migrations.length - 1; i >= 0; i--) {
     const m = migrations[i];
     const match = m.content.match(
-      /CREATE(?:\s+OR\s+REPLACE)?\s+FUNCTION\s+(?:public\.)?member_resolve_email\s*\([^)]*\)[\s\S]*?\$\$([\s\S]*?)\$\$/i
+      /CREATE(?:\s+OR\s+REPLACE)?\s+FUNCTION\s+(?:public\.)?member_resolve_email\s*\([^)]*\)[\s\S]*?\bAS\s+(\$\w*\$)([\s\S]*?)\1/i
     );
     if (match) {
-      latestBlock = { migration: m.name, body: match[1] };
+      latestBlock = { migration: m.name, body: match[2] };
       break;
     }
   }
@@ -187,10 +187,10 @@ test('GAP-205.A: member_list_emails SECDEF gates on self / manage_member / view_
   for (let i = migrations.length - 1; i >= 0; i--) {
     const m = migrations[i];
     const match = m.content.match(
-      /CREATE(?:\s+OR\s+REPLACE)?\s+FUNCTION\s+(?:public\.)?member_list_emails\s*\([^)]*\)[\s\S]*?\$\$([\s\S]*?)\$\$/i
+      /CREATE(?:\s+OR\s+REPLACE)?\s+FUNCTION\s+(?:public\.)?member_list_emails\s*\([^)]*\)[\s\S]*?\bAS\s+(\$\w*\$)([\s\S]*?)\1/i
     );
     if (match) {
-      latestBlock = { migration: m.name, body: match[1] };
+      latestBlock = { migration: m.name, body: match[2] };
       break;
     }
   }
@@ -220,10 +220,10 @@ test('GAP-205.A: member_add_alternate_email SECDEF gates on self / manage_member
   for (let i = migrations.length - 1; i >= 0; i--) {
     const m = migrations[i];
     const match = m.content.match(
-      /CREATE(?:\s+OR\s+REPLACE)?\s+FUNCTION\s+(?:public\.)?member_add_alternate_email\s*\([^)]*\)[\s\S]*?\$\$([\s\S]*?)\$\$/i
+      /CREATE(?:\s+OR\s+REPLACE)?\s+FUNCTION\s+(?:public\.)?member_add_alternate_email\s*\([^)]*\)[\s\S]*?\bAS\s+(\$\w*\$)([\s\S]*?)\1/i
     );
     if (match) {
-      latestBlock = { migration: m.name, body: match[1] };
+      latestBlock = { migration: m.name, body: match[2] };
       break;
     }
   }
@@ -255,10 +255,10 @@ test('GAP-205.A: sync_member_email_trigger_fn raises on cross-member email colli
   for (let i = migrations.length - 1; i >= 0; i--) {
     const m = migrations[i];
     const match = m.content.match(
-      /CREATE(?:\s+OR\s+REPLACE)?\s+FUNCTION\s+(?:public\.)?sync_member_email_trigger_fn\s*\(\s*\)[\s\S]*?\$\$([\s\S]*?)\$\$/i
+      /CREATE(?:\s+OR\s+REPLACE)?\s+FUNCTION\s+(?:public\.)?sync_member_email_trigger_fn\s*\(\s*\)[\s\S]*?\bAS\s+(\$\w*\$)([\s\S]*?)\1/i
     );
     if (match) {
-      latestBlock = { migration: m.name, body: match[1] };
+      latestBlock = { migration: m.name, body: match[2] };
       break;
     }
   }
@@ -346,14 +346,14 @@ test('GAP-205.C: latest member_list_emails RETURNS TABLE does not include verifi
   for (let i = migrations.length - 1; i >= 0; i--) {
     const m = migrations[i];
     const match = m.content.match(
-      /CREATE(?:\s+OR\s+REPLACE)?\s+FUNCTION\s+(?:public\.)?member_list_emails\s*\([^)]*\)[\s\S]*?\$\$([\s\S]*?)\$\$/i
+      /CREATE(?:\s+OR\s+REPLACE)?\s+FUNCTION\s+(?:public\.)?member_list_emails\s*\([^)]*\)[\s\S]*?\bAS\s+(\$\w*\$)([\s\S]*?)\1/i
     );
     if (match) {
       // Capture both the header (RETURNS TABLE block) and body for inspection.
       const fullBlock = m.content.match(
         /CREATE(?:\s+OR\s+REPLACE)?\s+FUNCTION\s+(?:public\.)?member_list_emails\s*\([^)]*\)[\s\S]*?\$\$[\s\S]*?\$\$/i
       );
-      latestBlock = { migration: m.name, header: fullBlock[0], body: match[1] };
+      latestBlock = { migration: m.name, header: fullBlock[0], body: match[2] };
       break;
     }
   }
