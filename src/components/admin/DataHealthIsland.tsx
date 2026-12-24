@@ -2,31 +2,34 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { usePageI18n } from '../../i18n/usePageI18n';
 import { rpcBodyError } from '../../lib/rpc-checked';
 
+interface LiveRule {
+  rule: string;
+  severity: string;
+  description: string;
+  count: number;
+}
+
 interface AnomalyItem {
   id: string;
   anomaly_type: string;
   severity: string;
   description: string;
-  auto_fixable: boolean;
   detected_at: string;
 }
 
-interface HistoryItem {
-  anomaly_type: string;
-  description: string;
-  fixed_by: string | null;
-  fixed_at: string | null;
-}
-
+// Contrato de admin_get_anomaly_report (#3428): leitura ao vivo. Nenhum botão desta tela corrige dado em lote.
 interface AnomalyReport {
-  summary: {
-    total_pending: number;
-    total_fixed: number;
-    by_type: Record<string, number>;
-    by_severity: Record<string, number>;
-  };
+  checked_at: string;
+  live_detection: LiveRule[];
   pending: AnomalyItem[];
-  history: HistoryItem[];
+  summary: {
+    total_live: number;
+    live_critical: number;
+    live_warning: number;
+    live_info: number;
+    total_logged_pending: number;
+    total_fixed: number;
+  };
 }
 
 interface InvariantAlert {
@@ -75,18 +78,6 @@ const SEVERITY_COLORS: Record<string, { bg: string; text: string; border: string
   info: { bg: 'bg-blue-50', text: 'text-blue-700', border: 'border-blue-200' },
 };
 
-const ANOMALY_LABELS: Record<string, string> = {
-  tribe_selection_drift: 'Tribe Selection Drift',
-  active_flag_inconsistency: 'Active Flag Inconsistency',
-  role_designation_mismatch: 'Role/Designation Mismatch',
-  orphan_active_no_tribe: 'Orphan Active (No Tribe)',
-  cycle_array_stale: 'Cycle Array Stale',
-  duplicate_email: 'Duplicate Email',
-  never_logged_in: 'Never Logged In',
-  assignment_orphan: 'Assignment Orphan',
-  sla_config_missing: 'SLA Config Missing',
-};
-
 export default function DataHealthIsland() {
   const t = usePageI18n();
   const [report, setReport] = useState<AnomalyReport | null>(null);
@@ -95,8 +86,7 @@ export default function DataHealthIsland() {
   const [linkingId, setLinkingId] = useState<string | null>(null);
   const [pickerSelection, setPickerSelection] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
-  const [detecting, setDetecting] = useState(false);
-  const [fixing, setFixing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [resolveId, setResolveId] = useState<string | null>(null);
   const [resolveDesc, setResolveDesc] = useState('');
   const [resolveNotes, setResolveNotes] = useState('');
@@ -113,8 +103,9 @@ export default function DataHealthIsland() {
       sb.rpc('get_invariant_alerts'),
       sb.rpc('list_orphan_interview_events'),
     ]);
-    if (!anomalyRes.error && anomalyRes.data) setReport(anomalyRes.data);
-    else if (anomalyRes.error) toast(t('comp.dataHealth.errorLoad', 'Erro ao carregar relatório: ') + anomalyRes.error.message, 'error');
+    const refused = anomalyRes.error?.message || rpcBodyError(anomalyRes.data);
+    setLoadError(refused || null);
+    if (!refused && anomalyRes.data) setReport(anomalyRes.data);
     if (!invariantRes.error && invariantRes.data) setInvariants(invariantRes.data);
     if (!orphansRes.error && Array.isArray(orphansRes.data)) setOrphans(orphansRes.data);
     setLoading(false);
@@ -161,28 +152,6 @@ export default function DataHealthIsland() {
     };
   }, [getSb]);
 
-  const handleDetect = async (autoFix: boolean) => {
-    const sb = getSb();
-    if (!sb) return;
-    autoFix ? setFixing(true) : setDetecting(true);
-    const { data, error } = await sb.rpc('admin_detect_data_anomalies', { p_auto_fix: autoFix });
-    const refused = rpcBodyError(data);
-    if (error || refused) {
-      toast(refused || t('comp.dataHealth.errorProcess', 'Erro ao processar anomalias.'), 'error');
-    } else {
-      const s = data?.summary || {};
-      toast(
-        autoFix
-          ? `${t('comp.dataHealth.fixesApplied', 'Correções aplicadas:')} ${s.fixed || 0} ${t('comp.dataHealth.fixed', 'corrigidas')}, ${s.pending || 0} ${t('comp.dataHealth.pendingCount', 'pendentes')}.`
-          : `${t('comp.dataHealth.detectionDone', 'Detecção concluída:')} ${(s.fixed || 0) + (s.pending || 0)} ${t('comp.dataHealth.anomaliesFound', 'anomalias encontradas')}.`,
-        'success'
-      );
-    }
-    setDetecting(false);
-    setFixing(false);
-    fetchReport();
-  };
-
   const handleResolve = async () => {
     if (!resolveId) return;
     const sb = getSb();
@@ -200,29 +169,36 @@ export default function DataHealthIsland() {
     return <div className="text-center py-8 text-[var(--text-muted)] text-sm animate-pulse">{t('comp.dataHealth.loading', 'Carregando data health...')}</div>;
   }
 
-  const summary = report?.summary || { total_pending: 0, total_fixed: 0, by_severity: {} };
+  const live = report?.live_detection || [];
   const pending = report?.pending || [];
-  const history = report?.history || [];
+  const severityLabel = (sev: string) => t(`comp.dataHealth.severity.${sev}`, sev);
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h2 className="text-lg font-extrabold text-navy">Data Health</h2>
-          <p className="text-xs text-[var(--text-secondary)]">{t('comp.dataHealth.subtitle', 'Detecção e correção automática de anomalias nos dados')}</p>
+          <h2 className="text-lg font-extrabold text-navy">{t('comp.dataHealth.title', 'Saúde dos dados')}</h2>
+          <p className="text-xs text-[var(--text-secondary)]">{t('comp.dataHealth.subtitle', 'O que está inconsistente nos dados agora. Esta tela só mostra: a correção é feita na tela de cada assunto.')}</p>
         </div>
-        <div className="flex gap-2">
-          <button onClick={() => handleDetect(false)} disabled={detecting}
+        <div className="flex items-center gap-3">
+          {report && (
+            <span className="text-[11px] text-[var(--text-muted)]">
+              {t('comp.dataHealth.checkedAt', 'Lido em')} {new Date(report.checked_at).toLocaleString()}
+            </span>
+          )}
+          <button onClick={() => fetchReport()} disabled={loading}
             className="px-3 py-2 rounded-lg border border-[var(--border-default)] text-[var(--text-primary)] text-xs font-semibold hover:bg-[var(--surface-hover)] cursor-pointer bg-transparent disabled:opacity-50">
-            {detecting ? '...' : t('comp.dataHealth.runDetection', 'Executar Detecção')}
-          </button>
-          <button onClick={() => handleDetect(true)} disabled={fixing}
-            className="px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:opacity-90 cursor-pointer border-0 disabled:opacity-50">
-            {fixing ? '...' : t('comp.dataHealth.autoFix', 'Corrigir Automáticas')}
+            {loading ? t('comp.dataHealth.refreshing', 'Lendo...') : t('comp.dataHealth.refresh', 'Ler de novo')}
           </button>
         </div>
       </div>
+
+      {loadError && (
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+          {t('comp.dataHealth.errorLoad', 'Erro ao carregar relatório: ')}{loadError}
+        </div>
+      )}
 
       {/* Schema Invariants (P168 R6) */}
       {invariants && invariants.alert_count > 0 && (
@@ -333,71 +309,65 @@ export default function DataHealthIsland() {
         </div>
       )}
 
-      {/* Summary Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {[
-          { title: 'Total Pending', value: summary.total_pending, accent: summary.total_pending > 0 ? 'text-amber-600' : 'text-emerald-600' },
-          { title: 'Total Fixed', value: summary.total_fixed, accent: 'text-emerald-600' },
-          { title: 'Critical', value: summary.by_severity?.critical || 0, accent: (summary.by_severity?.critical || 0) > 0 ? 'text-red-600' : 'text-[var(--text-primary)]' },
-          { title: 'Warnings', value: summary.by_severity?.warning || 0, accent: (summary.by_severity?.warning || 0) > 0 ? 'text-amber-600' : 'text-[var(--text-primary)]' },
-        ].map(card => (
-          <div key={card.title} className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-base)] p-3">
-            <div className="text-[10px] uppercase tracking-wide font-semibold text-[var(--text-secondary)]">{card.title}</div>
-            <div className={`text-2xl font-extrabold ${card.accent}`}>{card.value}</div>
+      {/* Leitura ao vivo */}
+      {report && (
+        <>
+          <div className="grid grid-cols-3 gap-3">
+            {([
+              ['critical', report.summary.live_critical, 'text-red-600'],
+              ['warning', report.summary.live_warning, 'text-amber-600'],
+              ['info', report.summary.live_info, 'text-blue-600'],
+            ] as const).map(([sev, value, accent]) => (
+              <div key={sev} className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-base)] p-3">
+                <div className="text-[10px] uppercase tracking-wide font-semibold text-[var(--text-secondary)]">{severityLabel(sev)}</div>
+                <div className={`text-2xl font-extrabold ${value > 0 ? accent : 'text-[var(--text-primary)]'}`}>{value}</div>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
 
-      {/* Pending */}
-      <div>
-        <h3 className="text-sm font-bold text-navy mb-2">{t('comp.dataHealth.pending', 'Pendentes')}</h3>
-        <div className="space-y-2">
-          {pending.length === 0 && <p className="text-xs text-[var(--text-muted)]">{t('comp.dataHealth.noPending', 'Nenhuma anomalia pendente.')}</p>}
-          {pending.map(a => {
-            const sc = SEVERITY_COLORS[a.severity] || SEVERITY_COLORS.info;
-            const label = ANOMALY_LABELS[a.anomaly_type] || a.anomaly_type;
-            return (
-              <div key={a.id} className={`flex items-start gap-3 p-3 rounded-xl border ${sc.border} ${sc.bg}`}>
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1 flex-wrap">
-                    <span className={`text-[10px] font-bold uppercase tracking-wide ${sc.text}`}>{label}</span>
-                    <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-semibold ${sc.text} ${sc.bg} border ${sc.border}`}>{a.severity}</span>
-                    {a.auto_fixable && <span className="text-[9px] px-1.5 py-0.5 rounded-full font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200">auto-fixable</span>}
+          <div>
+            <h3 className="text-sm font-bold text-navy mb-2">{t('comp.dataHealth.live', 'Encontrado agora')}</h3>
+            <div className="space-y-2">
+              {live.length === 0 && <p className="text-xs text-emerald-700 font-semibold">✓ {t('comp.dataHealth.liveClean', 'Nenhuma inconsistência encontrada.')}</p>}
+              {live.map(r => {
+                const sc = SEVERITY_COLORS[r.severity] || SEVERITY_COLORS.info;
+                return (
+                  <div key={r.rule} className={`flex items-center gap-3 p-3 rounded-xl border ${sc.border} ${sc.bg}`}>
+                    <span className={`text-xl font-extrabold min-w-[2.5rem] text-right ${sc.text}`}>{r.count}</span>
+                    <p className="flex-1 text-xs text-gray-900">{t(`comp.dataHealth.rule.${r.rule}`, r.description)}</p>
+                    <span className={`text-[10px] font-bold uppercase tracking-wide ${sc.text}`}>{severityLabel(r.severity)}</span>
                   </div>
-                  <p className="text-xs text-[var(--text-primary)]">{a.description}</p>
-                  <p className="text-[10px] text-[var(--text-muted)] mt-1">{new Date(a.detected_at).toLocaleString('pt-BR')}</p>
-                </div>
-                {!a.auto_fixable && (
+                );
+              })}
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Registradas por rotina, à espera de decisão de uma pessoa */}
+      {pending.length > 0 && (
+        <div>
+          <h3 className="text-sm font-bold text-navy mb-2">{t('comp.dataHealth.pending', 'Registradas, à espera de decisão')}</h3>
+          <div className="space-y-2">
+            {pending.map(a => {
+              const sc = SEVERITY_COLORS[a.severity] || SEVERITY_COLORS.info;
+              return (
+                <div key={a.id} className={`flex items-start gap-3 p-3 rounded-xl border ${sc.border} ${sc.bg}`}>
+                  <div className="flex-1">
+                    <span className={`text-[10px] font-bold uppercase tracking-wide ${sc.text}`}>{severityLabel(a.severity)}</span>
+                    <p className="text-xs text-gray-900">{a.description}</p>
+                    <p className="text-[10px] text-gray-600 mt-1">{new Date(a.detected_at).toLocaleString()}</p>
+                  </div>
                   <button onClick={() => { setResolveId(a.id); setResolveDesc(a.description); setResolveNotes(''); }}
-                    className="px-2 py-1 rounded-lg border border-[var(--border-default)] text-[10px] font-semibold cursor-pointer hover:bg-[var(--surface-hover)] bg-transparent text-[var(--text-primary)]">
+                    className="px-2 py-1 rounded-lg border border-gray-300 text-[10px] font-semibold cursor-pointer bg-transparent text-gray-900">
                     {t('comp.dataHealth.resolve', 'Resolver')}
                   </button>
-                )}
-              </div>
-            );
-          })}
+                </div>
+              );
+            })}
+          </div>
         </div>
-      </div>
-
-      {/* History */}
-      <div>
-        <h3 className="text-sm font-bold text-navy mb-2">{t('comp.dataHealth.history', 'Histórico')}</h3>
-        <div className="space-y-2">
-          {history.length === 0 && <p className="text-xs text-[var(--text-muted)]">{t('comp.dataHealth.noHistory', 'Nenhuma correção registrada.')}</p>}
-          {history.slice(0, 20).map((h, i) => {
-            const label = ANOMALY_LABELS[h.anomaly_type] || h.anomaly_type;
-            return (
-              <div key={i} className="flex items-center gap-3 p-2 rounded-lg bg-emerald-50/50 border border-emerald-100 text-xs">
-                <span className="text-emerald-600 font-semibold">{label}</span>
-                <span className="text-[var(--text-muted)] flex-1">{h.description?.substring(0, 80) || ''}</span>
-                <span className="text-[10px] text-[var(--text-muted)]">
-                  {h.fixed_by || 'auto'} · {h.fixed_at ? new Date(h.fixed_at).toLocaleString('pt-BR') : ''}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      )}
 
       {/* Resolve Modal */}
       {resolveId && (

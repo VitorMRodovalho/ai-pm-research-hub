@@ -167,7 +167,7 @@ Este doc é a **fonte canônica** para termos. Não decide o modelo XP (isso vai
 - **Internamente:** manter `meeting_action_items` (nome técnico inalterado)
 - **Externamente (UX/i18n):** "Ação" / "Ações" — qualquer string que use "atividade" para `meeting_action_items` deve migrar para "ação" (não há atualmente, validado por grep)
 
-**RPCs principais:** `create_action_item`, `resolve_action_item`, `manage_action_items`, `list_meeting_action_items`.
+**RPCs principais:** `create_action_item`, `resolve_action_item`, `list_meeting_action_items`.
 
 ---
 

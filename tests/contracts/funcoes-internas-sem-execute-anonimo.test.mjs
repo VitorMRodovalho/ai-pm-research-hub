@@ -5,6 +5,7 @@
  *   - a migration do lote 2c revoga o EXECUTE de PUBLIC e anon pela assinatura exata (revogar só de
  *     anon não basta: anon herda o EXECUTE de PUBLIC);
  *   - nenhuma migration posterior devolve EXECUTE a anon ou PUBLIC.
+ * submit_cpmai_mock_score e update_cpmai_progress sairam da lista: foram retiradas do banco (#3428).
  * get_cpmai_leaderboard fica fora de propósito: a W6b (#1383) a manteve com anon, como feed público.
  */
 
@@ -32,8 +33,6 @@ const ASSINATURAS = [
   'list_meeting_action_items(uuid, text, uuid, text, boolean)',
   'list_meetings_with_notes(integer, text, text, boolean, integer, integer)',
   'remove_publication_submission_author(uuid, uuid)',
-  'submit_cpmai_mock_score(uuid, integer, integer, integer, text, text)',
-  'update_cpmai_progress(uuid, text)',
   'update_publication_submission(uuid, text, text, text, text, date, date, date, date, numeric, numeric, text, text, text, uuid)',
   'update_publication_submission_status(uuid, public.submission_status, text)',
 ];

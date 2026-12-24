@@ -34817,14 +34817,6 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
-      admin_detect_data_anomalies: {
-        Args: { p_auto_fix: boolean }
-        Returns: Json
-      }
-      admin_force_tribe_selection: {
-        Args: { p_member_id: string; p_tribe_id: number }
-        Returns: Json
-      }
       admin_generate_volunteer_term: {
         Args: { p_member_id: string }
         Returns: Json
@@ -35032,10 +35024,6 @@ export type Database = {
         Args: { p_member_id: string; p_role?: string; p_tribe_id: number }
         Returns: Json
       }
-      admin_remove_tribe_selection: {
-        Args: { p_member_id: string }
-        Returns: Json
-      }
       admin_reopen_onboarding_step: {
         Args: { p_member_id: string; p_note: string; p_step_key: string }
         Returns: Json
@@ -35127,10 +35115,6 @@ export type Database = {
         }
         Returns: Json
       }
-      admin_set_tribe_active: {
-        Args: { p_is_active: boolean; p_reason: string; p_tribe_id: number }
-        Returns: Json
-      }
       admin_update_application: {
         Args: { p_application_id: string; p_data: Json }
         Returns: Json
@@ -35165,22 +35149,6 @@ export type Database = {
       }
       admin_update_setting: {
         Args: { p_key: string; p_new_value: Json; p_reason: string }
-        Returns: Json
-      }
-      admin_upsert_tribe: {
-        Args: {
-          p_drive_url: string
-          p_id: number
-          p_is_active: boolean
-          p_leader_member_id: string
-          p_meeting_link: string
-          p_miro_url: string
-          p_name: string
-          p_notes: string
-          p_quadrant: number
-          p_quadrant_name: string
-          p_whatsapp_url: string
-        }
         Returns: Json
       }
       admin_upsert_tribe_continuity_override: {
@@ -36083,7 +36051,6 @@ export type Database = {
         Args: { p_has_relation: boolean; p_interview_id: string }
         Returns: Json
       }
-      decrypt_sensitive: { Args: { val: string }; Returns: string }
       delete_board_item: {
         Args: { p_item_id: string; p_reason?: string }
         Returns: undefined
@@ -36228,7 +36195,6 @@ export type Database = {
         Args: { p_emails: string[]; p_include_unsubscribed?: boolean }
         Returns: string[]
       }
-      encrypt_sensitive: { Args: { val: string }; Returns: string }
       end_selection_evaluator: {
         Args: { p_member_id: string; p_reason: string }
         Returns: Json
@@ -36255,15 +36221,6 @@ export type Database = {
           p_opportunity_id: string
           p_rows: Json
           p_snapshot_date?: string
-        }
-        Returns: Json
-      }
-      enroll_in_cpmai_course: {
-        Args: {
-          p_ai_experience?: string
-          p_course_id: string
-          p_domains_of_interest?: number[]
-          p_motivation?: string
         }
         Returns: Json
       }
@@ -36307,7 +36264,6 @@ export type Database = {
         Args: { p_chapter?: string; p_cycle_code?: string; p_tribe_id?: number }
         Returns: Json
       }
-      exec_skills_radar: { Args: Record<PropertyKey, never>; Returns: Json }
       exec_tribe_dashboard: {
         Args: { p_cycle?: string; p_tribe_id: number }
         Returns: Json
@@ -36760,10 +36716,6 @@ export type Database = {
           paid_by: string
           submission_title: string
         }[]
-      }
-      get_cpmai_admin_dashboard: {
-        Args: { p_course_id?: string }
-        Returns: Json
       }
       get_cpmai_certified_goal_count: {
         Args: { p_year?: number }
@@ -38985,10 +38937,6 @@ export type Database = {
         Args: { p_ip?: unknown; p_token: string; p_ua?: string }
         Returns: Json
       }
-      manage_action_items: {
-        Args: { p_event_id: string; p_items: Json }
-        Returns: Json
-      }
       manage_initiative_engagement: {
         Args: {
           p_action: string
@@ -39265,10 +39213,6 @@ export type Database = {
         }
         Returns: Json
       }
-      platform_activity_summary: {
-        Args: Record<PropertyKey, never>
-        Returns: Json
-      }
       portfolio_suggest_item_type: {
         Args: { p_tags?: string[]; p_title: string }
         Returns: string
@@ -39363,16 +39307,6 @@ export type Database = {
       publish_board_item_from_curation: {
         Args: { p_item_id: string }
         Returns: string
-      }
-      publish_comms_metrics_batch: {
-        Args: { p_metric_date?: string; p_source?: string }
-        Returns: {
-          batch_id: string
-          published_at: string
-          published_rows: number
-          source: string
-          target_date: string
-        }[]
       }
       purge_expired_logs: {
         Args: { p_dry_run?: boolean; p_limit?: number }
@@ -40078,10 +40012,6 @@ export type Database = {
         Args: { p_application_id: string }
         Returns: Json
       }
-      send_attendance_reminders: {
-        Args: Record<PropertyKey, never>
-        Returns: Json
-      }
       send_attendance_reminders_cron: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -40243,17 +40173,6 @@ export type Database = {
       }
       submit_chapter_need: {
         Args: { p_category: string; p_description?: string; p_title: string }
-        Returns: Json
-      }
-      submit_cpmai_mock_score: {
-        Args: {
-          p_correct_answers?: number
-          p_course_id: string
-          p_mock_source?: string
-          p_notes?: string
-          p_score_pct: number
-          p_total_questions?: number
-        }
         Returns: Json
       }
       submit_curation_review: {
@@ -40516,10 +40435,6 @@ export type Database = {
           p_text?: string
         }
         Returns: undefined
-      }
-      update_cpmai_progress: {
-        Args: { p_module_id: string; p_status: string }
-        Returns: Json
       }
       update_event: {
         Args: {

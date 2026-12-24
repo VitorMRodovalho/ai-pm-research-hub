@@ -202,7 +202,6 @@ test('V. anon sem EXECUTE e authenticated com EXECUTE nas 23', { skip }, async (
 
 // Escritoras sem o portão no corpo, cada uma com o motivo. Fora daqui, toda escritora acusada reprova.
 const EXCECOES = {
-  admin_detect_data_anomalies: 'só manage_platform, que vê toda iniciativa (ADR-0105)',
   place_responsibility_handoff: 'só manage_platform ou service, que vê toda iniciativa (ADR-0105)',
   admin_offboard_member: 'ciclo de vida do membro (manage_member): reatribui os cards de quem sai',
   create_external_speaker_engagement: 'escreve só no quadro que a própria chamada cria',
@@ -216,7 +215,6 @@ const EXCECOES = {
   convert_proposal_to_webinar: 'webinar, sem card no argumento',
   increment_publication_view: 'contador de publicação pública, sem card no argumento',
   link_webinar_event: 'webinar e evento, sem card no argumento',
-  manage_action_items: 'itens de ação de evento, sem card no argumento',
   register_event_showcase: 'vitrine de evento, sem card no argumento',
   remove_event_showcase: 'vitrine de evento, sem card no argumento',
   resolve_action_item: 'item de ação de evento, sem card no argumento',
