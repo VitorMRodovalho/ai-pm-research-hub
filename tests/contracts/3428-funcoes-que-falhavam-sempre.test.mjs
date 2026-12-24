@@ -1,7 +1,7 @@
 /**
  * Seis funções falhavam sempre que chamadas (#3428): citavam coluna, campo ou tipo que não existe, e o Postgres só
  * reclama na hora da chamada. Cada asserção olha a ÚLTIMA definição nas migrations, no trecho que falhava.
- * Para varrer o banco inteiro: scripts/audit-funcoes-quebradas.sql.
+ * Para varrer o banco inteiro: select public._audit_plpgsql_errors() (rotina diaria em 3428-plpgsql-check-diario).
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
