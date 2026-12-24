@@ -1,6 +1,7 @@
 /**
- * Doze funcoes de escrita quebradas foram retiradas (#3419). Uma dizia ter feito backup sem fazer; tres sempre
- * falhavam; seis gravavam em tabelas que nao existem mais (mesmo caso da ADR-0029); duas eram da antiga tribo de comunicacao. Recriar qualquer uma pede decisao nova: a ultima palavra das migrations tem de ser o DROP.
+ * Funcoes quebradas ou sem uso foram retiradas (#3419, #3428). Das doze primeiras, uma dizia ter feito backup sem fazer; tres sempre
+ * falhavam; seis gravavam em tabelas que nao existem mais (mesmo caso da ADR-0029); duas eram da antiga tribo de comunicacao. As dezesseis seguintes nao tinham chamador, e
+ * admin_detect_data_anomalies desfaria mudancas de tribo feitas depois da ultima selecao. Recriar qualquer uma pede decisao nova: a ultima palavra das migrations tem de ser o DROP.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,6 +16,10 @@ const RETIRADAS = [
   'admin_start_ingestion_batch', 'admin_finalize_ingestion_batch', 'admin_map_notion_item_to_board',
   'admin_link_board_to_legacy_tribe', 'admin_link_member_to_legacy_tribe', 'admin_upsert_legacy_tribe',
   'admin_link_communication_boards', 'admin_ensure_communication_tribe',
+  'admin_detect_data_anomalies', 'enroll_in_cpmai_course', 'submit_cpmai_mock_score', 'update_cpmai_progress',
+  'get_cpmai_admin_dashboard', 'exec_skills_radar', 'platform_activity_summary', 'publish_comms_metrics_batch',
+  'encrypt_sensitive', 'decrypt_sensitive', 'admin_upsert_tribe', 'admin_set_tribe_active',
+  'admin_force_tribe_selection', 'admin_remove_tribe_selection', 'send_attendance_reminders', 'manage_action_items',
 ];
 for (const f of RETIRADAS) {
   test(`${f}: a ultima migration que a define e a que a retira`, () => {
