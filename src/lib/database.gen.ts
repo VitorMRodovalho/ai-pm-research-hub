@@ -34821,15 +34821,6 @@ export type Database = {
         Args: { p_auto_fix: boolean }
         Returns: Json
       }
-      admin_ensure_communication_tribe: {
-        Args: {
-          p_name: string
-          p_notes: string
-          p_quadrant: number
-          p_quadrant_name: string
-        }
-        Returns: Json
-      }
       admin_force_tribe_selection: {
         Args: { p_member_id: string; p_tribe_id: number }
         Returns: Json
@@ -34858,10 +34849,6 @@ export type Database = {
       }
       admin_inactivate_member: {
         Args: { p_member_id: string; p_reason?: string }
-        Returns: Json
-      }
-      admin_link_communication_boards: {
-        Args: { p_tribe_id?: number }
         Returns: Json
       }
       admin_list_archived_board_items: {

@@ -321,8 +321,6 @@ test('tribe catalog supports dynamic runtime entries and explicit active status'
   assert.equal(lineageMigration.includes('create or replace function public.admin_list_tribe_lineage('), true);
   assert.equal(communicationMigration.includes('alter table public.project_boards'), true);
   assert.equal(communicationMigration.includes('add column if not exists domain_key text'), true);
-  assert.equal(communicationMigration.includes('create or replace function public.admin_ensure_communication_tribe('), true);
-  assert.equal(communicationMigration.includes('create or replace function public.admin_link_communication_boards('), true);
 });
 
 test('analytics v2 grants readonly access without widening admin actions and ships staged metric contracts', () => {

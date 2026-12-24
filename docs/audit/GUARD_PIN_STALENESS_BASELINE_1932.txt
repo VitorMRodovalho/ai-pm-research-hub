@@ -166,9 +166,7 @@ tests/ui-stabilization.test.mjs|admin_archive_project_board
 tests/ui-stabilization.test.mjs|admin_check_ingestion_source_timeout
 tests/ui-stabilization.test.mjs|admin_data_quality_audit
 tests/ui-stabilization.test.mjs|admin_detect_board_taxonomy_drift
-tests/ui-stabilization.test.mjs|admin_ensure_communication_tribe
 tests/ui-stabilization.test.mjs|admin_get_ingestion_source_policy
-tests/ui-stabilization.test.mjs|admin_link_communication_boards
 tests/ui-stabilization.test.mjs|admin_list_archived_board_items
 tests/ui-stabilization.test.mjs|admin_list_tribe_lineage
 tests/ui-stabilization.test.mjs|admin_list_tribes
