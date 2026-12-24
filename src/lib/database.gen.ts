@@ -33628,6 +33628,7 @@ export type Database = {
           title: string
         }[]
       }
+      _audit_plpgsql_errors: { Args: Record<PropertyKey, never>; Returns: Json }
       _audit_preview_gate_eligibles_drift: {
         Args: Record<PropertyKey, never>
         Returns: Json
