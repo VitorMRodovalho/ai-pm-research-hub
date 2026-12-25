@@ -342,7 +342,7 @@ const CAMPAIGNS_I18N = {
     recipColName: 'Nome', recipColRole: 'Papel', recipColStatus: 'Status',
     recipColOpens: 'Aberturas', recipColClicks: 'Cliques',
     bouncesSuffix: 'bounce(s)', complainedSuffix: 'reclamação(ões)',
-    recipientsLegend: '🟢 Clicou · 🟡 Abriu · 🔵 Entregue · ⚪ Enviado · 🔴 Bounce',
+    recipientsLegend: '🟢 Clicou · 🟡 Abriu · 🤖 Só abertura automática · 🔵 Entregue · ⚪ Enviado · 🔴 Bounce',
     noResults: 'Nenhum resultado encontrado.',
   };
 
@@ -811,7 +811,7 @@ const CAMPAIGNS_I18N = {
     const funnelSteps = [
       { label: _i18n('ai18n-c-fsent', 'Enviados'), count: f.total || 0, rate: '', color: 'status-info' },
       { label: _i18n('ai18n-c-fdelivered', 'Entregues'), count: f.delivered || 0, rate: rates.delivery_rate ? `${rates.delivery_rate}%` : '', color: 'status-success' },
-      { label: _i18n('ai18n-c-fopened', 'Abriram'), count: f.opened || 0, rate: rates.open_rate ? `${rates.open_rate}%` : '', color: 'status-warning' },
+      { label: _i18n('ai18n-c-fopened', 'Abriram'), count: f.human_opened || 0, rate: rates.open_rate ? `${rates.open_rate}%` : '', color: 'status-warning' },
       { label: _i18n('ai18n-c-fclicked', 'Clicaram'), count: f.clicked || 0, rate: rates.click_rate ? `${rates.click_rate}%` : '', color: 'status-accent' },
     ];
     funnelEl.innerHTML = funnelSteps.map(s => `
@@ -861,7 +861,7 @@ const CAMPAIGNS_I18N = {
     const recipients = data.recipients || [];
     const recipEl = document.getElementById('analytics-recipients')!;
     const statusIcons: Record<string, string> = {
-      clicked: '🟢', opened: '🟡', delivered: '🔵', sent: '⚪', bounced: '🔴', complained: '⚠️',
+      clicked: '🟢', opened: '🟡', bot_opened: '🤖', delivered: '🔵', sent: '⚪', bounced: '🔴', complained: '⚠️',
     };
     if (recipients.length > 0) {
       recipEl.innerHTML = `<table class="w-full text-sm">

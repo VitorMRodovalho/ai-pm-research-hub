@@ -4577,7 +4577,7 @@ const enUS: Record<string, string> = {
   'campaigns.recipients.colClicks': 'Clicks',
   'campaigns.bouncesSuffix': 'bounce(s)',
   'campaigns.complainedSuffix': 'complaint(s)',
-  'campaigns.recipientsLegend': '🟢 Clicked · 🟡 Opened · 🔵 Delivered · ⚪ Sent · 🔴 Bounce',
+  'campaigns.recipientsLegend': '🟢 Clicked · 🟡 Opened · 🤖 Automatic open only · 🔵 Delivered · ⚪ Sent · 🔴 Bounce',
 
   // ── Blog ──
   'blog.title': 'Blog',

@@ -33981,6 +33981,18 @@ export type Database = {
         Args: { p_closing_now: boolean; p_revocation_id: string }
         Returns: boolean
       }
+      _email_open_is_automatic: {
+        Args: {
+          p_delivered_at: string
+          p_opened_at: string
+          p_user_agent: string
+        }
+        Returns: boolean
+      }
+      _email_opens_only_automatic: {
+        Args: { p_resend_id: string }
+        Returns: boolean
+      }
       _enqueue_engagement_welcome: {
         Args: { p_engagement_id: string }
         Returns: undefined

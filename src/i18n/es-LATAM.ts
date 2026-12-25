@@ -4577,7 +4577,7 @@ const esLATAM: Record<string, string> = {
   'campaigns.recipients.colClicks': 'Clics',
   'campaigns.bouncesSuffix': 'rebote(s)',
   'campaigns.complainedSuffix': 'reclamo(s)',
-  'campaigns.recipientsLegend': '🟢 Clic · 🟡 Abrió · 🔵 Entregado · ⚪ Enviado · 🔴 Rebote',
+  'campaigns.recipientsLegend': '🟢 Clic · 🟡 Abrió · 🤖 Solo apertura automática · 🔵 Entregado · ⚪ Enviado · 🔴 Rebote',
 
   // ── Blog ──
   'blog.title': 'Blog',
