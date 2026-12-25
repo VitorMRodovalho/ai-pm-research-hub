@@ -124,22 +124,28 @@ const CHANNEL_ICON: Record<ChannelKey, { label: string; path: string }> = {
       if (localStorage.getItem('preferred_language')) return;
       var path = window.location.pathname;
       if (path.startsWith('/en/') || path.startsWith('/es/')) return;
+      // #3432: o endereço segue inteiro (marca de campanha, código, #âncora); só `lang` sai, porque virou prefixo
+      function go(lang) {
+        localStorage.setItem('preferred_language', lang);
+        var query = new URLSearchParams(window.location.search);
+        query.delete('lang');
+        var search = query.toString();
+        window.location.href = '/' + lang + '/' + path.replace(/^\//, '') + (search ? '?' + search : '') + window.location.hash;
+      }
       // Check URL param override
       var urlLang = new URLSearchParams(window.location.search).get('lang');
       if (urlLang) {
-        if (urlLang === 'en') { localStorage.setItem('preferred_language', 'en'); window.location.href = '/en/' + path.replace(/^\//, ''); return; }
-        if (urlLang === 'es') { localStorage.setItem('preferred_language', 'es'); window.location.href = '/es/' + path.replace(/^\//, ''); return; }
+        if (urlLang === 'en') { go('en'); return; }
+        if (urlLang === 'es') { go('es'); return; }
         localStorage.setItem('preferred_language', 'pt');
         return;
       }
       // Auto-detect from browser
       var browserLang = (navigator.language || '').slice(0, 2);
       if (browserLang === 'en') {
-        localStorage.setItem('preferred_language', 'en');
-        window.location.href = '/en/' + path.replace(/^\//, '');
+        go('en');
       } else if (browserLang === 'es') {
-        localStorage.setItem('preferred_language', 'es');
-        window.location.href = '/es/' + path.replace(/^\//, '');
+        go('es');
       } else {
         localStorage.setItem('preferred_language', 'pt');
       }

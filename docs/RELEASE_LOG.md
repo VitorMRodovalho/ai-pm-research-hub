@@ -11,6 +11,7 @@
 - Migration `20261225230236`: `source` aceita só os canais previstos.
 - Rota `POST /api/campaign-visit` e script no layout: contam após 2 segundos de página visível. Não usam IP, navegador, cookie nem membro; por isso a rota não usa o limite por IP, e os tetos ficam no banco.
 - Política de privacidade v2.5, seção 10, nos três idiomas.
+- Redirecionamento por idioma do navegador (primeira visita em inglês ou espanhol) passa a manter parâmetros e âncora; antes descartava os dois.
 - Limite: páginas `/en/*` e `/es/*` que só redirecionam perdem a marca. Em divulgação, use `?lang=` no endereço principal.
 
 ### Validation
