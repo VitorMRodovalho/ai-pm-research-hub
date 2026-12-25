@@ -1,5 +1,19 @@
 # Release Log
 
+## 2026-12-25 - Medição de campanhas: abertura e entrega (#3432, #3433, #3434)
+
+### Scope
+Dois números de `/admin/campaigns` mudam de significado. Não compare valores anotados antes desta data com os de depois; o histórico na tela já está recalculado.
+
+### Delivered
+- Migration `20261225145921`: abertura automática passa a ser classificada por mensagem, pelo horário e pelo agente do evento. `bot_suspected` = só houve abertura automática e nenhum clique. Aberturas sem evento guardado ficam com a marca antiga.
+- Migration `20261225174936`: "entregue" nos relatórios = `campaign_recipients.delivered_at` (evento `email.delivered`). `delivered` = aceite do provedor e trava de reenvio, sem mudança. `campaign_sends.delivered_count` recalculado.
+- EF `resend-webhook`: lê o agente em `data.open.userAgent`.
+
+### Validation
+- Corpo das funções no banco conferido por md5 com a migration; `delivered_count` sem divergência de `delivered_at`; nenhuma linha enviada com a trava desligada.
+- `tests/contracts/campaign-analytics.test.mjs`, com mutação que reprova cada asserção nova.
+
 ## 2026-06-13 - Queue hardening: #234/#625/#630/#633/#638/#639/#640/#641/#642/#645/#646/#670
 
 ### Scope
