@@ -314,6 +314,32 @@ const CHANNEL_ICON: Record<ChannelKey, { label: string; path: string }> = {
     })();
   </script>
 
+  <!-- #3432: visita por campanha, sem identificação. Só com utm_campaign no endereço e após 2 s de página visível. -->
+  <script>
+    import { campaignVisit } from '../lib/campaignVisit';
+    (() => {
+      const visit = campaignVisit(location.pathname, location.search);
+      if (!visit || navigator.webdriver) return;
+      // só campanha e canal seguem: outro parâmetro do endereço (e-mail, código) não sai da página
+      const search = `?${new URLSearchParams({ utm_campaign: visit.campaign, utm_source: visit.source })}`;
+      const body = JSON.stringify({ pathname: visit.path, search });
+      let timer = 0;
+      const arm = () => {
+        clearTimeout(timer);
+        if (document.visibilityState !== 'visible') return;
+        timer = window.setTimeout(() => {
+          document.removeEventListener('visibilitychange', arm);
+          fetch('/api/campaign-visit', {
+            method: 'POST', body, keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer',
+            headers: { 'Content-Type': 'application/json' },
+          }).catch(() => {});
+        }, 2000);
+      };
+      document.addEventListener('visibilitychange', arm);
+      arm();
+    })();
+  </script>
+
   <!-- Help Floating Button (authenticated users only, rendered client-side) -->
   <HelpFloatingButton client:load locale={lang} />
 

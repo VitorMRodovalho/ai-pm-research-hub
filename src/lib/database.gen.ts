@@ -5742,6 +5742,31 @@ export type Database = {
         }
         Relationships: []
       }
+      campaign_visit_daily: {
+        Row: {
+          campaign: string
+          day: string
+          path: string
+          source: string
+          visits: number
+        }
+        ComputedFields: never
+        Insert: {
+          campaign: string
+          day: string
+          path: string
+          source: string
+          visits?: number
+        }
+        Update: {
+          campaign?: string
+          day?: string
+          path?: string
+          source?: string
+          visits?: number
+        }
+        Relationships: []
+      }
       certificates: {
         Row: {
           content_snapshot: Json | null
@@ -33775,6 +33800,10 @@ export type Database = {
         Args: { p_email: string }
         Returns: boolean
       }
+      _campaign_label: {
+        Args: { p_category: string; p_slug: string; p_source: string }
+        Returns: string
+      }
       _can_anywhere: {
         Args: { p_action: string; p_person_id: string }
         Returns: boolean
@@ -39421,6 +39450,10 @@ export type Database = {
           should_audit: boolean
           suppressed: boolean
         }[]
+      }
+      record_campaign_visit: {
+        Args: { p_campaign: string; p_path: string; p_source: string }
+        Returns: undefined
       }
       record_certificate_download: {
         Args: { p_cert_id: string }

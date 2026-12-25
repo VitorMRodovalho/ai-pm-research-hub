@@ -1,5 +1,22 @@
 # Release Log
 
+## 2026-12-25 - Visitas por campanha, sem identificação (#3432, #3435)
+
+### Scope
+`/admin/campaigns` passa a mostrar as visitas ao portal vindas de links de campanha. São visitas, não pessoas, e somam todos os envios e canais da mesma campanha. Não há dado anterior a 25/12/2026.
+
+### Delivered
+- EF `send-campaign` v48: links do portal em comunicados e newsletters levam `utm_source`, `utm_medium` e `utm_campaign`.
+- Migration `20261225210342`: tabela `campaign_visit_daily` (dia, campanha, canal, página, total), `record_campaign_visit` só para `service_role`, e o bloco `visits` em `get_campaign_analytics`.
+- Migration `20261225230236`: `source` aceita só os canais previstos.
+- Rota `POST /api/campaign-visit` e script no layout: contam após 2 segundos de página visível. Não usam IP, navegador, cookie nem membro; por isso a rota não usa o limite por IP, e os tetos ficam no banco.
+- Política de privacidade v2.5, seção 10, nos três idiomas.
+- Limite: páginas `/en/*` e `/es/*` que só redirecionam perdem a marca. Em divulgação, use `?lang=` no endereço principal.
+
+### Validation
+- Migration conferida por md5 com o banco; soma, canal, rótulo inventado e teto de páginas exercidos em transação desfeita.
+- `tests/contracts/3432-contador-de-visitas.test.mjs`, com mutação que reprova cada asserção.
+
 ## 2026-12-25 - Medição de campanhas: abertura e entrega (#3432, #3433, #3434)
 
 ### Scope

@@ -4140,7 +4140,7 @@ const enUS: Record<string, string> = {
   // ── Privacy Policy v2.0 (GC-080 LGPD Rewrite) ──
   'privacy.pageTitle': 'Privacy Policy — AI & PM Research Hub',
   'privacy.title': 'Privacy Policy and Data Protection',
-  'privacy.version': 'v2.4',
+  'privacy.version': 'v2.5',
   'privacy.lastUpdated': 'Last updated',
 
   // S1 — Data Controller
@@ -4361,6 +4361,7 @@ const enUS: Record<string, string> = {
   'privacy.s10track.sentry': 'Sentry (error monitoring): Captures runtime errors for diagnostics. PII is automatically removed before submission.',
   'privacy.s10track.activity': 'Activity tracking (identified): The platform records pages visited, last access, and daily sessions linked to the authenticated member. This data is used for the platform adoption dashboard and is NOT shared with third parties.',
   'privacy.s10track.email': 'Email tracking: Emails sent by the platform may contain tracking pixels that record whether the email was opened and whether links were clicked. This data is used to measure communication effectiveness.',
+  'privacy.s10track.campaign': 'Visit count by campaign (no identification): when you reach the site through a Núcleo promotional link, we add one visit to that campaign’s total, by day, channel and page. We do not use cookies for this, and we do not store your IP address, your browser or any data that identifies you.',
   'privacy.s10track.youtube': 'YouTube video on the home page: the player only loads when you click to watch, from the youtube-nocookie.com domain (the YouTube privacy-enhanced mode). Nothing is loaded from YouTube before the click. After the click, playback follows the Google privacy policy.',
   'privacy.s10track.noAds': 'We do not use advertising, remarketing, or third-party tracking cookies for commercial purposes.',
 
@@ -7237,6 +7238,10 @@ const enUS: Record<string, string> = {
   'admin.campaigns.funnelDelivered': 'Delivered',
   'admin.campaigns.funnelOpened': 'Opened',
   'admin.campaigns.funnelClicked': 'Clicked',
+  'admin.campaigns.funnelVisits': 'Campaign visits',
+  'admin.campaigns.visitsNotMeasured': 'not measured',
+  'admin.campaigns.visitsSince': 'since {d}',
+  'admin.campaigns.visitsOther': 'other',
 
   'tribe.contextSwitch': 'Switch',
   'tribe.attendanceByMember': 'Attendance by Member',
