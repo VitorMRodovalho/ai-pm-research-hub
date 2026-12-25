@@ -6,6 +6,7 @@ import { suppressedAmong, normalizeEmail } from '../_shared/suppression.ts'
 import { escapeHtml, renderFreeform, resolveReplyTo } from '../_shared/freeform-message.ts'
 import { buildAgendaIcs, icsAttachment, langFromKey, renderAgendaGuestMessage } from '../_shared/agenda-guest-invite.ts'
 import { loadTermAttachment } from '../_shared/term-delivery.ts'
+import { campaignLabel, markCampaignLinks } from '../_shared/campaign-links.ts'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -100,6 +101,7 @@ Deno.serve(async (req) => {
     ])
     const replyTo = resolveReplyTo(themeRow?.reply_to, typeof defaultReply?.value === 'string' ? defaultReply.value : null)
     const isFreeform = send.audience_filter?.freeform === true
+    const utmLabel = campaignLabel({ category: tmpl.category, source: send.audience_filter?.source, templateSlug: tmpl.slug })
     // #2023: via assinada do Termo de Voluntariado, com o PDF do certificado em anexo
     const isTermDelivery = send.audience_filter?.source === 'term_delivery'
     // #2593: convite/cancelamento ao convidado externo da Agenda Viva (valores escapados + anexo ICS)
@@ -418,6 +420,9 @@ Deno.serve(async (req) => {
         errors.push(`${toEmail}: unresolved_placeholder`)
         continue
       }
+
+      // #3432: depois de todas as substituições, para ver a URL final (e pular a que tem token)
+      html = markCampaignLinks(html, utmLabel)
 
       // Send via Resend
       try {
