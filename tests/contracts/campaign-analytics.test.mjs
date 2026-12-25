@@ -122,6 +122,31 @@ test('#3432: o numero de "Abriram" e a taxa ao lado medem a mesma coisa', () => 
   assert.match(page, /'ai18n-c-fopened', 'Abriram'\), count: f\.human_opened \|\| 0, rate: rates\.open_rate \?/);
 });
 
+test('#3432: "entregue" nos relatorios e a entrega confirmada, nao o aceite do envio', () => {
+  const corpo = (f) => maskLineComments(latestFunctionCapture(ROOT, f).block);
+  const analytics = corpo('get_campaign_analytics');
+  assert.doesNotMatch(analytics, /\bdelivered\s*=\s*true|\bdelivered\s+IS\s+TRUE/i);
+  assert.match(analytics, /'delivered', \(SELECT count\(\*\) FROM campaign_recipients WHERE send_id = p_send_id AND delivered_at IS NOT NULL\)/);
+  assert.match(corpo('admin_get_campaign_stats'), /'delivered_count', \(SELECT COUNT\(\*\) FROM public\.campaign_recipients WHERE send_id = cs\.id AND delivered_at IS NOT NULL\)/);
+  assert.match(corpo('process_email_webhook'), /delivered_count = \(SELECT count\(\*\) FROM campaign_recipients WHERE send_id = v_send_id AND delivered_at IS NOT NULL\)/);
+});
+
+test('#3432: `delivered` continua sendo a trava de reenvio, gravada no aceite', () => {
+  // Trocar a trava por delivered_at faria a fila reenviar para quem devolveu ou ainda nao confirmou.
+  const ef = maskJsComments(readFile('supabase/functions/send-campaign/index.ts'));
+  assert.match(ef, /if \(res\.ok\) \{[\s\S]{0,400}?update\(\{\s+delivered: true,/);
+  assert.match(ef, /if \(r\.unsubscribed \|\| r\.delivered\) continue/);
+  const fila = maskLineComments(latestFunctionCapture(ROOT, 'process_pending_email_queue').block);
+  assert.match(fila, /cr\.delivered = false AND cr\.unsubscribed = false/);
+});
+
+test('#3432: as telas por pessoa so dizem "Entregue" com a confirmacao', () => {
+  const painel = maskJsComments(readFile('src/components/admin/members/MemberCommunicationsPanel.tsx'));
+  assert.match(painel, /if \(r\.delivered_at\) return 'delivered';\s+if \(r\.delivered\) return 'sent';/);
+  const selecao = maskJsComments(readFile('src/pages/admin/selection.astro'));
+  assert.match(selecao, /c\.recipient_bounced_at \? 'Bounced' : c\.recipient_delivered_at \? 'Entregue' : \(c\.recipient_delivered \? 'Enviado'/);
+});
+
 test('get_campaign_analytics RPC exists and requires admin', () => {
   const mig = readFile('supabase/migrations/20260319100061_w_camp_analytics_resend_webhooks.sql');
   assert.ok(mig.includes('get_campaign_analytics'), 'Must create get_campaign_analytics RPC');

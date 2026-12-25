@@ -7338,6 +7338,7 @@ const enUS: Record<string, string> = {
   'comp.memberDetail.comms.st.clicked': "Clicked",
   'comp.memberDetail.comms.st.opened': "Opened",
   'comp.memberDetail.comms.st.delivered': "Delivered",
+  'comp.memberDetail.comms.st.sent': "Sent, not confirmed",
   'comp.memberDetail.comms.st.deferred': "Deferred",
   'comp.memberDetail.comms.st.pending': "Queued",
   'comp.memberDetail.comms.st.failed': "Failed",

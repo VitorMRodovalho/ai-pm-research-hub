@@ -7339,6 +7339,7 @@ const esLATAM: Record<string, string> = {
   'comp.memberDetail.comms.st.clicked': "Clic",
   'comp.memberDetail.comms.st.opened': "Abierto",
   'comp.memberDetail.comms.st.delivered': "Entregado",
+  'comp.memberDetail.comms.st.sent': "Enviado, sin confirmación",
   'comp.memberDetail.comms.st.deferred': "Aplazado",
   'comp.memberDetail.comms.st.pending': "En cola",
   'comp.memberDetail.comms.st.failed': "Falló",
