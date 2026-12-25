@@ -282,7 +282,7 @@ const CAMPAIGNS_I18N = {
             <!-- Funnel -->
             <div>
               <h3 class="text-sm font-semibold text-[var(--fg-muted)] uppercase tracking-wider mb-3">{t('campaigns.funnel', lang)}</h3>
-              <div id="analytics-funnel" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+              <div id="analytics-funnel" class="grid grid-cols-2 sm:grid-cols-5 gap-3"></div>
               <div id="analytics-bounces" class="mt-2"></div>
             </div>
             <!-- By Role -->
@@ -307,6 +307,10 @@ const CAMPAIGNS_I18N = {
   <span id="ai18n-c-fdelivered" class="hidden">{t('admin.campaigns.funnelDelivered', lang)}</span>
   <span id="ai18n-c-fopened" class="hidden">{t('admin.campaigns.funnelOpened', lang)}</span>
   <span id="ai18n-c-fclicked" class="hidden">{t('admin.campaigns.funnelClicked', lang)}</span>
+  <span id="ai18n-c-fvisits" class="hidden">{t('admin.campaigns.funnelVisits', lang)}</span>
+  <span id="ai18n-c-vnot" class="hidden">{t('admin.campaigns.visitsNotMeasured', lang)}</span>
+  <span id="ai18n-c-vsince" class="hidden">{t('admin.campaigns.visitsSince', lang)}</span>
+  <span id="ai18n-c-vother" class="hidden">{t('admin.campaigns.visitsOther', lang)}</span>
 </AdminLayout>
 
 <script is:inline define:vars={{ CAMPAIGNS_I18N }}>
@@ -808,15 +812,26 @@ const CAMPAIGNS_I18N = {
     const rates = data.rates || {};
     const funnelEl = document.getElementById('analytics-funnel')!;
     const _i18n = (id: string, fallback: string) => document.getElementById(id)?.textContent || fallback;
+    // #3432: visitas somam todos os envios e canais da campanha. Enviada antes da contagem e sem visita = não medido.
+    const v = data.visits || {};
+    const since = v.measured_from ? new Date(`${v.measured_from}T12:00:00`).toLocaleDateString('pt-BR') : '';
+    const sentAt = new Date(send?.sent_at || send?.created_at || 0);
+    const early = !since || sentAt < new Date(`${v.measured_from}T00:00:00-03:00`);
+    const measured = Boolean(v.campaign) && (!early || Number(v.total) > 0);
+    const channelNames: Record<string, string> = { email: 'E-mail', linkedin: 'LinkedIn', instagram: 'Instagram', whatsapp: 'WhatsApp', youtube: 'YouTube', outro: _i18n('ai18n-c-vother', 'outros') };
+    const channels = Object.entries(v.by_channel || {}).sort((a: any, b: any) => b[1] - a[1])
+      .map(([k, n]) => `${channelNames[k] || channelNames.outro}: ${Number(n)}`);
+    if (measured && early) channels.push(_i18n('ai18n-c-vsince', 'desde {d}').replace('{d}', since));
     const funnelSteps = [
       { label: _i18n('ai18n-c-fsent', 'Enviados'), count: f.total || 0, rate: '', color: 'status-info' },
       { label: _i18n('ai18n-c-fdelivered', 'Entregues'), count: f.delivered || 0, rate: rates.delivery_rate ? `${rates.delivery_rate}%` : '', color: 'status-success' },
       { label: _i18n('ai18n-c-fopened', 'Abriram'), count: f.human_opened || 0, rate: rates.open_rate ? `${rates.open_rate}%` : '', color: 'status-warning' },
       { label: _i18n('ai18n-c-fclicked', 'Clicaram'), count: f.clicked || 0, rate: rates.click_rate ? `${rates.click_rate}%` : '', color: 'status-accent' },
+      { label: _i18n('ai18n-c-fvisits', 'Visitas da campanha'), count: measured ? Number(v.total) : _i18n('ai18n-c-vnot', 'não medido'), rate: measured ? channels.join(' · ') : '', color: 'status-info' },
     ];
     funnelEl.innerHTML = funnelSteps.map(s => `
       <div class="rounded-xl border p-4 text-center" style="background:var(--${s.color}-bg);color:var(--${s.color}-text);border-color:var(--${s.color}-border)">
-        <div class="text-2xl font-bold">${s.count}</div>
+        <div class="${typeof s.count === 'number' ? 'text-2xl' : 'text-base'} font-bold">${s.count}</div>
         <div class="text-xs font-semibold mt-1">${s.label}</div>
         ${s.rate ? `<div class="text-xs opacity-70 mt-0.5">${s.rate}</div>` : ''}
       </div>

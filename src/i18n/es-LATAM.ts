@@ -4140,7 +4140,7 @@ const esLATAM: Record<string, string> = {
   // ── Privacy Policy v2.0 (GC-080 LGPD Rewrite) ──
   'privacy.pageTitle': 'Política de Privacidad — Núcleo IA & GP',
   'privacy.title': 'Política de Privacidad y Protección de Datos',
-  'privacy.version': 'v2.4',
+  'privacy.version': 'v2.5',
   'privacy.lastUpdated': 'Última actualización',
 
   // S1 — Controlador
@@ -4361,6 +4361,7 @@ const esLATAM: Record<string, string> = {
   'privacy.s10track.sentry': 'Sentry (monitoreo de errores): Captura errores de runtime para diagnóstico. PII es removido automáticamente antes del envío.',
   'privacy.s10track.activity': 'Rastreo de actividad (identificado): La plataforma registra páginas visitadas, último acceso y sesiones diarias vinculados al miembro autenticado. Estos datos son usados para el dashboard de adopción de la plataforma y NO son compartidos con terceros.',
   'privacy.s10track.email': 'Rastreo de email: Emails enviados por la plataforma pueden contener píxeles de rastreo que registran si el email fue abierto y si links fueron clicados. Estos datos son usados para medir la eficacia de las comunicaciones.',
+  'privacy.s10track.campaign': 'Conteo de visitas por campaña (sin identificación): cuando llegas al sitio por un enlace de divulgación del Núcleo, sumamos una visita al total de esa campaña, por día, canal y página. No usamos cookies para esto y no guardamos tu dirección IP, tu navegador ni ningún dato que te identifique.',
   'privacy.s10track.youtube': 'Video de YouTube en la página de inicio: el reproductor solo se carga cuando haces clic para verlo, desde el dominio youtube-nocookie.com (modo de privacidad mejorada de YouTube). Antes del clic, no se carga nada de YouTube. Después del clic, la reproducción sigue la política de privacidad de Google.',
   'privacy.s10track.noAds': 'No utilizamos cookies de publicidad, remarketing o rastreo de terceros para fines comerciales.',
 
@@ -7238,6 +7239,10 @@ const esLATAM: Record<string, string> = {
   'admin.campaigns.funnelDelivered': 'Entregados',
   'admin.campaigns.funnelOpened': 'Abrieron',
   'admin.campaigns.funnelClicked': 'Hicieron clic',
+  'admin.campaigns.funnelVisits': 'Visitas de la campaña',
+  'admin.campaigns.visitsNotMeasured': 'no medido',
+  'admin.campaigns.visitsSince': 'desde {d}',
+  'admin.campaigns.visitsOther': 'otros',
 
   'tribe.contextSwitch': 'Cambiar',
   'tribe.attendanceByMember': 'Asistencia por Miembro',
