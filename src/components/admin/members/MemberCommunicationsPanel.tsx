@@ -12,7 +12,8 @@ interface Row {
   subject: string | null;
   source: string | null;
   send_status: string;
-  delivered: boolean | null;
+  delivered: boolean | null; // aceito pelo provedor
+  delivered_at: string | null; // entrega confirmada
   first_opened_at: string | null;
   clicked_at: string | null;
   bounce_type: string | null;
@@ -23,7 +24,7 @@ interface Row {
   deferred_until: string | null;
 }
 
-type Status = 'complained' | 'bounced' | 'suppressed' | 'unsubscribed' | 'failed' | 'clicked' | 'opened' | 'delivered' | 'deferred' | 'pending';
+type Status = 'complained' | 'bounced' | 'suppressed' | 'unsubscribed' | 'failed' | 'clicked' | 'opened' | 'delivered' | 'sent' | 'deferred' | 'pending';
 
 // A ordem decide: o que impede a entrega vem antes de qualquer sinal de leitura, e "falhou" nunca vira "na fila".
 function statusOf(r: Row): Status {
@@ -34,7 +35,8 @@ function statusOf(r: Row): Status {
   if (!r.delivered && r.send_status === 'failed') return 'failed';
   if (r.clicked_at) return 'clicked';
   if (r.first_opened_at) return 'opened';
-  if (r.delivered) return 'delivered';
+  if (r.delivered_at) return 'delivered';
+  if (r.delivered) return 'sent';
   if (r.deferred_until) return 'deferred';
   return 'pending';
 }
@@ -42,7 +44,7 @@ function statusOf(r: Row): Status {
 const STATUS_STYLE: Record<string, string> = {
   complained: 'bg-red-50 text-red-700', bounced: 'bg-red-50 text-red-700', suppressed: 'bg-amber-50 text-amber-800',
   unsubscribed: 'bg-amber-50 text-amber-800', failed: 'bg-red-50 text-red-700',
-  clicked: 'bg-emerald-50 text-emerald-700', opened: 'bg-emerald-50 text-emerald-700', delivered: 'bg-sky-50 text-sky-700',
+  clicked: 'bg-emerald-50 text-emerald-700', opened: 'bg-emerald-50 text-emerald-700', delivered: 'bg-sky-50 text-sky-700', sent: 'bg-gray-100 text-gray-700',
   deferred: 'bg-amber-50 text-amber-800', pending: 'bg-gray-100 text-gray-700',
 };
 

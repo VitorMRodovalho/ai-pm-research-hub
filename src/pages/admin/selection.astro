@@ -3835,8 +3835,8 @@ const SEL_I18N = {
           const catBadge = cat ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${catColors[cat] || 'bg-gray-100 text-gray-700'}">${catLabels[cat] || cat}</span>` : '';
           const srcBadge = c.audience_source && c.audience_source !== 'manual' ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">${esc(c.audience_source)}</span>` : '';
           const statusColors: Record<string,string> = { sent: 'text-emerald-700', sending: 'text-amber-600', pending_delivery: 'text-amber-600', throttled: 'text-amber-600', failed: 'text-red-600', draft: 'text-gray-500' };
-          const deliveryStatus = c.recipient_delivered ? 'Entregue' : (c.recipient_bounced_at ? 'Bounced' : c.recipient_error_message ? 'Erro' : c.send_status === 'pending_delivery' ? 'Pendente' : '—');
-          const deliveryColor = c.recipient_delivered ? 'text-emerald-700' : (c.recipient_bounced_at || c.recipient_error_message) ? 'text-red-700' : 'text-amber-600';
+          const deliveryStatus = c.recipient_bounced_at ? 'Bounced' : c.recipient_delivered_at ? 'Entregue' : (c.recipient_delivered ? 'Enviado' : c.recipient_error_message ? 'Erro' : c.send_status === 'pending_delivery' ? 'Pendente' : '—');
+          const deliveryColor = c.recipient_bounced_at ? 'text-red-700' : c.recipient_delivered_at ? 'text-emerald-700' : (!c.recipient_delivered && c.recipient_error_message) ? 'text-red-700' : 'text-amber-600';
           const openInfo = c.recipient_opened_at && !c.recipient_bot_suspected ? `<span class="text-[11px] text-[var(--text-muted)]">👁️ Aberto ${c.recipient_open_count || 1}x · primeiro em ${new Date(c.recipient_opened_at).toLocaleString('pt-BR')}</span>` : '';
           const clickInfo = c.recipient_clicked_at ? `<span class="text-[11px] text-[var(--text-muted)]">🖱️ Clicou ${c.recipient_click_count || 1}x</span>` : '';
           const bounceInfo = c.recipient_bounced_at ? `<span class="text-[11px] text-red-700">🔴 Bounce ${esc(c.recipient_bounce_type || '')} em ${new Date(c.recipient_bounced_at).toLocaleString('pt-BR')}</span>` : '';

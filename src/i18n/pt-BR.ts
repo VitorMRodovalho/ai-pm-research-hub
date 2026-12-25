@@ -7346,6 +7346,7 @@ const ptBR: Record<string, string> = {
   'comp.memberDetail.comms.st.clicked': "Clicado",
   'comp.memberDetail.comms.st.opened': "Aberto",
   'comp.memberDetail.comms.st.delivered': "Entregue",
+  'comp.memberDetail.comms.st.sent': "Enviado, sem confirmação",
   'comp.memberDetail.comms.st.deferred': "Adiado",
   'comp.memberDetail.comms.st.pending': "Na fila",
   'comp.memberDetail.comms.st.failed': "Falhou",
