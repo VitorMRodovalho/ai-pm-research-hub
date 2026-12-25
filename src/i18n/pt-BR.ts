@@ -4584,7 +4584,7 @@ const ptBR: Record<string, string> = {
   'campaigns.recipients.colClicks': 'Cliques',
   'campaigns.bouncesSuffix': 'bounce(s)',
   'campaigns.complainedSuffix': 'reclamação(ões)',
-  'campaigns.recipientsLegend': '🟢 Clicou · 🟡 Abriu · 🔵 Entregue · ⚪ Enviado · 🔴 Bounce',
+  'campaigns.recipientsLegend': '🟢 Clicou · 🟡 Abriu · 🤖 Só abertura automática · 🔵 Entregue · ⚪ Enviado · 🔴 Bounce',
 
   // ── Blog ──
   'blog.title': 'Blog',

@@ -87,7 +87,9 @@ Deno.serve(async (req) => {
       updateFields.bounce_type = data?.bounce?.type || 'unknown'
     }
     if (eventType === 'email.opened') {
-      if (data?.user_agent) updateFields.user_agent = String(data.user_agent)
+      // #3432: a Resend manda o agente dentro de `open`, em camelCase.
+      const ua = data?.open?.userAgent
+      if (ua) updateFields.user_agent = String(ua)
     }
 
     // 3. Process via RPC (idempotent updates)

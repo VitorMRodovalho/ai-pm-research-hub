@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { latestFunctionCapture, maskLineComments } from '../helpers/guard-pin-staleness.mjs';
+import { latestFunctionCapture, maskJsComments, maskLineComments } from '../helpers/guard-pin-staleness.mjs';
 
 const ROOT = process.cwd();
 
@@ -78,6 +78,48 @@ test('process_email_webhook uses COALESCE for idempotent timestamps', () => {
   const coalesceCount = (body.match(/COALESCE\(delivered_at|COALESCE\(opened_at|COALESCE\(clicked_at|COALESCE\(bounced_at|COALESCE\(complained_at/g) || []).length;
   assert.ok(coalesceCount >= 4,
     `Must use COALESCE for idempotent timestamp updates (captura VIGENTE; achei ${coalesceCount})`);
+});
+
+// #3432: abertura classificada pela evidencia do evento
+test('#3432: automatica = ate 30 s da entrega OU agente de verificador', () => {
+  const body = maskLineComments(latestFunctionCapture(ROOT, '_email_open_is_automatic').block);
+  assert.match(body, /p_opened_at - p_delivered_at < interval '30 seconds', false\)\s+OR COALESCE\(p_user_agent ~\*/);
+  const agentes = body.match(/p_user_agent ~\* '\(([^']+)\)'/);
+  assert.ok(agentes, 'a lista de agentes de verificador tem de existir');
+  const re = new RegExp(agentes[1], 'i');
+  const win = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)';
+  assert.ok(re.test(`${win} Chrome/42.0.2311.135 Safari/537.36 Edge/12.246 Mozilla/5.0`), 'verificador');
+  // Os agentes que a lista antiga chamava de robo, e que sao pessoas.
+  for (const pessoa of [
+    'Mozilla/5.0 (Windows NT 5.1; rv:11.0) Gecko Firefox/11.0 (via ggpht.com GoogleImageProxy)',
+    'YahooMailProxy; https://help.yahoo.com/kb/yahoo-mail-proxy-SLN28749.html',
+    `${win} Chrome/159.0.0.0 Safari/537.36`,
+    `${win} Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0 OneOutlook/1.2026.1207.200`,
+    'Outlook-iOS/2.0',
+  ]) assert.ok(!re.test(pessoa), `agente de pessoa classificado como automatico: ${pessoa}`);
+});
+
+test('#3432: "so automatica" exige TODAS as aberturas, lidas do campo que a Resend manda', () => {
+  const body = maskLineComments(latestFunctionCapture(ROOT, '_email_opens_only_automatic').block);
+  assert.match(body, /SELECT bool_and\(public\._email_open_is_automatic\(\s+o\.payload->'data'->'open'->>'userAgent',/);
+  assert.match(body, /WHERE o\.resend_id = p_resend_id AND o\.event_type = 'email\.opened'/);
+});
+
+test('#3432: uma abertura de pessoa, ou um clique, tira a marca de robo', () => {
+  const body = capturaWebhookRPC();
+  const ramo = body.slice(body.indexOf("WHEN 'email.opened' THEN"), body.indexOf("WHEN 'email.clicked' THEN"));
+  assert.match(ramo, /v_only_automatic := COALESCE\(\s+public\._email_opens_only_automatic\(p_resend_id\),/);
+  assert.match(ramo, /bot_suspected = CASE\s+WHEN clicked_at IS NOT NULL THEN false\s+WHEN v_only_automatic THEN \(open_count = 0 OR bot_suspected\)\s+ELSE false\s+END/);
+});
+
+test('#3432: o EF le o agente em data.open.userAgent', () => {
+  const ef = maskJsComments(readFile('supabase/functions/resend-webhook/index.ts'));
+  assert.match(ef, /eventType === 'email\.opened'\) \{\s+const ua = data\?\.open\?\.userAgent\s+if \(ua\) updateFields\.user_agent = String\(ua\)/);
+});
+
+test('#3432: o numero de "Abriram" e a taxa ao lado medem a mesma coisa', () => {
+  const page = maskJsComments(readFile('src/pages/admin/campaigns.astro'));
+  assert.match(page, /'ai18n-c-fopened', 'Abriram'\), count: f\.human_opened \|\| 0, rate: rates\.open_rate \?/);
 });
 
 test('get_campaign_analytics RPC exists and requires admin', () => {
