@@ -1,5 +1,17 @@
 # Release Log
 
+## 2026-12-26 - Selo de filiação ao PMI na seleção
+
+### Scope
+O selo usava datas de voluntariado e mostrava como ex-membro quem tem filiação vigente (#2423, fatia 1).
+
+### Delivered
+- Ficha e lista de candidaturas usam a filiação lida no PMI, com o vencimento. Filiação vencida ou ausente aparece como não confirmada; o estado "passado" deixa de existir.
+- As datas de voluntariado continuam na tela, com o nome de serviço. Nenhuma nota, posição ou decisão muda.
+
+### Validation
+- Na lista de 183 candidaturas: vigentes de 100 para 123, "passado" de 26 para 0, não confirmadas de 57 para 60. Ficha e lista concordam em todas.
+
 ## 2026-12-26 - Publicações do ano na página inicial
 
 ### Scope

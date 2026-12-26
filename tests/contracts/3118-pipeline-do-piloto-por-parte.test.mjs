@@ -51,8 +51,9 @@ const PARTS = (() => {
   return BODY.slice(i, j);
 })();
 
-test('A0. a captura vigente de get_selection_dashboard é a da #3118', () => {
-  assert.equal(CAP.file, MIG);
+test('A0. a captura vigente de get_selection_dashboard é a da #3118 ou posterior', () => {
+  // A1 em diante leem a captura vigente: uma redefinição posterior (#2423) tem de manter o que eles afirmam.
+  assert.ok(CAP.file >= MIG, `${CAP.file} é anterior a ${MIG}`);
 });
 
 test('A1. só a gestão e só na linha piloto; três partes com o esperado da ADR', () => {
