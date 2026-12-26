@@ -226,6 +226,10 @@
       "delivery_mode": "transactional_immediate",
       "rationale": "#3218 (2026-11-29): certificados de evento aguardam a contra-assinatura do membro indicado na emissao (decisao do GP: a contra-assinatura e um ato da propria pessoa). Emitido pelo gatilho _trg_event_guest_cert_countersign_notify, um por evento e pessoa enquanto houver aviso nao lido. Imediato: sem o ato a imagem da assinatura nao sai, e o envio aos participantes espera por ele."
     },
+    "certificate_countersign_pending": {
+      "delivery_mode": "transactional_immediate",
+      "rationale": "#3257 (GP, 2026-12-26): certificados de membro aguardam a contra-assinatura da gestao (manage_member). Emitido por _certificate_countersign_notice_cron, um aviso por lote e ate dois lembretes com 3 dias de intervalo. Imediato: um lote ficou 22 dias parado porque a fila so aparecia para quem abrisse a tela."
+    },
     "drive_access_revocation_scheduled": {
       "delivery_mode": "transactional_immediate",
       "rationale": "#3147 (2026-11-22): o vinculo da pessoa com a iniciativa terminou e o acesso de edicao a pasta dela no Drive vai sair: em 7 dias, ou no proprio ciclo em iniciativa confidencial (decisoes do GP de 21 e 22/11/2026). Emitido por enqueue_membership_drive_revocations, uma vez por item da fila, so com a chave drive_membership_revoke_enabled ligada; quem tem manage_platform nao entra na fila. Imediato: a pessoa tem o prazo para avisar que continua na iniciativa."

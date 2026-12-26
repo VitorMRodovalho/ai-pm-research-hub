@@ -1,5 +1,17 @@
 # Release Log
 
+## 2026-12-26 - Contra-assinatura de certificados em lote, com aviso
+
+### Scope
+Um lote de 21 certificados ficou 22 dias parado: a fila só aparecia para quem abrisse a tela, e assinar era um por vez (#3257).
+
+### Delivered
+- Na tela de certificados, dá para selecionar vários e contra-assinar de uma vez. O que falhar continua selecionado, com o motivo.
+- Quem pode contra-assinar recebe um aviso por lote, no sino e por e-mail, e até dois lembretes com 3 dias de intervalo.
+
+### Validation
+- Botão exercitado no navegador com dados simulados. Aviso ensaiado em transação desfeita, inclusive a parada depois do terceiro envio.
+
 ## 2026-12-26 - Selo de filiação ao PMI na seleção
 
 ### Scope
