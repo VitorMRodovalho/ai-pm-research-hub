@@ -6077,6 +6077,12 @@ const esLATAM: Record<string, string> = {
   'admin.certificates.counterSign': 'Contra-firmar',
   'admin.certificates.confirmCounterSign': '¿Confirmar contra-firma? Esta acción se registra con firma digital.',
   'admin.certificates.success': 'Contra-firma registrada exitosamente.',
+  'admin.certificates.selectAll': 'Seleccionar todos',
+  'admin.certificates.bulkCounterSign': 'Contra-firmar seleccionados ({n})',
+  'admin.certificates.bulkCounterSignConfirm': '¿Contra-firmar {n} certificado(s) seleccionado(s)? Cada uno recibe su firma digital, con fecha y hora, y esto no se deshace.',
+  'admin.certificates.bulkCounterSignResult': '{ok} contra-firmado(s), {failed} fallo(s).',
+  'admin.certificates.bulkCounterSignFailed': 'Los que fallaron siguen seleccionados. Motivo: {reasons}.',
+  'admin.certificates.selectOne': 'Seleccionar el certificado de {name}',
   'admin.certificates.all': 'Todos los certificados',
 
   // Publications (submissions pipeline)

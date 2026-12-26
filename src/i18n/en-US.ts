@@ -6076,6 +6076,12 @@ const enUS: Record<string, string> = {
   'admin.certificates.counterSign': 'Counter-sign',
   'admin.certificates.confirmCounterSign': 'Confirm counter-signature? This action is recorded with a digital signature.',
   'admin.certificates.success': 'Counter-signature recorded successfully.',
+  'admin.certificates.selectAll': 'Select all',
+  'admin.certificates.bulkCounterSign': 'Counter-sign selected ({n})',
+  'admin.certificates.bulkCounterSignConfirm': 'Counter-sign {n} selected certificate(s)? Each one gets your digital signature, with date and time, and this cannot be undone.',
+  'admin.certificates.bulkCounterSignResult': '{ok} counter-signed, {failed} failed.',
+  'admin.certificates.bulkCounterSignFailed': 'The failed ones remain selected. Reason: {reasons}.',
+  'admin.certificates.selectOne': 'Select the certificate of {name}',
   'admin.certificates.all': 'All certificates',
 
   // Publications (submissions pipeline)
