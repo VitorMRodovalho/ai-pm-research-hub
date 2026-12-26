@@ -1,5 +1,17 @@
 # Release Log
 
+## 2026-12-26 - Publicações do ano na página inicial
+
+### Scope
+A linha "Publicações de 2026" contava a carga de materiais antigos e registros sem data (#3197).
+
+### Delivered
+- Publicadas passa a ser o que a biblioteca pública lista no ano. Apresentadas usa a data da apresentação; em avaliação, a data de submissão. Artefato legado e data de cadastro não contam.
+- Duas apresentações do XIV SINGEP receberam a data do evento, que estava em branco.
+
+### Validation
+- Antes: 6 publicadas, 4 apresentadas, 29 em avaliação. Depois: 5, 4 e 0. O teste ao vivo compara as publicadas com a biblioteca.
+
 ## 2026-12-26 - Encerrar iniciativa desliga as reuniões recorrentes
 
 ### Scope

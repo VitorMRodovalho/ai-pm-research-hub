@@ -7,7 +7,8 @@
 //
 // O guard afirma que (A) a RPC conta cada estado pelo filtro certo e exclui confidencial e rascunho, (B) cada loader
 // devolve null sem número de reserva, (C) a linha e as notas só aparecem com leitura boa e no lugar certo, (D) os
-// rótulos existem nos 3 idiomas, e (E) com o banco à mão, a RPC responde ao anon e a soma das apresentadas fecha.
+// rótulos existem nos 3 idiomas, e (E) com o banco à mão, a RPC responde ao anon, a soma das apresentadas fecha e as
+// publicadas batem com a biblioteca pública (#3197).
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -28,13 +29,17 @@ const KEYS = ['kpis.chaptersNote', 'kpis.impactHoursNote', 'kpis.publications', 
 describe('home: números completos (GP 19/11/2026)', () => {
   it('A: a RPC conta cada estado pelo filtro dele, no ano de Brasília, sem confidencial', () => {
     assert.ok(MIG, 'migration da RPC');
-    assert.match(SQL, /'published', count\(\*\) FILTER \(WHERE status = 'published'\)/);
+    // #3197: publicadas = o que a biblioteca pública lista no ano, e não o status da submissão
+    assert.match(SQL, /'published', \(SELECT n FROM biblioteca\),/);
+    assert.match(SQL, /biblioteca AS \(\s+SELECT count\(\*\) AS n\s+FROM public\.public_publications pp, y\s+WHERE pp\.is_published = true AND extract\(year FROM pp\.publication_date\)::int = y\.yr\s+AND NOT EXISTS \(SELECT 1 FROM public\.initiatives i WHERE i\.id = pp\.initiative_id AND i\.visibility = 'confidential'\)\s+AND public\.rls_can_see_item\(pp\.board_item_id\)\s+\)/);
     assert.match(SQL, /'presented', count\(\*\) FILTER \(WHERE status = 'presented'\)/);
     assert.match(SQL, /'presented_chapter_event', count\(\*\) FILTER \(WHERE status = 'presented' AND target_type = 'pmi_chapter_event'\)/);
     assert.match(SQL, /'presented_congress', count\(\*\) FILTER \(WHERE status = 'presented' AND target_type IS DISTINCT FROM 'pmi_chapter_event'\)/);
     assert.match(SQL, /'under_evaluation', count\(\*\) FILTER \(WHERE status IN \('submitted', 'under_review'\)\)/);
     assert.match(SQL, /extract\(year FROM \(now\(\) AT TIME ZONE 'America\/Sao_Paulo'\)\)::int AS yr/);
-    assert.match(SQL, /extract\(year FROM coalesce\(ps\.acceptance_date, ps\.presentation_date, ps\.submission_date, \(ps\.created_at AT TIME ZONE 'America\/Sao_Paulo'\)::date\)\)::int = y\.yr/);
+    // #3197: a data do próprio resultado decide o ano; legado fica fora e a data de cadastro nunca entra
+    assert.match(SQL, /WHERE extract\(year FROM CASE WHEN ps\.status = 'presented' THEN ps\.presentation_date ELSE ps\.submission_date END\)::int = y\.yr\s+AND coalesce\(ps\.target_name, ''\) NOT ILIKE 'Legacy artifact%'\s+AND NOT EXISTS/);
+    assert.doesNotMatch(SQL, /created_at/);
     assert.match(SQL, /AND NOT EXISTS \(SELECT 1 FROM public\.initiatives i WHERE i\.id = ps\.initiative_id AND i\.visibility = 'confidential'\)/);
     assert.match(SQL, /CREATE OR REPLACE FUNCTION public\.get_public_publication_outcomes\(\)\s+RETURNS jsonb\s+LANGUAGE sql\s+STABLE\s+SECURITY DEFINER\s+SET search_path TO 'public', 'pg_temp'/);
     assert.match(SQL, /REVOKE ALL ON FUNCTION public\.get_public_publication_outcomes\(\) FROM PUBLIC;\s+GRANT EXECUTE ON FUNCTION public\.get_public_publication_outcomes\(\) TO anon, authenticated, service_role;/);
@@ -77,5 +82,10 @@ describe('home: números completos (GP 19/11/2026)', () => {
     assert.equal(error, null);
     for (const k of ['published', 'presented', 'presented_congress', 'presented_chapter_event', 'under_evaluation']) assert.equal(typeof data[k], 'number', k);
     assert.equal(data.presented_congress + data.presented_chapter_event, data.presented);
+    // #3197: o número da home é o que o leitor consegue contar na biblioteca pública, no mesmo ano
+    const lib = await sb.rpc('get_public_publications', { p_limit: 1000 });
+    assert.equal(lib.error, null);
+    assert.ok(lib.data.length > 0, 'controle: a biblioteca pública responde com itens');
+    assert.equal(data.published, lib.data.filter((p) => String(p.publication_date ?? '').startsWith(`${data.year}-`)).length);
   });
 });
