@@ -33850,6 +33850,10 @@ export type Database = {
           drive_file_url: string
         }[]
       }
+      _certificate_countersign_notice_cron: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       _certificate_pdf_regen_sweep_cron: {
         Args: { p_limit?: number }
         Returns: Json
