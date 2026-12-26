@@ -57,6 +57,11 @@ test('o workflow roda todo dia, e a falta do resultado vira alerta', () => {
   const yml = readFileSync('.github/workflows/home-integrity-daily.yml', 'utf8');
   assert.match(yml, /schedule:\s+- cron: '\d+ \d+ \* \* \*'/);
   assert.match(yml, /issues: write/);
+  // site que aceita a conexão e não responde: a medição para antes do job, e o passo do alerta roda mesmo assim
+  const job = Number(yml.match(/runs-on: ubuntu-latest\n    timeout-minutes: (\d+)/)[1]);
+  const step = Number(yml.match(/id: probe\n        continue-on-error: true\n        timeout-minutes: (\d+)/)[1]);
+  assert.ok(step + 5 <= job, `medição ${step} min, job ${job} min`);
+  assert.match(yml, /- name: Abre, atualiza ou fecha o alerta\n        if: always\(\)\n/);
   assert.match(yml, /existsSync\('home-probe\.json'\) \? [^\n]+ : \{ state: 'nao_medido', pages: \{\} \};/);
   assert.match(yml, /if \(result\.state === 'ok'\) \{[\s\S]*?return;\s+\}[\s\S]*issues\.create\([\s\S]*core\.setFailed\(what\);/);
 });
