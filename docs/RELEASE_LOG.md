@@ -7,6 +7,7 @@ Desde 24/10/2026 (#2771), a página inicial podia chegar sem linhas, vagas e rod
 
 ### Delivered
 - `src/lib/publicHomeData.ts`: o cache de 60 segundos guarda o valor pronto, não a consulta em andamento. Antes, um visitante que saía no meio travava os seguintes por até 60 segundos.
+- `home-integrity-daily.yml`: sonda diária às 10:17 UTC lê a página publicada até o fim, em três idiomas, depois de abandonar um acesso. Abre issue se vier cortada ou se não der para medir, e fecha ao normalizar.
 
 ### Validation
 - Reproduzido no servidor local: após um abandono, 6 de 6 acessos cortados antes da correção.

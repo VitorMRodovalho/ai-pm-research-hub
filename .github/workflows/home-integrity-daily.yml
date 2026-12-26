@@ -1,0 +1,58 @@
+name: Sonda diária da página inicial (#3438)
+
+# A página inicial chegou cortada, com status 200, de 24/10 a 26/12/2026, e nenhum alerta disparou. Esta sonda lê a
+# página publicada até o fim, uma vez por dia, e abre uma issue se ela vier cortada ou se não der para medir.
+on:
+  schedule:
+    - cron: '17 10 * * *' # 07:17 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: home-integrity-daily
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: '.nvmrc'
+          check-latest: true
+      - name: Mede a página inicial
+        id: probe
+        continue-on-error: true
+        run: node scripts/home-integrity-probe.mjs --out home-probe.json
+      - name: Abre, atualiza ou fecha o alerta
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { existsSync, readFileSync } = require('node:fs');
+            const { owner, repo } = context.repo;
+            const title = '[Site] Página inicial cortada ou sem medição';
+            // sonda que morreu sem escrever o resultado também é alerta, nunca silêncio
+            const result = existsSync('home-probe.json') ? JSON.parse(readFileSync('home-probe.json', 'utf8')) : { state: 'nao_medido', pages: {} };
+            const run = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const rows = Object.entries(result.pages).map(([p, n]) => `| \`${p}\` | ${n.inteira} | ${n.cortada} | ${n.indisponivel} |`);
+            const table = ['| Página | Inteiras | Cortadas | Indisponíveis |', '|---|---|---|---|', ...rows].join('\n');
+            const open = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
+            const alert = open.find((i) => i.title === title && !i.pull_request);
+            if (result.state === 'ok') {
+              if (alert) {
+                await github.rest.issues.createComment({ owner, repo, issue_number: alert.number, body: `Voltou ao normal.\n\n${table}\n\nExecução: ${run}` });
+                await github.rest.issues.update({ owner, repo, issue_number: alert.number, state: 'closed' });
+              }
+              return;
+            }
+            const what = result.state === 'cortada'
+              ? 'A página inicial publicada chegou cortada em pelo menos um acesso. Quem a recebe assim não vê as vagas nem o rodapé.'
+              : 'Não deu para medir a página inicial publicada: o site não respondeu ou a sonda falhou.';
+            const body = `${what}\n\n${table}\n\nExecução: ${run}\nReproduzir: \`node scripts/home-integrity-probe.mjs\`\nPrecedente: #3438.`;
+            if (alert) await github.rest.issues.createComment({ owner, repo, issue_number: alert.number, body });
+            else await github.rest.issues.create({ owner, repo, title, body, labels: ['bug'] });
+            core.setFailed(what);
