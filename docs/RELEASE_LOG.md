@@ -1,5 +1,18 @@
 # Release Log
 
+## 2026-12-26 - Encerrar iniciativa desliga as reuniões recorrentes
+
+### Scope
+Duas tribos encerradas seguiam com a repetição semanal ativa, e o cron criava uma reunião nova por semana (#1729).
+
+### Delivered
+- Mudar o status da iniciativa para `archived` ou `concluded` arquiva a regra de repetição e cancela as reuniões de rotina futuras, por qualquer caminho. Webinar, entrevista e evento externo não são tocados.
+- Regra de repetição ativa em iniciativa encerrada passa a ser recusada. Para voltar a ter reuniões, reabra a iniciativa e reative a regra.
+- Nas duas tribos: 2 regras arquivadas e 8 reuniões canceladas, sem apagar nada.
+
+### Validation
+- Ensaio em transação desfeita: encerrar uma tribo ativa levou as futuras de 8 para 0, sem afetar outra iniciativa.
+
 ## 2026-12-25 - Página inicial chegava cortada
 
 ### Scope
