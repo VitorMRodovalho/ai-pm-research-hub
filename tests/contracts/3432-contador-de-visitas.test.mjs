@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { campaignVisit, visitPath } from '../../src/lib/campaignVisit.ts';
 
 const read = (p) => readFileSync(p, 'utf8');
@@ -70,4 +71,26 @@ test('a tela diz "não medido" quando a campanha é anterior à contagem e não 
   const page = read('src/pages/admin/campaigns.astro');
   assert.match(page, /const measured = Boolean\(v\.campaign\) && \(!early \|\| Number\(v\.total\) > 0\);/);
   assert.match(page, /count: measured \? Number\(v\.total\) : _i18n\('ai18n-c-vnot'/);
+});
+
+test('o redirecionamento por idioma leva a marca e a âncora, e respeita a preferência já gravada', () => {
+  const layout = read('src/layouts/BaseLayout.astro');
+  const code = layout.match(/<!-- Browser language auto-detection \(W128\) -->\s*<script is:inline>([\s\S]*?)<\/script>/)[1];
+  const visit = (url, language, saved = null) => {
+    const u = new URL(url, 'https://nucleoia.org');
+    const store = { preferred_language: saved };
+    const location = { pathname: u.pathname, search: u.search, hash: u.hash, href: null };
+    runInNewContext(code, {
+      window: { location }, navigator: { language }, URLSearchParams,
+      localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } },
+    });
+    return [location.href, store.preferred_language];
+  };
+  const q = 'utm_source=email&utm_campaign=natal_2026';
+  assert.deepEqual(visit(`/?${q}#vagas`, 'en-US'), [`/en/?${q}#vagas`, 'en']);
+  assert.deepEqual(visit(`/webinars?${q}`, 'es-AR'), [`/es/webinars?${q}`, 'es']);
+  assert.deepEqual(visit('/?lang=en&utm_campaign=x', 'pt-BR'), ['/en/?utm_campaign=x', 'en']);
+  assert.deepEqual(visit('/?lang=es', 'pt-BR'), ['/es/', 'es']);
+  assert.deepEqual(visit('/#vagas', 'pt-BR'), [null, 'pt']);
+  assert.deepEqual(visit(`/?${q}`, 'en-US', 'pt'), [null, 'pt']);
 });
