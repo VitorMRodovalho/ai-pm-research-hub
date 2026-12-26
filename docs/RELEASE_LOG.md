@@ -1,5 +1,16 @@
 # Release Log
 
+## 2026-12-25 - Página inicial chegava cortada
+
+### Scope
+Desde 24/10/2026 (#2771), a página inicial podia chegar sem linhas, vagas e rodapé, com status 200. Medido em produção em 25/12: 5 de 24 acessos a `/` e `/en/`.
+
+### Delivered
+- `src/lib/publicHomeData.ts`: o cache de 60 segundos guarda o valor pronto, não a consulta em andamento. Antes, um visitante que saía no meio travava os seguintes por até 60 segundos.
+
+### Validation
+- Reproduzido no servidor local: após um abandono, 6 de 6 acessos cortados antes da correção.
+
 ## 2026-12-25 - Visitas por campanha, sem identificação (#3432, #3435)
 
 ### Scope
