@@ -26,6 +26,11 @@ test('B: só sai da lista o que o banco confirmou; o resto fica marcado, com o m
   assert.match(LOTE, /failed > 0 \? `\$\{summary\} \$\{t\('admin\.certificates\.bulkCounterSignFailed', lang\)\.replace\('\{reasons\}'/);
 });
 
+test('B2: a lista de baixo passa a mostrar como assinado o que o lote assinou', () => {
+  assert.match(LOTE, /if \(signed\.has\(String\(c\.id\)\)\) c\.counter_signed_at = signedAt; refreshSigned\(\);/);
+  assert.match(PAGE, /const renderSigned = \(\) => \{\s+refreshSigned = renderSigned;/);
+});
+
 test('C: o botão fica travado sem seleção e durante o envio', () => {
   assert.match(PAGE, /<button id="pending-bulk-countersign" \$\{n === 0 \|\| bulkSigning \? 'disabled' : ''\}/);
   assert.match(LOTE, /finally \{ bulkSigning = false; renderPending\(\); \}/);

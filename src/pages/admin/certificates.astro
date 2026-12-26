@@ -145,6 +145,7 @@ const langPrefix = lang === 'pt-BR' ? '' : lang === 'en-US' ? '/en' : '/es';
     let selectedPending = new Set<string>();
     let bulkSigning = false;
     let renderPending = () => {};
+    let refreshSigned = () => {};
     const signedEl = document.getElementById('admin-certs-signed');
     const pendingAgreementsEl = document.getElementById('admin-pending-agreements');
     const loadingEl = document.getElementById('admin-certs-loading');
@@ -334,6 +335,7 @@ const langPrefix = lang === 'pt-BR' ? '' : lang === 'en-US' ? '/en' : '/es';
       if (cycleSel) uniqCycles.forEach((cy: any) => { const o = document.createElement('option'); o.value = String(cy); o.textContent = String(cy); cycleSel.appendChild(o); });
 
       const renderSigned = () => {
+        refreshSigned = renderSigned;
         const ty = typeSel?.value || '';
         const cy = cycleSel?.value || '';
         const certs = allCerts.filter((c: any) => (!ty || c.type === ty) && (!cy || String(c.cycle) === cy));
@@ -411,6 +413,10 @@ const langPrefix = lang === 'pt-BR' ? '' : lang === 'en-US' ? '/en' : '/es';
         const failed = ids.length - signed.size;
         pendingCerts = pendingCerts.filter((c) => !signed.has(String(c.id)));
         selectedPending = new Set(ids.filter((id) => !signed.has(id)));
+        // A lista de baixo foi lida antes do lote: marca o que acabou de ser assinado e redesenha.
+        const signedAt = new Date().toISOString();
+        for (const c of (window as any).__adminSignedCerts || []) if (signed.has(String(c.id))) c.counter_signed_at = signedAt;
+        refreshSigned();
         const summary = t('admin.certificates.bulkCounterSignResult', lang).replace('{ok}', String(signed.size)).replace('{failed}', String(failed));
         (window as any).toast?.(failed > 0
           ? `${summary} ${t('admin.certificates.bulkCounterSignFailed', lang).replace('{reasons}', reasons.join(', ') || 'unknown')}`
