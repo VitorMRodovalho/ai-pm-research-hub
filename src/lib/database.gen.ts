@@ -34074,6 +34074,10 @@ export type Database = {
         Args: { p_avg: number; p_max: number; p_min: number }
         Returns: Record<string, unknown>
       }
+      _filiacao_pmi: {
+        Args: { p_memberships: Json; p_pmi_id: string }
+        Returns: Json
+      }
       _fit_aberto: { Args: { p_application_id: string }; Returns: boolean }
       _fit_abre_pela_objetiva: {
         Args: { p_application_id: string }
