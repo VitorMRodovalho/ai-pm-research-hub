@@ -26,18 +26,18 @@ async function rpcOnce<T>(name: string): Promise<T | null> {
   }
 }
 
-// Duas seções da home leem a mesma RPC (as linhas, na lista e na agenda). Uma leitura boa vale 60 s no módulo, e uma
-// leitura em voo é compartilhada; falha não fica guardada, para a próxima requisição tentar de novo.
+// Duas seções da home leem a mesma RPC (as linhas, na lista e na agenda). Uma leitura boa vale 60 s no módulo; falha
+// não fica guardada, para a próxima requisição tentar de novo.
+// ⚠️ Guarde só o VALOR pronto, nunca a promessa em voo: no Worker, a leitura pertence à requisição que a abriu. Se
+// aquele visitante sai antes do fim, quem espera a mesma promessa trava, e a página chega cortada com status 200.
 const CACHE_MS = 60 * 1000;
-const cache = new Map<string, { at: number; value: Promise<unknown> }>();
+const cache = new Map<string, { at: number; value: unknown }>();
 
 async function rpc<T>(name: string): Promise<T | null> {
   const hit = cache.get(name);
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.value as Promise<T | null>;
-  const value = rpcOnce<T>(name);
-  cache.set(name, { at: Date.now(), value });
-  const result = await value;
-  if (result === null) cache.delete(name);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.value as T;
+  const result = await rpcOnce<T>(name);
+  if (result !== null) cache.set(name, { at: Date.now(), value: result });
   return result;
 }
 

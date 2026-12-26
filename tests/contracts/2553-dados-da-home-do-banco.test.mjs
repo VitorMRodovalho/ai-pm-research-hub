@@ -24,7 +24,10 @@ describe('#2553 dados da home do banco', () => {
     assert.match(DATA, /async function rpcOnce<T>\(name: string\): Promise<T \| null> \{\s+try \{\s+const \{ data, error \} = await anonClient\(\)\.rpc\(name\)\.abortSignal\(AbortSignal\.timeout\(TIMEOUT_MS\)\);\s+return error \|\| data === null \|\| data === undefined \? null : \(data as T\);\s+\} catch \{\s+return null;/);
     // o cache curto (60 s) guarda só leitura boa: a falha sai do cache e a próxima requisição tenta de novo
     assert.match(DATA, /const CACHE_MS = 60 \* 1000;/);
-    assert.match(DATA, /const result = await value;\s+if \(result === null\) cache\.delete\(name\);\s+return result;/);
+    // e guarda o valor pronto, nunca a promessa: promessa de outra requisição trava o Worker e corta a página
+    assert.match(DATA, /const cache = new Map<string, \{ at: number; value: unknown \}>\(\);/);
+    assert.match(DATA, /const result = await rpcOnce<T>\(name\);\s+if \(result !== null\) cache\.set\(name, \{ at: Date\.now\(\), value: result \}\);\s+return result;/);
+    assert.equal(DATA.match(/cache\.set\(/g).length, 1, 'um só ponto grava no cache');
     for (const name of ['exec_portfolio_health', 'get_trail_courses', 'get_public_cpmai_wall']) {
       assert.match(DATA, new RegExp(`const rows = await rpc<unknown\\[\\]>\\('${name}'\\);\\s+if \\(!Array\\.isArray\\(rows\\)\\) return null;`), name);
     }
