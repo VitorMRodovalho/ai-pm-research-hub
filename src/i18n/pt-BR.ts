@@ -6084,6 +6084,12 @@ const ptBR: Record<string, string> = {
   'admin.certificates.counterSign': 'Contra-assinar',
   'admin.certificates.confirmCounterSign': 'Confirmar contra-assinatura? Esta ação é registada com assinatura digital.',
   'admin.certificates.success': 'Contra-assinatura registada com sucesso.',
+  'admin.certificates.selectAll': 'Selecionar todos',
+  'admin.certificates.bulkCounterSign': 'Contra-assinar selecionados ({n})',
+  'admin.certificates.bulkCounterSignConfirm': 'Contra-assinar {n} certificado(s) selecionado(s)? Cada um recebe a sua assinatura digital, com data e hora, e isso não se desfaz.',
+  'admin.certificates.bulkCounterSignResult': '{ok} contra-assinado(s), {failed} falha(s).',
+  'admin.certificates.bulkCounterSignFailed': 'Os que falharam continuam selecionados. Motivo: {reasons}.',
+  'admin.certificates.selectOne': 'Selecionar o certificado de {name}',
   'admin.certificates.all': 'Todos os certificados',
 
   // Publications (submissions pipeline)

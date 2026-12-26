@@ -86,6 +86,9 @@ const langPrefix = lang === 'pt-BR' ? '' : lang === 'en-US' ? '/en' : '/es';
         b.classList.toggle('text-[var(--text-muted)]', !active);
       });
     }));
+    // #3257: ?aba=certificados abre direto na aba pedida (link do aviso a quem contra-assina).
+    const aba = new URLSearchParams(location.search).get('aba');
+    [...btns].find((b) => b.getAttribute('data-cert-tab') === aba)?.click();
   })();
 </script>
 
@@ -138,6 +141,10 @@ const langPrefix = lang === 'pt-BR' ? '' : lang === 'en-US' ? '/en' : '/es';
   (async () => {
     const lang = ((window as any).__adminCertsLang || 'pt-BR') as Lang;
     const pendingEl = document.getElementById('admin-certs-pending');
+    let pendingCerts: any[] = [];
+    let selectedPending = new Set<string>();
+    let bulkSigning = false;
+    let renderPending = () => {};
     const signedEl = document.getElementById('admin-certs-signed');
     const pendingAgreementsEl = document.getElementById('admin-pending-agreements');
     const loadingEl = document.getElementById('admin-certs-loading');
@@ -263,15 +270,30 @@ const langPrefix = lang === 'pt-BR' ? '' : lang === 'en-US' ? '/en' : '/es';
       const { data: pending } = await sb.rpc('get_pending_countersign');
       if (loadingEl) loadingEl.classList.add('hidden');
 
-      if (pending?.length) {
+      // #3257: a lista se redesenha depois do lote; o que falhou continua nela, e marcado.
+      renderPending = () => {
+        if (!pendingCerts.length) { pendingEl.innerHTML = ''; return; }
+        const n = selectedPending.size;
         pendingEl.innerHTML = `
           <div class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl overflow-hidden">
-            <div class="px-5 py-3 border-b border-amber-200 dark:border-amber-800">
-              <h3 class="text-sm font-bold text-amber-800 dark:text-amber-300">${t('admin.certificates.pending', lang)} (${pending.length})</h3>
+            <div class="px-5 py-3 border-b border-amber-200 dark:border-amber-800 flex items-center justify-between flex-wrap gap-2">
+              <h3 class="text-sm font-bold text-amber-800 dark:text-amber-300">${t('admin.certificates.pending', lang)} (${pendingCerts.length})</h3>
+              <div class="flex items-center gap-3 flex-wrap">
+                <label class="flex items-center gap-2 text-[12px] text-[var(--text-primary)] cursor-pointer">
+                  <input type="checkbox" id="pending-select-all" ${n === pendingCerts.length ? 'checked' : ''} ${bulkSigning ? 'disabled' : ''} />
+                  ${t('admin.certificates.selectAll', lang)}
+                </label>
+                <button id="pending-bulk-countersign" ${n === 0 || bulkSigning ? 'disabled' : ''}
+                  class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[12px] font-semibold border-0 cursor-pointer hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed">
+                  \u270D\uFE0F ${t('admin.certificates.bulkCounterSign', lang).replace('{n}', String(n))}
+                </button>
+              </div>
             </div>
             <div class="divide-y divide-amber-100 dark:divide-amber-800/50">
-              ${pending.map((c: any) => `
+              ${pendingCerts.map((c: any) => `
                 <div class="px-5 py-3 flex items-center gap-3 flex-wrap">
+                  <input type="checkbox" data-pending-select="${esc(c.id)}" ${selectedPending.has(String(c.id)) ? 'checked' : ''} ${bulkSigning ? 'disabled' : ''}
+                    aria-label="${esc(t('admin.certificates.selectOne', lang).replace('{name}', c.member_name || '')).replace(/"/g, '&quot;')}" />
                   <div class="flex-1 min-w-0">
                     <div class="text-sm font-medium text-[var(--text-primary)]">${esc(c.member_name)}</div>
                     <div class="text-xs text-[var(--text-muted)]">${esc(c.title)} \u00B7 ${fmtDate(c.issued_at, lang)} \u00B7 ${esc(c.verification_code)}</div>
@@ -289,7 +311,9 @@ const langPrefix = lang === 'pt-BR' ? '' : lang === 'en-US' ? '/en' : '/es';
               `).join('')}
             </div>
           </div>`;
-      }
+      };
+      pendingCerts = Array.isArray(pending) ? pending : [];
+      renderPending();
 
       // Signed CERTIFICATES only (cycle completion + recognition). Volunteer agreements are
       // excluded here — they live in their own tab (VolunteerAgreementPanel). This kills the old
@@ -369,10 +393,55 @@ const langPrefix = lang === 'pt-BR' ? '' : lang === 'en-US' ? '/en' : '/es';
       (window as any).toast?.(t('certificates.downloadError', lang), 'error');
     };
 
+    // #3257: contra-assina os selecionados de uma vez. A autoridade é decidida por certificado, no banco
+    // (bulk_counter_sign_certificates chama counter_sign_certificate para cada id).
+    const bulkCounterSignPending = async () => {
+      const ids = [...selectedPending];
+      if (ids.length === 0 || bulkSigning) return;
+      if (!confirm(t('admin.certificates.bulkCounterSignConfirm', lang).replace('{n}', String(ids.length)))) return;
+      bulkSigning = true;
+      renderPending();
+      try {
+        const ua = typeof navigator !== 'undefined' ? navigator.userAgent.substring(0, 500) : null;
+        const { data, error } = await sb.rpc('bulk_counter_sign_certificates', { p_certificate_ids: ids, p_signed_user_agent: ua });
+        if (error || data?.error) throw new Error(data?.error || error?.message);
+        const results = (data?.results ?? []) as any[];
+        const signed = new Set(results.filter((r) => r?.result?.success === true).map((r) => String(r.id)));
+        const reasons = [...new Set(results.filter((r) => r?.result?.success !== true).map((r) => String(r?.result?.error ?? 'unknown')))];
+        const failed = ids.length - signed.size;
+        pendingCerts = pendingCerts.filter((c) => !signed.has(String(c.id)));
+        selectedPending = new Set(ids.filter((id) => !signed.has(id)));
+        const summary = t('admin.certificates.bulkCounterSignResult', lang).replace('{ok}', String(signed.size)).replace('{failed}', String(failed));
+        (window as any).toast?.(failed > 0
+          ? `${summary} ${t('admin.certificates.bulkCounterSignFailed', lang).replace('{reasons}', reasons.join(', ') || 'unknown')}`
+          : summary, failed > 0 ? 'error' : 'success');
+      } catch (e) {
+        console.error('Bulk counter-sign failed:', e);
+        (window as any).toast?.(t('admin.certificates.errorGeneric', lang), 'error');
+      } finally {
+        bulkSigning = false;
+        renderPending();
+      }
+    };
+
+    pendingEl.addEventListener('change', (e) => {
+      const box = e.target as HTMLInputElement;
+      if (box.id === 'pending-select-all') {
+        selectedPending = new Set(box.checked ? pendingCerts.map((c) => String(c.id)) : []);
+      } else if (box.dataset.pendingSelect) {
+        if (box.checked) selectedPending.add(box.dataset.pendingSelect); else selectedPending.delete(box.dataset.pendingSelect);
+      } else return;
+      const alvo = box.id === 'pending-select-all' ? '#pending-select-all' : `[data-pending-select="${CSS.escape(box.dataset.pendingSelect!)}"]`;
+      renderPending();
+      pendingEl.querySelector<HTMLElement>(alvo)?.focus(); // o redesenho não tira o foco de quem usa teclado
+    });
+
     // Delegation for buttons
     document.addEventListener('click', async (e: MouseEvent) => {
       const target = e.target as HTMLElement;
       if (!target) return;
+
+      if (target.closest('#pending-bulk-countersign')) { await bulkCounterSignPending(); return; }
 
       const csBtn = target.closest('[data-countersign]') as HTMLElement;
       if (csBtn) { counterSign(sb, csBtn.dataset.countersign!, lang); return; }
