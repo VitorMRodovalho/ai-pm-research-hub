@@ -84,6 +84,10 @@ export function violacoes({ page, dicts }) {
     if (!corpo.includes('admin.selection.modal.pmiProfileMembershipUntil')) {
       v.push(`${lang}: falta a chave pmiProfileMembershipUntil (regra das 3 traducoes)`);
     }
+    for (const k of ['pmiFiliacaoVigente', 'pmiFiliacaoNaoConfirmada', 'pmiFiliacaoVigenteDica', 'pmiFiliacaoNaoConfirmadaDica']) {
+      if (!corpo.includes(`'admin.selection.modal.${k}': '`)) v.push(`${lang}: falta a chave ${k} (regra das 3 traducoes)`);
+      if (!page.includes(`\${esc(T.modal.${k})}`)) v.push(`o selo de filiacao nao usa a chave ${k}: texto fixo num idioma so (#2423)`);
+    }
     if (/admin\.selection\.modal\.(pmiProfileMemberSince|pmiProfileMemberUntil|phaseBMemberSince|phaseBMemberUntil)/.test(corpo)) {
       v.push(`${lang}: chave com nome "Member" voltou para um rotulo de servico (#2423)`);
     }
@@ -108,7 +112,7 @@ test('#2423 mutacao — o detector reprova cada defeito, pela MESMA funcao', () 
     'mutacao 1: rotulo de membro sobre campo de servico tem de reprovar');
 
   // Mutacao 2 — o tooltip volta a afirmar filiacao a partir de servico.
-  const p2 = PAGE.replace(/title="Filiação PMI vigente, conforme[^"]*"/,
+  const p2 = PAGE.replace(/title="\$\{esc\(T\.modal\.pmiFiliacaoVigenteDica\)\}"/,
                           'title="Membro PMI ativo (service_latest_end_date >= hoje)"');
   assert.notEqual(p2, PAGE, 'a mutacao 2 precisa ter MUDADO o corpo');
   const v2 = violacoes({ page: p2, dicts: dictsOk }).join(' | ');
@@ -124,6 +128,11 @@ test('#2423 mutacao — o detector reprova cada defeito, pela MESMA funcao', () 
   const d4 = DICTS.map((d, i) => i === 1 ? { ...d, corpo: d.corpo.replace(/admin\.selection\.modal\.pmiProfileMembershipUntil/g, 'x') } : d);
   assert.match(violacoes({ page: PAGE, dicts: d4 }).join(' | '), /falta a chave pmiProfileMembershipUntil/,
     'mutacao 4: paridade i18n quebrada tem de reprovar');
+
+  // Mutacao 5: o texto do selo volta a ser fixo em portugues.
+  const p5 = PAGE.replace('${esc(T.modal.pmiFiliacaoVigente)}', 'Filiação PMI vigente');
+  assert.notEqual(p5, PAGE, 'a mutacao 5 precisa ter MUDADO o corpo');
+  assert.match(violacoes({ page: p5, dicts: dictsOk }).join(' | '), /texto fixo num idioma so/);
 
   // Controle sem mutacao, no fim: o estado real continua limpo.
   assert.deepEqual(violacoes({ page: PAGE, dicts: DICTS }), [], 'controle final sem mutacao');

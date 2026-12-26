@@ -317,6 +317,12 @@ const SEL_I18N = {
     pmiProfilePrivate: t('admin.selection.modal.pmiProfilePrivate', lang),
     pmiProfileFetched: t('admin.selection.modal.pmiProfileFetched', lang),
     pmiProfileMembershipUntil: t('admin.selection.modal.pmiProfileMembershipUntil', lang),
+    pmiFiliacaoVigente: t('admin.selection.modal.pmiFiliacaoVigente', lang),
+    pmiFiliacaoNaoConfirmada: t('admin.selection.modal.pmiFiliacaoNaoConfirmada', lang),
+    pmiFiliacaoVigenteDica: t('admin.selection.modal.pmiFiliacaoVigenteDica', lang),
+    pmiFiliacaoNaoConfirmadaDica: t('admin.selection.modal.pmiFiliacaoNaoConfirmadaDica', lang),
+    pmiSemIdDica: t('admin.selection.modal.pmiSemIdDica', lang),
+    pmiSemId: t('admin.selection.modal.pmiSemId', lang),
     pmiProfileChapters: t('admin.selection.modal.pmiProfileChapters', lang),
     pmiProfileFormChapter: t('admin.selection.modal.pmiProfileFormChapter', lang),
     pmiProfileChapterAffiliation: t('admin.selection.modal.pmiProfileChapterAffiliation', lang),
@@ -1148,6 +1154,12 @@ const SEL_I18N = {
       pmiProfilePrivate: 'Perfil community marcado privado pelo candidato — Phase B limitada',
       pmiProfileFetched: 'Última sync',
       pmiProfileMembershipUntil: 'filiação até',
+      pmiFiliacaoVigente: 'Filiação PMI vigente',
+      pmiFiliacaoNaoConfirmada: 'Filiação PMI não confirmada',
+      pmiFiliacaoVigenteDica: 'Filiação PMI vigente, conforme a última leitura do PMI. Vencimento na aba PMI.',
+      pmiFiliacaoNaoConfirmadaDica: 'Filiação PMI não confirmada: a última leitura não trouxe filiação vigente. Pode não haver filiação ou ela pode ter vencido.',
+      pmiSemIdDica: 'Sem PMI ID cadastrado.',
+      pmiSemId: 'Sem PMI ID',
       pmiProfileChapters: 'Capítulos PMI',
       pmiProfileFormChapter: 'Form (declarado)',
       pmiProfileChapterAffiliation: 'Filiação capítulo (form)',
@@ -2760,9 +2772,9 @@ const SEL_I18N = {
       const memberStatus = pmiCanonical.member_status || 'unknown';
       const memberBadge = pmiCanonical.is_pmi_member
         ? memberStatus === 'active'
-          ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700" title="Filiação PMI vigente, conforme a última leitura do PMI. Vencimento na aba PMI.">✓PMI</span>'
-          : '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700" title="Filiação PMI não confirmada: a última leitura não trouxe filiação vigente. Pode não haver filiação ou ela pode ter vencido.">?PMI</span>'
-        : '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-red-50 text-red-700" title="Sem pmi_id (não cadastrado no PMI)">—</span>';
+          ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700" title="${esc(T.modal.pmiFiliacaoVigenteDica)}">✓PMI</span>`
+          : `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700" title="${esc(T.modal.pmiFiliacaoNaoConfirmadaDica)}">?PMI</span>`
+        : `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-red-50 text-red-700" title="${esc(T.modal.pmiSemIdDica)}">—</span>`;
       return `<tr class="group hover:bg-[var(--surface-hover)] cursor-pointer" data-action="view-applicant" data-id="${esc(r.id)}">
         <td class="px-2 py-2.5 w-8 min-w-8 max-w-8 sticky left-0 z-10 bg-[var(--surface-card)] group-hover:[background:linear-gradient(var(--surface-hover),var(--surface-hover)),var(--surface-card)]" onclick="event.stopPropagation()"><input type="checkbox" class="sel-row-check cursor-pointer" value="${esc(r.id)}" /></td>
         <td class="px-4 py-2.5 font-semibold text-[var(--text-primary)] sticky left-8 z-10 bg-[var(--surface-card)] group-hover:[background:linear-gradient(var(--surface-hover),var(--surface-hover)),var(--surface-card)] shadow-[1px_0_0_var(--border-default)]">${esc(r.applicant_name)}${noMembership ? ' <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-700" title="Sem membership PMI">!M</span>' : ''}${r.is_returning_member ? ' <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-700" title="Retornante (ex-voluntário do Núcleo)">R</span>' : ''}${r.consent_ai_status === 'pending' ? ` <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-700" title="${esc(T.consentPendingTooltip)}">🔒 ${esc(T.consentPendingBadge)}</span>` : ''}${r.consent_ai_status === 'revoked' ? ` <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-red-100 text-red-700" title="${esc(T.consentRevokedTooltip)}">🔒 ${esc(T.consentRevokedBadge)}</span>` : ''}${r.extra_flags?.pdf_likely_invalid ? ` <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-orange-100 text-orange-700" title="${esc(T.pdfInvalidTooltip)}">${esc(T.pdfInvalidBadge)}</span>` : ''}${reApplicantBadge(r)}${briefingBadge(r)}${aiTriageBadge(r)}${vepBadge(r)}</td>
@@ -3524,9 +3536,9 @@ const SEL_I18N = {
 
       const memberStatusBadge = (() => {
         const s = identity.member_status;
-        if (s === 'active') return '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">✓ Filiação PMI vigente</span>';
-        if (s === 'unknown' && identity.is_pmi_member) return '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">? Filiação PMI não confirmada</span>';
-        return '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-700">— Sem pmi_id</span>';
+        if (s === 'active') return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">✓ ${esc(T.modal.pmiFiliacaoVigente)}</span>`;
+        if (s === 'unknown' && identity.is_pmi_member) return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">? ${esc(T.modal.pmiFiliacaoNaoConfirmada)}</span>`;
+        return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-50 text-red-700">— ${esc(T.modal.pmiSemId)}</span>`;
       })();
 
       const identitySection = `
