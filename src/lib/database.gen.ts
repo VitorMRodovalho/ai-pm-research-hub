@@ -34022,6 +34022,10 @@ export type Database = {
         Args: { p_resend_id: string }
         Returns: boolean
       }
+      _encerrar_agenda_da_iniciativa: {
+        Args: { p_initiative_id: string }
+        Returns: Json
+      }
       _enqueue_engagement_welcome: {
         Args: { p_engagement_id: string }
         Returns: undefined
