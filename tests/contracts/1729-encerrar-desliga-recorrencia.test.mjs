@@ -24,7 +24,7 @@ test('encerrar por qualquer caminho dispara o desligamento da agenda', () => {
 test('o desligamento arquiva a regra e cancela só reunião de rotina futura da própria iniciativa', () => {
   const f = fn('_encerrar_agenda_da_iniciativa');
   assert.match(f, /UPDATE public\.recurring_meeting_rules\s+SET status = 'archived'\s+WHERE initiative_id = p_initiative_id AND status <> 'archived';/);
-  assert.match(f, /UPDATE public\.events\s+SET status = 'cancelled',[^;]*WHERE initiative_id = p_initiative_id\s+AND date > \(now\(\) AT TIME ZONE 'America\/Sao_Paulo'\)::date\s+AND status IS DISTINCT FROM 'cancelled'\s+AND \(recurrence_group IS NOT NULL OR type = 'tribo'\);/);
+  assert.match(f, /UPDATE public\.events\s+SET status = 'cancelled',[^;]*WHERE initiative_id = p_initiative_id\s+AND \(date \+ COALESCE\(time_start, time '23:59'\)\) AT TIME ZONE COALESCE\(timezone, 'America\/Sao_Paulo'\) > now\(\)\s+AND status IS DISTINCT FROM 'cancelled'\s+AND \(recurrence_group IS NOT NULL OR type = 'tribo'\)\s+AND type NOT IN \('webinar', 'entrevista', 'evento_externo'\);/);
   assert.doesNotMatch(f, /DELETE FROM/, 'cancela, nunca apaga');
 });
 
@@ -46,7 +46,7 @@ const get = async (path) => {
 test('vivo: nenhuma iniciativa encerrada tem regra ativa ou reunião de rotina futura', { skip: !(URL_ && KEY) && 'sem credencial do banco' }, async () => {
   const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
   const regras = (st) => get(`recurring_meeting_rules?select=id,initiatives!inner(status)&status=eq.active&initiatives.status=${st}`);
-  const futuras = (st) => get(`events?select=id,initiatives!inner(status)&date=gt.${hoje}&or=(status.is.null,status.neq.cancelled)&and=(or(recurrence_group.not.is.null,type.eq.tribo))&initiatives.status=${st}`);
+  const futuras = (st) => get(`events?select=id,initiatives!inner(status)&date=gt.${hoje}&or=(status.is.null,status.neq.cancelled)&and=(or(recurrence_group.not.is.null,type.eq.tribo),type.not.in.(webinar,entrevista,evento_externo))&initiatives.status=${st}`);
   // controle: a mesma leitura enxerga regra em iniciativa ativa
   assert.ok((await regras('eq.active')).length > 0, 'a leitura não enxerga regra nenhuma');
   await futuras('eq.active');

@@ -366,6 +366,15 @@ const OPERACOES_MANUAIS_CONHECIDAS = new Set([
   '5a04b1cd-0493-439c-bf36-f034b394a2c0',
   '6eadfe97-0023-42ae-b852-cc770687158f',
   'e644f79b-23f9-4359-a9d5-a62d747f13c5',
+
+  // 26/12/2026 11:03:58Z, 11:04:02Z e 11:10:31Z — a PESSOA CANDIDATA, no portal. Nem teste, nem cron.
+  // Ela pediu link novo às 11:03:17Z (`portal.new_link_requested`, mesma candidatura) e escolheu a
+  // entrevista ao vivo (`choose_live_interview_via_token`). O portão recusou certo: 1 de 2 avaliações
+  // (`GATE_NO_PEER_REVIEW`), nenhum token emitido. Nenhum CI Validate rodava: o anterior é de 04:02Z.
+  // Esse caminho não deixa rastro quando recusa, então vai se repetir: o conserto é a #2179.
+  'aaaa84b0-fff5-4d72-9bac-ca3eff9627d0',
+  '033a0fab-b611-4e5e-a5de-5843841b3bec',
+  '42687bad-7b1c-4acc-b080-479b8fe2b124',
 ]);
 
 // A2: a Camada B le LINHAS DE PRODUCAO, entao um despacho manual legitimo do PM a reprova em
