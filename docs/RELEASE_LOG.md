@@ -1,5 +1,18 @@
 # Release Log
 
+## 2026-12-26 - Portal de candidatura: entrevista ao vivo só quando puder ser aceita
+
+### Scope
+O portal oferecia a entrevista ao vivo a quem recebeu o convite de vídeo cedo, e a escolha era recusada logo depois. A recusa não deixava rastro de quem a pediu (#2179).
+
+### Delivered
+- Enquanto a avaliação não termina, ou não há agenda, o portal explica por que o ao vivo ainda não está disponível, no lugar do botão.
+- A escolha recusada e o pedido de link de agenda feitos no portal ficam no registro de auditoria. O guard do #1636 lê esse rastro, sem lista manual.
+- O portão da entrevista não muda.
+
+### Validation
+- A regra nova e o portão real deram a mesma resposta nas 228 candidaturas da avaliação geral, em transação desfeita.
+
 ## 2026-12-26 - Contra-assinatura de certificados em lote, com aviso
 
 ### Scope

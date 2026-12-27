@@ -90,6 +90,8 @@ interface ConsumePayload {
     interview_format?: 'live' | 'video';
     video_due_at?: string | null;
     video_submitted_at?: string | null;
+    /** #2179: por que o ao vivo não pode ser escolhido agora. Nulo ou ausente: pode. */
+    live_choice_block?: 'GATE_REFUSED' | 'NO_BOOKING_URL' | null;
   };
   cycle: {
     id: string;
@@ -646,6 +648,15 @@ export default function PMIOnboardingPortal({
 
   // Vídeo no lugar da entrevista (fatia 3, D2): na vaga em vídeo, o ao vivo sai sem justificar, com o link de
   // agenda na tela e por e-mail. Aba aberta antes do await pelo mesmo motivo de requestBookingLink.
+  // #2179: o mesmo texto antes do clique (payload) e na recusa da RPC. O servidor devolve só um código estável.
+  const liveRefusalText = (code: string | null | undefined): string => T(
+    code === 'GATE_REFUSED' ? 'pmi.onboarding.liveChooseGateRefused'
+      : code === 'ALREADY_SUBMITTED' ? 'pmi.onboarding.liveChooseAlreadySubmitted'
+      : code === 'NO_BOOKING_URL' && isFitVideo ? 'pmi.onboarding.fitLiveNoAgenda'
+      : 'pmi.onboarding.interviewScheduleUnavailable'
+  );
+  const liveChoiceBlock = isVideoFormat ? (app.live_choice_block ?? null) : null;
+
   const handleChooseLive = async () => {
     setOptInterviewBusy(true);
     setErrorMsg(null);
@@ -658,14 +669,7 @@ export default function PMIOnboardingPortal({
       const url = (data as any)?.success === true ? (data as any)?.booking_url : null;
       if (!url) {
         tab?.close();
-        // Fatia 3b: o servidor devolve só um código estável; o texto é daqui, nos 3 idiomas.
-        const code = (data as any)?.failure_code;
-        setBookingError(T(
-          code === 'GATE_REFUSED' ? 'pmi.onboarding.liveChooseGateRefused'
-            : code === 'ALREADY_SUBMITTED' ? 'pmi.onboarding.liveChooseAlreadySubmitted'
-            : code === 'NO_BOOKING_URL' && isFitVideo ? 'pmi.onboarding.fitLiveNoAgenda'
-            : 'pmi.onboarding.interviewScheduleUnavailable'
-        ));
+        setBookingError(liveRefusalText((data as any)?.failure_code));
         setOptInterviewConfirm(false);
         return;
       }
@@ -1488,6 +1492,12 @@ export default function PMIOnboardingPortal({
                   {T('pmi.onboarding.interviewCtaTitle')}
                 </div>
                 <p className="text-sm text-gray-700 mb-3">{isFitVideo ? fitN('pmi.onboarding.fitInterviewCtaBody') : T('pmi.onboarding.interviewCtaBody')}</p>
+                {/* #2179: só oferece o ao vivo quando ele puder ser aceito; até lá, diz por quê. */}
+                {liveChoiceBlock ? (
+                  <p data-testid="live-choice-blocked" className="text-sm text-purple-900 font-medium">
+                    {liveRefusalText(liveChoiceBlock)}
+                  </p>
+                ) : (
                 <button
                   type="button"
                   onClick={() => setOptInterviewConfirm(true)}
@@ -1495,6 +1505,7 @@ export default function PMIOnboardingPortal({
                 >
                   {T('pmi.onboarding.interviewCtaButton')}
                 </button>
+                )}
               </div>
             </div>
           </div>

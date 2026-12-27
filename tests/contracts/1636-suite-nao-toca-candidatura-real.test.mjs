@@ -61,6 +61,7 @@ const RPCS_QUE_ESCREVEM = [
   'mark_interview_status',
   'request_interview_reschedule',
   'request_interview_booking_link_via_token',
+  'choose_live_interview_via_token',
   'process_pending_reschedule_nudges',
   '_selection_unbooked_rescue_cron',
   '_selection_stuck_scheduled_rescue_cron',
@@ -173,6 +174,14 @@ describe('#1636 A — quem exerce o gate passa pela fixture sintética', () => {
     );
   });
 
+  it('#2179: o rastro da pessoa só explica a mesma candidatura no mesmo instante', () => {
+    const t = { application_id: 'a', attempted_at: '2026-12-26T11:03:58.123456+00:00' };
+    assert.ok(explicadaPelaPessoa(t, [{ target_id: 'a', created_at: t.attempted_at }]));
+    assert.ok(!explicadaPelaPessoa(t, [{ target_id: 'b', created_at: t.attempted_at }]), 'outra candidatura explicou');
+    assert.ok(!explicadaPelaPessoa(t, [{ target_id: 'a', created_at: '2026-12-26T11:03:59.123456+00:00' }]), 'outro instante explicou');
+    assert.ok(!explicadaPelaPessoa(t, []));
+  });
+
   it('REGRA: todo arquivo que exerce o caminho de escrita usa alvo sintético', () => {
     assert.ok(
       EXERCEM.length >= 5,
@@ -215,6 +224,22 @@ const CRON_RUN_ACTIONS = [...new Set(
     .flatMap((f) => [...readFileSync(join('supabase/migrations', f), 'utf8')
       .matchAll(/'(selection\.[a-z_]*cron_run[a-z_]*)'/g)].map((m) => m[1])),
 )].sort();
+
+/**
+ * #2179: o rastro que as RPCs do portal gravam quando a PRÓPRIA PESSOA mexe na entrevista. Sai na mesma transação da
+ * tentativa, então os dois `now()` são idênticos: a explicação vale só para a mesma candidatura e o mesmo instante,
+ * não para uma janela.
+ */
+const ACOES_DA_PESSOA = [
+  'selection.live_interview_chosen',
+  'selection.live_interview_refused',
+  'selection.booking_link_requested',
+];
+
+/** A tentativa foi da própria pessoa: há rastro do portal na mesma candidatura e no mesmo instante. */
+function explicadaPelaPessoa(tentativa, rastros) {
+  return rastros.some((r) => r.target_id === tentativa.application_id && r.created_at === tentativa.attempted_at);
+}
 
 /**
  * Operações MANUAIS de GP, conhecidas e autorizadas, que produzem a mesma digital que este guard
@@ -384,7 +409,7 @@ const OPERACOES_MANUAIS_CONHECIDAS = new Set([
 describe('#1636 B — nenhuma escrita nova de teste cai em candidatura real', {
   skip: skipDataInvariant(!!sb, 'sem SUPABASE_URL + SERVICE_ROLE_KEY'),
 }, () => {
-  it('depois do cutoff, tentativa de gate sem ator só existe se o CRON a explicar', async () => {
+  it('depois do cutoff, tentativa de gate sem ator só existe se o CRON ou a própria pessoa a explicar', async () => {
     // O cron de resgate roda como `service_role` e produz a MESMA digital da suíte (`caller_id`
     // nulo). O que separa os dois é o carimbo de execução no log de auditoria no mesmo instante —
     // foi assim que a análise de 08/08 separou 8 tokens do cron de 4 da suíte.
@@ -416,9 +441,18 @@ describe('#1636 B — nenhuma escrita nova de teste cai em candidatura real', {
     const carimbos = (crons ?? []).map((c) => Date.parse(c.created_at));
 
     const JANELA_MS = 60_000;
-    const semExplicacao = novas.filter(
+    const semCron = novas.filter(
       (t) => !carimbos.some((c) => Math.abs(c - Date.parse(t.attempted_at)) <= JANELA_MS),
     );
+    if (!semCron.length) return;
+
+    const { data: rastros, error: e3 } = await sb
+      .from('admin_audit_log')
+      .select('target_id, created_at')
+      .in('action', ACOES_DA_PESSOA)
+      .in('target_id', [...new Set(semCron.map((t) => t.application_id))]);
+    assert.ifError(e3);
+    const semExplicacao = semCron.filter((t) => !explicadaPelaPessoa(t, rastros ?? []));
     if (!semExplicacao.length) return;
 
     // Sobrou tentativa sem ator e sem cron. Ela é aceitável APENAS se caiu em fixture sintética
@@ -437,7 +471,7 @@ describe('#1636 B — nenhuma escrita nova de teste cai em candidatura real', {
 
     assert.deepEqual(
       ofensores, [],
-      'candidatura REAL recebeu tentativa de gate sem ator e sem cron que a explique — ' +
+      'candidatura REAL recebeu tentativa de gate sem ator, sem cron e sem rastro do portal que a explique — ' +
         'algum teste voltou a escolher alvo por predicado sobre produção',
     );
   });

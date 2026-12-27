@@ -233,6 +233,8 @@ const CHAMADORES = [
   // #3415: a conversa que o dono da vaga registra não vira evento da liderança nem manda o lembrete de 1 h
   // (guard 3415-dono-registra-a-conversa).
   '_sync_interview_to_event', 'process_interview_reminders_1h',
+  // #2179: por que o ao vivo não pode ser escolhido agora; no piloto vale a agenda do dono (guard 2179).
+  '_bloqueio_do_ao_vivo',
 ].sort();
 
 test('#2393c S: as funções que chamam o helper são exatamente as auditadas', () => {
