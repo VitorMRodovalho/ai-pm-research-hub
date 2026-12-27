@@ -1,5 +1,17 @@
 # Release Log
 
+## 2026-12-27 - Seleção: etiqueta de capítulo parceiro lê a filiação atual
+
+### Scope
+A etiqueta "sem capítulo parceiro", gravada na aprovação da candidatura, consultava uma tabela que não recebe dado desde 21/04. Quem se candidatou depois saía etiquetado mesmo sendo filiado (#1852).
+
+### Delivered
+- A etiqueta passa a usar a mesma leitura do VEP do portão do termo. Sem leitura, ou com perfil privado, nada é gravado.
+- Etiquetas já gravadas recalculadas, com o antes e o depois de cada candidatura no registro de auditoria. Nota e status não mudam.
+
+### Validation
+- Ensaio no banco em transação desfeita, com as demais etiquetas, notas e status conferidos antes e depois.
+
 ## 2026-12-27 - Administração: taxa de conclusão das ações de reunião
 
 ### Scope
