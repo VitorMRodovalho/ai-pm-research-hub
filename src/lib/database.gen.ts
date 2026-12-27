@@ -35654,6 +35654,10 @@ export type Database = {
         Args: { p_event_id: string; p_member_id: string }
         Returns: Json
       }
+      close_my_action_item: {
+        Args: { p_action_item_id: string; p_note?: string; p_outcome: string }
+        Returns: Json
+      }
       comms_acknowledge_alert: { Args: { p_alert_id: string }; Returns: Json }
       comms_channel_status: { Args: Record<PropertyKey, never>; Returns: Json }
       comms_check_token_expiry: {

@@ -1,5 +1,18 @@
 # Release Log
 
+## 2026-12-27 - Ações de reunião: o dono encerra a própria ação
+
+### Scope
+O quadro "Minhas ações de reunião" só listava. Encerrar exigia poder gerir a reunião e passar pelo assistente de IA, e o estado "cancelada" não era escrito por nenhuma função (#1947).
+
+### Delivered
+- Dois botões por ação no quadro: "Concluí", com nota opcional, e "Não será mais feita", com motivo obrigatório.
+- Só o responsável encerra, e só enquanto a ação está aberta. Fica registrado quem encerrou, quando e a nota.
+- Concluir segue pontuando na gamificação. Encerrar sem execução não pontua.
+
+### Validation
+- Ensaio no banco em transação desfeita e tela exercida nos três idiomas com dados simulados.
+
 ## 2026-12-26 - Seleção: capítulo lido na filiação do PMI
 
 ### Scope
