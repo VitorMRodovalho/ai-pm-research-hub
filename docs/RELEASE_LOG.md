@@ -9,6 +9,7 @@ O quadro "Minhas ações de reunião" só listava. Encerrar exigia poder gerir a
 - Dois botões por ação no quadro: "Concluí", com nota opcional, e "Não será mais feita", com motivo obrigatório.
 - Só o responsável encerra, e só enquanto a ação está aberta. Fica registrado quem encerrou, quando e a nota.
 - Concluir segue pontuando na gamificação. Encerrar sem execução não pontua.
+- Ação nova de reunião exige responsável e prazo. Sem um dos dois, é recusada com a orientação do que falta. Decisão e acompanhamento seguem como estavam, e as ações antigas não mudam.
 
 ### Validation
 - Ensaio no banco em transação desfeita e tela exercida nos três idiomas com dados simulados.

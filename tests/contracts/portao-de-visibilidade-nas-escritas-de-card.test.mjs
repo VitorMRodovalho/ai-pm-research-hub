@@ -218,6 +218,7 @@ const EXCECOES = {
   register_event_showcase: 'vitrine de evento, sem card no argumento',
   remove_event_showcase: 'vitrine de evento, sem card no argumento',
   resolve_action_item: 'item de ação de evento, sem card no argumento',
+  close_my_action_item: 'só a ação aberta cujo dono é quem chama, sem card no argumento nem no retorno',
   update_publication_submission: 'submissão de publicação, sem card no argumento',
   update_publication_submission_status: 'submissão de publicação, sem card no argumento',
   update_webinar_comms_assets: 'webinar, sem card no argumento',
