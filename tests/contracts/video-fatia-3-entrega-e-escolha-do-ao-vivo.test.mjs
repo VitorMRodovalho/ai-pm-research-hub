@@ -82,7 +82,8 @@ test('E4. o ao vivo: só na vaga em vídeo antes da entrega, link antes da troca
     assert.ok(i > 0 && i < disp, `portão ausente ou depois do despacho: ${g.slice(0, 60)}`);
   }
   // Fatia 3b: à pessoa anônima só o código estável, nunca a mensagem do portão nem o id da candidatura.
-  const recusa = at(c, "IF COALESCE((v_dispatch->>'success')::boolean, false) IS NOT TRUE THEN RETURN jsonb_build_object('success', false, 'failure_code', CASE WHEN v_dispatch->>'failure_code' = 'NO_BOOKING_URL' THEN 'NO_BOOKING_URL' ELSE 'GATE_REFUSED' END); END IF;");
+  // #2179: entre a condição e o retorno, só o rastro da recusa.
+  const recusa = c.search(/IF COALESCE\(\(v_dispatch->>'success'\)::boolean, false\) IS NOT TRUE THEN INSERT INTO public\.admin_audit_log [^;]*; RETURN jsonb_build_object\('success', false, 'failure_code', CASE WHEN v_dispatch->>'failure_code' = 'NO_BOOKING_URL' THEN 'NO_BOOKING_URL' ELSE 'GATE_REFUSED' END\); END IF;/);
   assert.ok(disp > 0 && recusa > disp && troca > recusa, 'recusa do despacho volta antes de gravar a troca');
   assert.match(c, /p_template_slug := 'selection_cutoff_approved', p_to_email := v_app\.email, p_variables := jsonb_build_object\( 'first_name', .*?'interview_booking_url', v_dispatch->>'booking_url' \)/);
   assert.match(c, /RETURN jsonb_build_object\('success', true, 'booking_url', v_dispatch->>'booking_url', 'expires_at', v_dispatch->>'expires_at', 'email_sent', true, 'format', 'live'\);/);

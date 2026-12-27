@@ -33779,6 +33779,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      _bloqueio_do_ao_vivo: {
+        Args: { p_application_id: string }
+        Returns: string
+      }
       _board_attachment_visible: { Args: { p_name: string }; Returns: boolean }
       _board_item_needs_curation: {
         Args: { p_item_id: string }
