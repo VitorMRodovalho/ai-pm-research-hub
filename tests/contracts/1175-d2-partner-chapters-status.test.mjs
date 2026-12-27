@@ -65,11 +65,20 @@ test('#1175 D2: parse_vep_chapters resolves via the registry, not a hardcoded st
 test('#1175 D2: apply_partner_chapter_tags encodes both tag semantics in one place', () => {
   const body = latestFunctionBody('apply_partner_chapter_tags');
   assert.ok(body, 'apply_partner_chapter_tags must be captured in a migration');
-  // no partner at all -> no_partner_chapter
-  assert.match(body, /is_partner_chapter = true[\s\S]*?no_partner_chapter/);
-  // partner exists but none signed -> partner_chapter_at_risk
-  assert.match(body, /partnership_status = 'signed'/);
-  assert.match(body, /partner_chapter_at_risk/);
+  // Cada condição presa à etiqueta que ela produz.
+  assert.match(body, /CASE WHEN count\(\*\) = 0 THEN 'no_partner_chapter'\s+WHEN count\(\*\) FILTER \(WHERE pc\.partnership_status = 'signed'\) = 0 THEN 'partner_chapter_at_risk'\s+END\s+INTO v_etiqueta/);
+});
+
+test('#1852: a etiqueta lê a filiação atual do VEP, e só leitura conclusiva etiqueta', () => {
+  const body = latestFunctionBody('apply_partner_chapter_tags');
+  // A tabela da importação por CSV parou em 21/04/2026: "sem linha" virava "sem capítulo parceiro".
+  assert.ok(!/selection_membership_snapshots/.test(body), 'não pode voltar a ler a tabela parada');
+  assert.match(body, /SELECT public\.classify_entry_chapter\(sa\.pmi_memberships, sa\.community_profile_private, sa\.pmi_data_fetched_at\)\s+INTO v_leitura/);
+  assert.match(body, /IF v_leitura IS NULL OR v_leitura->>'bucket' IN \('no_fetch', 'profile_private'\) THEN\s+RETURN;\s+END IF;/);
+  // Sem o prefixo os códigos nunca casam e toda candidatura sai "sem parceiro".
+  assert.match(body, /WHERE pc\.is_active[\s\S]*?AND pc\.chapter_code IN \(SELECT 'PMI-' \|\| c FROM jsonb_array_elements_text\(v_leitura->'active_br_codes'\) AS c\)/);
+  // Troca a etiqueta, não acumula.
+  assert.match(body, /array_remove\(array_remove\(COALESCE\(x\.tags, '\{\}'::text\[\]\), 'no_partner_chapter'\), 'partner_chapter_at_risk'\)\s+\|\| CASE WHEN v_etiqueta IS NULL THEN '\{\}'::text\[\] ELSE ARRAY\[v_etiqueta\] END AS novas/);
 });
 
 test('#1175 D2: admin_update_application delegates to the helper (no inline partner block)', () => {
