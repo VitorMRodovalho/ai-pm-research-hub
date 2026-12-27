@@ -10,7 +10,7 @@
  *  - Migration surfaces pmi_canonical.pmi_memberships in get_selection_dashboard.
  *  - selection.astro derives BR affiliations from pmi_memberships (robust BR
  *    suffix detection) and no longer reads chapter_canonical as the headline.
- *  - Sergipe (the one BR token missing from the name→code map) is mapped.
+ *  - #2423: the parse lives in src/lib/affiliation-chapters.ts and reads both membership shapes.
  *  - 3-dict i18n parity for the new chrome keys.
  *  - ADR-0104 documents the SSOT direction.
  *
@@ -61,17 +61,16 @@ describe('w3a0 — selection.astro derives from pmi_memberships', () => {
     assert.doesNotMatch(SEL, /const chapterDisplay = chapterCanonicalCode/);
   });
 
-  it('uses robust BR detection by ", Brazil Chapter" suffix in a shared helper', () => {
-    // The BR/non-BR partition lives in one helper (no duplicated loop) that uses the
-    // robust suffix check, and is called from both the list row and the modal.
-    assert.match(SEL, /function parsePmiMembershipsBr/);
-    assert.match(SEL, /name\.endsWith\(', Brazil Chapter'\)/);
-    const callSites = SEL.match(/parsePmiMembershipsBr\(/g) || [];
-    assert.ok(callSites.length >= 3, `expected helper def + >=2 call sites, got ${callSites.length}`);
+  it('a lista e a ficha usam a mesma leitura, da biblioteca (comportamento em tests/affiliation-chapters.test.mjs)', () => {
+    assert.match(SEL, /import \{ parsePmiMembershipsBr \} from '\.\.\/\.\.\/lib\/affiliation-chapters';/);
+    assert.doesNotMatch(SEL, /function (parsePmiMembershipsBr|mapPmiChapterToCode)/, 'a leitura voltou a ser copiada na tela');
+    assert.match(SEL, /= parsePmiMembershipsBr\(pmiCanonical\.pmi_memberships\);/);
+    assert.match(SEL, /= parsePmiMembershipsBr\(pmiC\.pmi_memberships\);/);
   });
 
-  it('maps Sergipe (the missing BR token) to a PMI code', () => {
-    assert.match(SEL, /'Sergipe, Brazil Chapter': 'PMI-SE'/);
+  it('capítulo declarado fora das filiações acende o alerta na lista e na ficha', () => {
+    assert.match(SEL, /const chapterDivergent = !!\(formChapter && brAffiliations\.length && !brAffiliations\.includes\(formChapter\)\);/);
+    assert.match(SEL, /const chapterMismatch = row\.chapter\s+&& modalBrAffiliations\.length\s+&& !modalBrAffiliations\.includes\(row\.chapter\);/);
   });
 
   it('surfaces non-BR affiliations instead of dropping them', () => {

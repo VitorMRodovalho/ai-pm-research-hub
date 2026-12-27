@@ -1,5 +1,17 @@
 # Release Log
 
+## 2026-12-26 - Seleção: capítulo lido na filiação do PMI
+
+### Scope
+A lista e a ficha de candidaturas só entendiam o formato antigo da filiação. Com o atual, mostravam o capítulo declarado como não verificado, ou vazio, e o alerta de divergência nunca acendia (#2423).
+
+### Delivered
+- O capítulo volta a sair da filiação do PMI, com o alerta quando o declarado não está entre os reais.
+- Amazônia e Paraíba entram no mapa de capítulos. Nenhuma nota, posição ou decisão muda.
+
+### Validation
+- No ciclo 4, de 183 candidaturas, 117 têm capítulo brasileiro na filiação: 22 apareciam sem capítulo e 4 declararam outro.
+
 ## 2026-12-26 - Portal de candidatura: entrevista ao vivo só quando puder ser aceita
 
 ### Scope

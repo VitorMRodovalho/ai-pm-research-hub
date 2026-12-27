@@ -167,3 +167,55 @@ function summarizeSoonest(chapters: BrChapter[], now: number): ExpirySummary {
   const soon = !expired && days <= 30;
   return { expiry: best, days, expired, soon, status: expired ? 'expired' : soon ? 'soon' : 'ok' };
 }
+
+/**
+ * Nome do capítulo no PMI → código usado no formulário (PMI-XX). Só para exibir e comparar na seleção; quem decide
+ * filiação é o banco (resolve_br_chapter_code). O teste cobra todo nome brasileiro já visto nas candidaturas.
+ */
+const PMI_CHAPTER_CODE: Record<string, string> = {
+  'Ceará, Brazil Chapter': 'PMI-CE',
+  'Minas Gerais, Brazil Chapter': 'PMI-MG',
+  'Distrito Federal, Brazil Chapter': 'PMI-DF',
+  'Rio Grande do Sul, Brazil Chapter': 'PMI-RS',
+  'São Paulo, Brazil Chapter': 'PMI-SP',
+  'Goiás, Brazil Chapter': 'PMI-GO',
+  'Rio de Janeiro, Brazil Chapter': 'PMI-RJ',
+  'Bahia, Brazil Chapter': 'PMI-BA',
+  'Pernambuco, Brazil Chapter': 'PMI-PE',
+  'Paraíba, Brazil Chapter': 'PMI-PB',
+  'Sergipe, Brazil Chapter': 'PMI-SE',
+  'Espírito Santo, Brazil Chapter': 'PMI-ES',
+  'Paraná, Brazil Chapter': 'PMI-PR',
+  'Santa Catarina, Brazil Chapter': 'PMI-SC',
+  'Manaus, Brazil Chapter': 'PMI-AM',
+  // O PMI publica este sem o sufixo "Brazil Chapter" (#1192).
+  'Amazônia Chapter': 'PMI-AM',
+  'Mato Grosso, Brazil Chapter': 'PMI-MT',
+  'Alagoas, Brazil Chapter': 'PMI-AL',
+  'Pará, Brazil Chapter': 'PMI-PA',
+  'Maranhão, Brazil Chapter': 'PMI-MA',
+  'Rio Grande do Norte, Brazil Chapter': 'PMI-RN',
+};
+
+/**
+ * Separa as filiações lidas no PMI em capítulos brasileiros (PMI-XX) e de fora. Lista e ficha da seleção usam esta
+ * mesma leitura. #2423: aceita os dois formatos (texto e { chapterName, expiryDate }); só o texto era lido, e com o
+ * formato atual a tela tratava toda filiação como ausente. Um capítulo brasileiro fora do mapa sai pelo nome do estado.
+ */
+export function parsePmiMembershipsBr(memberships: unknown): { br: string[]; nonBr: string[] } {
+  const br: string[] = [];
+  const nonBr: string[] = [];
+  for (const entry of Array.isArray(memberships) ? (memberships as PmiMembershipEntry[]) : []) {
+    const raw = entry ? normalizeMembership(entry).chapterName : null;
+    const name = typeof raw === 'string' ? raw.trim() : '';
+    if (!name || name === 'PMI Global') continue;
+    const code = PMI_CHAPTER_CODE[name];
+    if (code || name.endsWith(', Brazil Chapter')) {
+      const label = code ?? name.replace(/,\s*Brazil Chapter$/, '').trim();
+      if (!br.includes(label)) br.push(label);
+    } else if (!nonBr.includes(name)) {
+      nonBr.push(name);
+    }
+  }
+  return { br, nonBr };
+}

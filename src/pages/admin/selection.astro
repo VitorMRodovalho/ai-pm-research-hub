@@ -981,6 +981,7 @@ const SEL_I18N = {
   import { installVideoPlayers, videoPlayButton } from '../../lib/selection-video-player';
   import { SELECTION_STATUS_TONE, GROUP_TONE, TONE_BADGE } from '../../lib/statusFarol';
   import { formatDateOnly, isDateOnlyString, isOverdueDateOnly } from '../../lib/date-only';
+  import { parsePmiMembershipsBr } from '../../lib/affiliation-chapters';
 
   // #1511 — a célula da candidatura cai em `application_date` (coluna `date`) OU em
   // `created_at` (timestamptz) quando a primeira é nula. As duas famílias exigem parse
@@ -1688,61 +1689,6 @@ const SEL_I18N = {
       }
     }
     return `${statusBadge}${approvedExpiredBadge}${deadlineChip}${staleBadge}`;
-  }
-
-  /* p150 PM feedback — PMI canonical chapter name → curto code mapping.
-     Fonte: PMI Community Member History strings (formato "X, Brazil Chapter").
-     Quando não tem mapping conhecido, retorna o raw input (display fica
-     mais longo mas correto). Lista pode crescer conforme novos chapters
-     aparecem em ciclos futuros. */
-  function mapPmiChapterToCode(raw: string): string {
-    const map: Record<string, string> = {
-      'Ceará, Brazil Chapter': 'PMI-CE',
-      'Minas Gerais, Brazil Chapter': 'PMI-MG',
-      'Distrito Federal, Brazil Chapter': 'PMI-DF',
-      'Rio Grande do Sul, Brazil Chapter': 'PMI-RS',
-      'São Paulo, Brazil Chapter': 'PMI-SP',
-      'Goiás, Brazil Chapter': 'PMI-GO',
-      'Rio de Janeiro, Brazil Chapter': 'PMI-RJ',
-      'Bahia, Brazil Chapter': 'PMI-BA',
-      'Pernambuco, Brazil Chapter': 'PMI-PE',
-      'Sergipe, Brazil Chapter': 'PMI-SE',
-      'Espírito Santo, Brazil Chapter': 'PMI-ES',
-      'Paraná, Brazil Chapter': 'PMI-PR',
-      'Santa Catarina, Brazil Chapter': 'PMI-SC',
-      'Manaus, Brazil Chapter': 'PMI-AM',
-      'Mato Grosso, Brazil Chapter': 'PMI-MT',
-      'Alagoas, Brazil Chapter': 'PMI-AL',
-      'Pará, Brazil Chapter': 'PMI-PA',
-      'Maranhão, Brazil Chapter': 'PMI-MA',
-      'Rio Grande do Norte, Brazil Chapter': 'PMI-RN',
-    };
-    return map[raw] || raw;
-  }
-
-  /* Wave 3a-0 #740 — partition a member's PMI affiliation snapshot (pmi_memberships)
-     into BR (mapped to PMI-XX; BR detected robustly by the ", Brazil Chapter" suffix
-     even when the name→code map lacks an entry) and non-BR (Angola/Portugal/etc.).
-     Shared by the list row and the applicant modal — single source for the parse.
-     KNOWN-INCONSISTENCY: a BR chapter absent from mapPmiChapterToCode falls back to
-     the stripped state name (not a PMI-XX code), so comparing it against the form's
-     PMI-XX value can false-positive a divergence. Every chapter in live data is
-     mapped; entry_chapter_code (Wave 3a) supersedes this heuristic for the headline. */
-  function parsePmiMembershipsBr(rawMemberships: any): { br: string[]; nonBr: string[] } {
-    const br: string[] = [];
-    const nonBr: string[] = [];
-    for (const raw of Array.isArray(rawMemberships) ? rawMemberships : []) {
-      const name = typeof raw === 'string' ? raw.trim() : '';
-      if (!name || name === 'PMI Global') continue;
-      const code = mapPmiChapterToCode(name);
-      if (code.startsWith('PMI-') || name.endsWith(', Brazil Chapter')) {
-        const label = code.startsWith('PMI-') ? code : name.replace(/,\s*Brazil Chapter$/, '').trim();
-        if (!br.includes(label)) br.push(label);
-      } else if (!nonBr.includes(name)) {
-        nonBr.push(name);
-      }
-    }
-    return { br, nonBr };
   }
 
   /* p109 Onda 4 Fase 1.2 — "Minha avaliação" badge na lista (FP-4).
