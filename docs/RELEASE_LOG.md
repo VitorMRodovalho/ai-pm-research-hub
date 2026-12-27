@@ -10,6 +10,7 @@ O quadro "Minhas ações de reunião" só listava. Encerrar exigia poder gerir a
 - Só o responsável encerra, e só enquanto a ação está aberta. Fica registrado quem encerrou, quando e a nota.
 - Concluir segue pontuando na gamificação. Encerrar sem execução não pontua.
 - Ação nova de reunião exige responsável e prazo. Sem um dos dois, é recusada com a orientação do que falta. Decisão e acompanhamento seguem como estavam, e as ações antigas não mudam.
+- A descrição das ferramentas do assistente de IA passa a dizer que responsável e prazo são obrigatórios em ação nova.
 
 ### Validation
 - Ensaio no banco em transação desfeita e tela exercida nos três idiomas com dados simulados.
