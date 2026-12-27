@@ -35654,6 +35654,10 @@ export type Database = {
         Args: { p_event_id: string; p_member_id: string }
         Returns: Json
       }
+      close_group_action_item: {
+        Args: { p_action_item_id: string; p_note?: string; p_outcome: string }
+        Returns: Json
+      }
       close_my_action_item: {
         Args: { p_action_item_id: string; p_note?: string; p_outcome: string }
         Returns: Json
@@ -37098,6 +37102,7 @@ export type Database = {
       get_governance_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       get_gp_cohort_health: { Args: Record<PropertyKey, never>; Returns: Json }
       get_gp_whatsapp: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_group_pending_actions: { Args: { p_event_id: string }; Returns: Json }
       get_headless_tribes: { Args: Record<PropertyKey, never>; Returns: Json }
       get_help_journeys: { Args: Record<PropertyKey, never>; Returns: Json }
       get_homepage_stats: { Args: Record<PropertyKey, never>; Returns: Json }

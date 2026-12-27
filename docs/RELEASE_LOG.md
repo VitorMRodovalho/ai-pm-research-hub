@@ -1,5 +1,20 @@
 # Release Log
 
+## 2026-12-27 - Reuniões: pendências do grupo
+
+### Scope
+Quem conduz a reunião não via em tela nenhuma as ações que ficaram abertas nas anteriores. O mecanismo de levar a ação adiante copia o registro, e nunca foi usado (#1947).
+
+### Delivered
+- Quadro "Pendências do grupo" no detalhe da reunião e no editor de ata, com as ações abertas do grupo até aquela data, o responsável, o prazo e a reunião de origem.
+- Quem gere a reunião encerra ali mesmo, como concluída ou como "Não será mais feita", com motivo obrigatório. Os demais só leem.
+- A ação não é copiada: segue uma só, com a data de origem.
+- Encerrar ação sem responsável não pontua quem encerrou. Com responsável, a pontuação segue com a pessoa.
+- Reuniões sem tribo ou iniciativa ainda não mostram o quadro.
+
+### Validation
+- Ensaio no banco em transação desfeita, com liderança da tribo, liderança de outra tribo e pesquisador. Tela exercida nos três idiomas com dados simulados.
+
 ## 2026-12-27 - Ações de reunião: o dono encerra a própria ação
 
 ### Scope
