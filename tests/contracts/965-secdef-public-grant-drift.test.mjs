@@ -81,6 +81,8 @@ const ALLOWLIST = new Set([
   // token vencido ou desconhecido, e só agem sobre a candidatura dona do token.
   'submit_video_answers_via_token',
   'choose_live_interview_via_token',
+  // #2179: já era aberta ao portal; entrou na varredura porque passou a gravar o rastro do pedido. Exige token vivo.
+  'request_interview_booking_link_via_token',
   // #2529 / ADR-0133 — inscrição pública em competição. As três pelo link são da classe acima: o
   // token de 32 bytes, guardado só em hash e com validade, É a credencial, e sem ele a resposta é
   // `not_found`. O portão de IP e limite fica em competition.gate (fora de public, por isso a
