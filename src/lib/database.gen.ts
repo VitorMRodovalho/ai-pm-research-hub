@@ -37214,6 +37214,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      get_meeting_actions_completion: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_meeting_detail: { Args: { p_event_id: string }; Returns: Json }
       get_meeting_notes_compliance: {
         Args: Record<PropertyKey, never>

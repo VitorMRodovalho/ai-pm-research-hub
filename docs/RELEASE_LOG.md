@@ -1,5 +1,18 @@
 # Release Log
 
+## 2026-12-27 - Administração: taxa de conclusão das ações de reunião
+
+### Scope
+Nenhuma tela mostrava quantas ações de reunião são de fato feitas (#1947).
+
+### Delivered
+- Quadro no painel de administração, só para a gestão, com o total, por grupo e por mês.
+- Feitas e encerradas sem fazer aparecem em números separados. Nenhum nome de pessoa aparece.
+- No quadro por mês, a ação registrada conta no mês da reunião, e a encerrada, no mês em que foi encerrada.
+
+### Validation
+- Ensaio no banco em transação desfeita, com a soma dos grupos e dos meses conferida contra uma consulta independente. Tela exercida nos três idiomas com dados simulados.
+
 ## 2026-12-27 - Reuniões: pendências do grupo
 
 ### Scope

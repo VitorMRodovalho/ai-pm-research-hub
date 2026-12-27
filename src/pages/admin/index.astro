@@ -10,6 +10,7 @@ import CrossTribeWidget from '../../components/admin/CrossTribeWidget';
 import ResearchPipelineWidget from '../../components/admin/ResearchPipelineWidget';
 import VepReconciliationWidget from '../../components/admin/VepReconciliationWidget';
 import GpActionTodayWidget from '../../components/admin/GpActionTodayWidget';
+import MeetingActionsCompletionWidget from '../../components/admin/MeetingActionsCompletionWidget';
 const lang: Lang = getLangFromURL(Astro.url.pathname + Astro.url.search);
 const i18nBundle = buildPageI18n(['comp.adminDash', 'comp.common', 'comp.vepReconciliation'], lang);
 
@@ -32,6 +33,9 @@ const DASH_I18N = {
     <AdminDashboardIsland client:load />
     <div class="mt-6">
       <GpActionTodayWidget client:load />
+    </div>
+    <div class="mt-6">
+      <MeetingActionsCompletionWidget client:load lang={lang} />
     </div>
     <div class="mt-6">
       <CrossTribeWidget client:load lang={lang} />
