@@ -5,6 +5,7 @@ import { marked } from 'marked';
 import { canFor, getSimulation, hasPermission } from '../../lib/permissions';
 import { CANONICAL_HOST } from '../../lib/canonical';
 import { formatDateOnly } from '../../lib/date-only';
+import GroupPendingActions from './GroupPendingActions';
 
 interface Meeting {
   id: string;
@@ -438,6 +439,7 @@ export default function MeetingsPage({ lang = 'pt-BR' }: Props) {
                   📺 Ver no YouTube
                 </a>
               )}
+              {selectedEventId && <GroupPendingActions key={selectedEventId} eventId={selectedEventId} lang={lang} />}
               {selectedMeeting.event.agenda_text && (
                 <div>
                   <h3 className="text-sm font-bold text-navy mb-1">Agenda</h3>

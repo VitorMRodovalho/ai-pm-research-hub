@@ -1,6 +1,7 @@
 import { useState, useCallback, useMemo } from 'react';
 import { marked } from 'marked';
 import RichTextEditor from '../shared/RichTextEditor';
+import GroupPendingActions from '../meetings/GroupPendingActions';
 
 // Convert legacy markdown content to HTML so tiptap renders it with formatting.
 // Heuristic: if content has no block-level HTML tags, treat as markdown.
@@ -109,6 +110,7 @@ export function EventMinutesEditor({
 
         {/* Editor */}
         <div className="px-5 py-4 space-y-4">
+          {isMinutes && <GroupPendingActions eventId={eventId} lang={({ en: 'en-US', es: 'es-LATAM' } as Record<string, string>)[document.documentElement.lang] ?? 'pt-BR'} />}
           <RichTextEditor
             content={content}
             onChange={setContent}

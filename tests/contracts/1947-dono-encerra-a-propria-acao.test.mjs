@@ -15,7 +15,9 @@ import { latestFunctionCapture, maskLineComments, maskJsComments } from '../help
 const ROOT = process.cwd();
 const norm = (s) => maskLineComments(s).replace(/\s+/g, ' ');
 const corpo = (n) => norm(latestFunctionCapture(ROOT, n).block);
-const TELA = maskJsComments(readFileSync('src/components/workspace/MyActionItemsWidget.tsx', 'utf8')).replace(/\s+/g, ' ');
+const tsx = (p) => maskJsComments(readFileSync(p, 'utf8')).replace(/\s+/g, ' ');
+const WIDGET = tsx('src/components/workspace/MyActionItemsWidget.tsx');
+const TELA = tsx('src/components/shared/ActionCloseControls.tsx');
 
 test('A1. a escrita amarra id, dono e estado aberto, com quem encerrou', () => {
   const b = corpo('close_my_action_item');
@@ -40,9 +42,10 @@ test('B. encerrar sem execução não pontua', () => {
 });
 
 test('C. a tela oferece os dois desfechos e exige o motivo', () => {
-  assert.match(TELA, /onClick=\{\(\) => escolher\(it\.id, 'done'\)\}[^>]*> ✓ \{t\.done\} <\/button>/);
-  assert.match(TELA, /onClick=\{\(\) => escolher\(it\.id, 'cancelled'\)\}[^>]*> \{t\.drop\} <\/button>/);
-  assert.match(TELA, /if \(aberto\.desfecho === 'cancelled' && !nota\.trim\(\)\) \{ setErro\(t\.errReason\); return; \}/);
-  assert.match(TELA, /rpc\('close_my_action_item', \{ p_action_item_id: aberto\.id, p_outcome: aberto\.desfecho, p_note: nota\.trim\(\) \|\| null, \}\)/);
+  assert.match(WIDGET, /<ActionCloseControls id=\{it\.id\} rpc="close_my_action_item"/);
+  assert.match(TELA, /onClick=\{\(\) => escolher\('done'\)\}[^>]*> ✓ \{minha \? t\.doneMine : t\.doneGroup\} <\/button>/);
+  assert.match(TELA, /onClick=\{\(\) => escolher\('cancelled'\)\}[^>]*> \{t\.drop\} <\/button>/);
+  assert.match(TELA, /if \(desfecho === 'cancelled' && !nota\.trim\(\)\) \{ setErro\(t\.errReason\); return; \}/);
+  assert.match(TELA, /rpc\(rpc, \{ p_action_item_id: id, p_outcome: desfecho, p_note: nota\.trim\(\) \|\| null, \}\)/);
   assert.match(TELA, /if \(error \|\| !data\?\.success\) \{ setErro\([^;]*\); return; \}/);
 });
