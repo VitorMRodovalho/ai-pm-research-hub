@@ -6642,11 +6642,11 @@ function registerTools(mcp: McpServer, sb: Sb) {
   // board_item_event_links). Structured action items replace markdown-only.
   // ───────────────────────────────────────────────────────────────
 
-  mcp.registerTool("create_action_item", { description: "Create a structured meeting action item. Replaces markdown-only action items from meeting_minutes action='write'. Optional FKs link to a board card or checklist item, enabling card↔meeting traceability (ADR-0045/0046, #84 Onda 1+2). kind: 'action' | 'decision' | 'followup' | 'general'. Decisions auto-mark status='completed'. Requires manage_event.", inputSchema: z.object({
+  mcp.registerTool("create_action_item", { description: "Create a structured meeting action item. Replaces markdown-only action items from meeting_minutes action='write'. Optional FKs link to a board card or checklist item, enabling card↔meeting traceability (ADR-0045/0046, #84 Onda 1+2). kind: 'action' | 'decision' | 'followup' | 'general'. Decisions auto-mark status='completed'. kind='action' (the default) REQUIRES assignee_id and due_date and is refused without them; use kind='followup' for something still without an owner or date. Requires manage_event.", inputSchema: z.object({
     event_id: z.string().describe("UUID of the event this action item belongs to"),
     description: z.string().describe("Action item text (e.g. 'Maria atualizar card-xyz até 2026-04-30')"),
-    assignee_id: z.string().optional().describe("UUID of assignee member (optional)"),
-    due_date: z.string().optional().describe("YYYY-MM-DD optional due date"),
+    assignee_id: z.string().optional().describe("UUID of the member responsible. REQUIRED when kind='action' (the default); optional for the other kinds"),
+    due_date: z.string().optional().describe("Due date YYYY-MM-DD. REQUIRED when kind='action' (the default); optional for the other kinds"),
     board_item_id: z.string().optional().describe("UUID of related board card (creates board_item_event_links entry)"),
     checklist_item_id: z.string().optional().describe("UUID of related checklist item (sub-card-level)"),
     kind: z.string().optional().describe("'action' (default) | 'decision' | 'followup' | 'general'")
@@ -10611,14 +10611,14 @@ function registerSemanticTools(mcp: McpServer, sb: Sb) {
   // ── W3 · meeting_actions (R/W) — 37 calls/180d; carries the migration-455 fixes ──
   mcp.registerTool(
     "meeting_actions",
-    { description: "Semantic action-item + decision tool for meetings (absorbs create_action_item 21, resolve_action_item, list_meeting_action_items, convert_action_to_card, register_decision 15, get_decision_log — 37 calls/180d). Set `action`: 'create' (event_id + description; optional assignee_id/due_date/kind), 'resolve' (action_item_id; optional resolution_note, or carry_to_event_id to carry it into a later meeting), 'list' (filter by event_id/assignee_id/status/kind/unresolved_only), 'convert_to_card' (action_item_id + board_id — turns an action into a board card), 'decision' (event_id + title; optional description + related_card_ids), 'decision_log' (the governance ADR log from the wiki; optional text filter). Authority: manage_event scoped to the event's initiative (migration 455 closed the resourceless gate on create/resolve/decision); convert_to_card additionally needs write_board. Stable envelope.",
+    { description: "Semantic action-item + decision tool for meetings (absorbs create_action_item 21, resolve_action_item, list_meeting_action_items, convert_action_to_card, register_decision 15, get_decision_log — 37 calls/180d). Set `action`: 'create' (event_id + description + assignee_id + due_date; with kind='followup', 'decision' or 'general', assignee_id and due_date are optional: use 'followup' for something still without an owner or date), 'resolve' (action_item_id; optional resolution_note, or carry_to_event_id to carry it into a later meeting), 'list' (filter by event_id/assignee_id/status/kind/unresolved_only), 'convert_to_card' (action_item_id + board_id — turns an action into a board card), 'decision' (event_id + title; optional description + related_card_ids), 'decision_log' (the governance ADR log from the wiki; optional text filter). Authority: manage_event scoped to the event's initiative (migration 455 closed the resourceless gate on create/resolve/decision); convert_to_card additionally needs write_board. Stable envelope.",
     inputSchema: z.object({
       action: z.enum(["create", "resolve", "list", "convert_to_card", "decision", "decision_log"]).describe("Operation."),
       event_id: z.string().optional().describe("Event UUID — REQUIRED for create/decision; optional filter for 'list'."),
       action_item_id: z.string().optional().describe("Action item UUID — REQUIRED for resolve/convert_to_card."),
       description: z.string().optional().describe("action='create' (required) — what has to be done."),
-      assignee_id: z.string().optional().describe("create — member UUID responsible; 'list' — filter by assignee."),
-      due_date: z.string().optional().describe("create/convert_to_card — YYYY-MM-DD."),
+      assignee_id: z.string().optional().describe("create — member UUID responsible, REQUIRED when kind='action' (the default); 'list' — filter by assignee."),
+      due_date: z.string().optional().describe("create — YYYY-MM-DD, REQUIRED when kind='action' (the default); convert_to_card — optional YYYY-MM-DD."),
       kind: z.enum(["action", "decision", "followup", "general"]).optional().describe("create — item kind. Default: 'action'. Also a 'list' filter."),
       resolution_note: z.string().optional().describe("action='resolve' — how it was resolved."),
       carry_to_event_id: z.string().optional().describe("action='resolve' — carry the item into this future event (creates a fresh open item there; requires manage_event on THAT event's initiative too)."),
