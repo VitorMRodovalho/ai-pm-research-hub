@@ -10,7 +10,7 @@
  *  - Migration surfaces pmi_canonical.pmi_memberships in get_selection_dashboard.
  *  - selection.astro derives BR affiliations from pmi_memberships (robust BR
  *    suffix detection) and no longer reads chapter_canonical as the headline.
- *  - Sergipe (the one BR token missing from the name→code map) is mapped.
+ *  - #2423: the database resolves the chapters through chapter_registry (_capitulos_pmi); the page has no name map.
  *  - 3-dict i18n parity for the new chrome keys.
  *  - ADR-0104 documents the SSOT direction.
  *
@@ -22,6 +22,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
+import { latestFunctionCapture, maskLineComments } from '../helpers/guard-pin-staleness.mjs';
 
 const MIG_PATH = 'supabase/migrations/20260805000189_w3a0_get_selection_dashboard_pmi_memberships.sql';
 const SEL_PATH = 'src/pages/admin/selection.astro';
@@ -55,23 +56,31 @@ describe('w3a0 — migration surfaces pmi_memberships', () => {
 
 describe('w3a0 — selection.astro derives from pmi_memberships', () => {
   it('reads pmi_memberships from the row, not chapter_canonical as headline', () => {
-    assert.match(SEL, /pmiCanonical\.pmi_memberships/);
+    assert.match(SEL, /const c = pmiCanonical\?\.chapters \?\? \{\};/);
     // chapterDisplay must derive from the headline (affiliations), not chapterCanonicalCode
     assert.match(SEL, /const chapterDisplay = headline/);
     assert.doesNotMatch(SEL, /const chapterDisplay = chapterCanonicalCode/);
   });
 
-  it('uses robust BR detection by ", Brazil Chapter" suffix in a shared helper', () => {
-    // The BR/non-BR partition lives in one helper (no duplicated loop) that uses the
-    // robust suffix check, and is called from both the list row and the modal.
-    assert.match(SEL, /function parsePmiMembershipsBr/);
-    assert.match(SEL, /name\.endsWith\(', Brazil Chapter'\)/);
-    const callSites = SEL.match(/parsePmiMembershipsBr\(/g) || [];
-    assert.ok(callSites.length >= 3, `expected helper def + >=2 call sites, got ${callSites.length}`);
+  it('a lista e a ficha usam os capítulos resolvidos no banco, sem mapa de nomes na tela', () => {
+    assert.match(SEL, /\{ br: brAffiliations, nonBr: nonBrAffiliations \} = pmiChapters\(pmiCanonical\);/);
+    assert.match(SEL, /\{ br: modalBrAffiliations, nonBr: modalNonBrAffiliations \} = pmiChapters\(pmiC\);/);
+    assert.match(SEL, /return \{ br: Array\.isArray\(c\.br\) \? c\.br : \[\], nonBr: Array\.isArray\(c\.non_br\) \? c\.non_br : \[\] \};/);
+    assert.doesNotMatch(SEL, /Brazil Chapter/, 'nome de capítulo é do cadastro (#1192), não da tela');
   });
 
-  it('maps Sergipe (the missing BR token) to a PMI code', () => {
-    assert.match(SEL, /'Sergipe, Brazil Chapter': 'PMI-SE'/);
+  it('#2423: o banco lê os dois formatos da filiação e resolve pelo cadastro', () => {
+    const norm = (n) => maskLineComments(latestFunctionCapture(process.cwd(), n).block).replace(/\s+/g, ' ');
+    const cap = norm('_capitulos_pmi');
+    assert.match(cap, /CASE WHEN jsonb_typeof\(e\) = 'string' THEN e #>> '\{\}' ELSE e->>'chapterName' END/);
+    assert.match(cap, /public\.resolve_br_chapter_code\(nome\) AS codigo/);
+    assert.match(cap, /CASE WHEN codigo IS NOT NULL THEN 'PMI-' \|\| codigo WHEN nome ~\* ',\\s\*brazil chapter\$' THEN/);
+    assert.match(norm('get_selection_dashboard'), /'pmi_memberships', COALESCE\(a\.pmi_memberships, '\[\]'::jsonb\), 'chapters', public\._capitulos_pmi\(a\.pmi_memberships\),/);
+  });
+
+  it('capítulo declarado fora das filiações acende o alerta na lista e na ficha', () => {
+    assert.match(SEL, /const chapterDivergent = !!\(formChapter && brAffiliations\.length && !brAffiliations\.includes\(formChapter\)\);/);
+    assert.match(SEL, /const chapterMismatch = row\.chapter\s+&& modalBrAffiliations\.length\s+&& !modalBrAffiliations\.includes\(row\.chapter\);/);
   });
 
   it('surfaces non-BR affiliations instead of dropping them', () => {

@@ -33847,6 +33847,7 @@ export type Database = {
         Args: { p_item_id: string; p_member_id: string }
         Returns: boolean
       }
+      _capitulos_pmi: { Args: { p_memberships: Json }; Returns: Json }
       _card_drive_files: {
         Args: { p_item_id: string }
         Returns: {
