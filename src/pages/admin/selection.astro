@@ -981,7 +981,6 @@ const SEL_I18N = {
   import { installVideoPlayers, videoPlayButton } from '../../lib/selection-video-player';
   import { SELECTION_STATUS_TONE, GROUP_TONE, TONE_BADGE } from '../../lib/statusFarol';
   import { formatDateOnly, isDateOnlyString, isOverdueDateOnly } from '../../lib/date-only';
-  import { parsePmiMembershipsBr } from '../../lib/affiliation-chapters';
 
   // #1511 — a célula da candidatura cai em `application_date` (coluna `date`) OU em
   // `created_at` (timestamptz) quando a primeira é nula. As duas famílias exigem parse
@@ -1689,6 +1688,13 @@ const SEL_I18N = {
       }
     }
     return `${statusBadge}${approvedExpiredBadge}${deadlineChip}${staleBadge}`;
+  }
+
+  /* #740, #2423 — capítulos da filiação do PMI, já resolvidos no banco pelo cadastro (chapter_registry, com os nomes
+     alternativos). A tela não lê nomes de capítulo: lista e ficha usam o mesmo payload. */
+  function pmiChapters(pmiCanonical: any): { br: string[]; nonBr: string[] } {
+    const c = pmiCanonical?.chapters ?? {};
+    return { br: Array.isArray(c.br) ? c.br : [], nonBr: Array.isArray(c.non_br) ? c.non_br : [] };
   }
 
   /* p109 Onda 4 Fase 1.2 — "Minha avaliação" badge na lista (FP-4).
@@ -2678,7 +2684,7 @@ const SEL_I18N = {
       // and will become the headline once it exists.)
       const pmiCanonical = r.pmi_canonical || {};
       const formChapter: string | null = r.chapter || null;
-      const { br: brAffiliations, nonBr: nonBrAffiliations } = parsePmiMembershipsBr(pmiCanonical.pmi_memberships);
+      const { br: brAffiliations, nonBr: nonBrAffiliations } = pmiChapters(pmiCanonical);
       // Headline = the form-declared chapter when it is one of the real affiliations
       // (PMI snapshot order has no stability guarantee), else the first BR affiliation.
       const headline = (formChapter && brAffiliations.includes(formChapter))
@@ -2790,7 +2796,7 @@ const SEL_I18N = {
     // against the member's REAL affiliations (pmi_memberships snapshot, BR-mapped),
     // not the arbitrary first-token chapter_canonical guess.
     const pmiC = row.pmi_canonical || {};
-    const { br: modalBrAffiliations, nonBr: modalNonBrAffiliations } = parsePmiMembershipsBr(pmiC.pmi_memberships);
+    const { br: modalBrAffiliations, nonBr: modalNonBrAffiliations } = pmiChapters(pmiC);
     const modalAffiliationsStr = modalBrAffiliations.join(' · ');
     const chapterMismatch = row.chapter
       && modalBrAffiliations.length

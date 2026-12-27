@@ -7,7 +7,7 @@ A lista e a ficha de candidaturas só entendiam o formato antigo da filiação. 
 
 ### Delivered
 - O capítulo volta a sair da filiação do PMI, com o alerta quando o declarado não está entre os reais.
-- Amazônia e Paraíba entram no mapa de capítulos. Nenhuma nota, posição ou decisão muda.
+- O nome do capítulo passa a ser resolvido no banco, pelo cadastro. A lista fixa que existia na tela saiu. Nenhuma nota, posição ou decisão muda.
 
 ### Validation
 - No ciclo 4, de 183 candidaturas, 117 têm capítulo brasileiro na filiação: 22 apareciam sem capítulo e 4 declararam outro.

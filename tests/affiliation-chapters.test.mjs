@@ -8,7 +8,7 @@
 // returned [] (→ warning); post-fix it returns the chapter. Non-no-op.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { brChapters, soonestBrExpiry, unifiedBrChapters, soonestChapterExpiry, parsePmiMembershipsBr } from '../src/lib/affiliation-chapters.ts';
+import { brChapters, soonestBrExpiry, unifiedBrChapters, soonestChapterExpiry } from '../src/lib/affiliation-chapters.ts';
 
 // Fixed clock so expired/soon windows are deterministic.
 const NOW = Date.parse('2026-07-01T00:00:00Z');
@@ -143,28 +143,4 @@ test('#1192 soonestChapterExpiry feeds Vencimento/farol from the SSOT list (alia
   // Fallback parity: without affiliations it behaves exactly like soonestBrExpiry.
   const rawOnly = [{ chapterName: 'Goiás, Brazil Chapter', expiryDate: '15 Jul 2026' }];
   assert.equal(soonestChapterExpiry(null, rawOnly, NOW).status, soonestBrExpiry(rawOnly, NOW).status);
-});
-
-test('#2423 a seleção lê a filiação no formato atual (objeto) e no antigo (texto), com o mesmo resultado', () => {
-  const nomes = ['PMI Global', 'Goiás, Brazil Chapter', 'Amazônia Chapter', 'Paraíba, Brazil Chapter', 'Portugal Chapter'];
-  const esperado = { br: ['PMI-GO', 'PMI-AM', 'PMI-PB'], nonBr: ['Portugal Chapter'] };
-  assert.deepEqual(parsePmiMembershipsBr(nomes.map((n) => ({ chapterName: n, expiryDate: '31 Oct 2027' }))), esperado);
-  assert.deepEqual(parsePmiMembershipsBr(nomes), esperado);
-});
-
-test('#2423 todo capítulo brasileiro já visto nas candidaturas vira PMI-XX', () => {
-  // Medido em 26/12/2026. Fora do mapa, a comparação com o formulário acusaria divergência falsa.
-  const vistos = ['Goiás', 'Minas Gerais', 'Ceará', 'Rio Grande do Sul', 'São Paulo', 'Distrito Federal', 'Rio de Janeiro',
-    'Pernambuco', 'Bahia', 'Sergipe', 'Santa Catarina', 'Espírito Santo', 'Paraná', 'Paraíba'];
-  const { br, nonBr } = parsePmiMembershipsBr(vistos.map((n) => ({ chapterName: `${n}, Brazil Chapter` })));
-  assert.equal(br.length, vistos.length);
-  assert.ok(br.every((c) => /^PMI-[A-Z]{2}$/.test(c)), br.join(', '));
-  assert.deepEqual(nonBr, []);
-});
-
-test('#2423 fora do mapa sai pelo nome do estado; repetido, vazio e formato estranho não quebram', () => {
-  assert.deepEqual(parsePmiMembershipsBr([{ chapterName: 'Acre, Brazil Chapter' }, { chapterName: 'Acre, Brazil Chapter' }]), { br: ['Acre'], nonBr: [] });
-  for (const v of [null, undefined, [], {}, 'x', [null, {}, 3, { chapterName: null }]]) {
-    assert.deepEqual(parsePmiMembershipsBr(v), { br: [], nonBr: [] });
-  }
 });
