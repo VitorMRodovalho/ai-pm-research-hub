@@ -87,3 +87,22 @@ describe('#3019 the re-import PATCH keeps or rewrites the PMI profile', () => {
     expect(corpo).not.toHaveProperty('pmi_memberships');
   });
 });
+
+describe('#2725 an import without the VEP date does not erase the one already stored', () => {
+  const PRAZO = '2027-01-27T00:00:00Z';
+  it.each([
+    ['open, date missing: kept', { vep_status_raw: 'Submitted' }, 'vep_offer_expires_at', undefined],
+    ['open, date came: written', { vep_status_raw: 'Submitted', vep_offer_expires_at: PRAZO }, 'vep_offer_expires_at', PRAZO],
+    ['answered: cleared', { vep_status_raw: 'Active' }, 'vep_offer_expires_at', null],
+    ['status missing: kept', { vep_status_raw: null }, 'vep_offer_expires_at', undefined],
+    ['expired, date missing: kept', { vep_status_raw: 'OfferExpired' }, 'vep_expired_at', undefined],
+    ['expired, date came: written', { vep_status_raw: 'Expired', vep_expired_at: PRAZO }, 'vep_expired_at', PRAZO],
+    ['open again: expiry cleared', { vep_status_raw: 'Submitted' }, 'vep_expired_at', null],
+  ])('%s', async (_nome, payload, campo, esperado) => {
+    for (const mesmoCiclo of [false, true]) {
+      const corpo = await corpoDoPatch(payload, mesmoCiclo);
+      if (esperado === undefined) expect(corpo).not.toHaveProperty(campo);
+      else expect(corpo).toHaveProperty(campo, esperado);
+    }
+  });
+});

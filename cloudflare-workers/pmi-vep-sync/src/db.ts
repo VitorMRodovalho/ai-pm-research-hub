@@ -485,6 +485,23 @@ export function perfilVeioNestaImportacao(
   return payload.community_profile_private === true || payload.pmi_data_fetched_at != null;
 }
 
+/**
+ * #2725 — the two VEP dates of a re-import. The date that came is written. When it did not come, `undefined` keeps the
+ * column while the VEP status still matches the date (an open application has a deadline; an expired one, an expiry),
+ * and NULL clears it once the status moved on.
+ */
+export function datasDoVep(
+  payload: Pick<SelectionApplicationUpsert, 'vep_status_raw' | 'vep_offer_expires_at' | 'vep_expired_at'>
+): { vep_offer_expires_at: string | null | undefined; vep_expired_at: string | null | undefined } {
+  const status = payload.vep_status_raw?.toLowerCase();
+  const aberta = !status || status === 'submitted';
+  const expirada = !status || status === 'expired' || status === 'offerexpired';
+  return {
+    vep_offer_expires_at: payload.vep_offer_expires_at ?? (aberta ? undefined : null),
+    vep_expired_at: payload.vep_expired_at ?? (expirada ? undefined : null),
+  };
+}
+
 export async function upsertSelectionApplication(
   db: SupabaseClient,
   payload: SelectionApplicationUpsert
@@ -508,6 +525,7 @@ export async function upsertSelectionApplication(
     // write NULL with the profile fetched.
     const perfilNestaImportacao = perfilVeioNestaImportacao(payload);
     const doPerfil = <T>(v: T): T | undefined => (perfilNestaImportacao ? v : undefined);
+    const datas = datasDoVep(payload);
     // External-PMI-data refresh — fields that legitimately change post-cycle
     // (resume_url SAS rotation, profile data, certifications, chapter, VEP bucket).
     const commonRefresh = {
@@ -576,8 +594,9 @@ export async function upsertSelectionApplication(
       // mapped p902 but, like vep_status_raw pre-hotfix6, must reach the UPDATE SET or
       // they silently stay NULL). Included in commonRefresh so cross-cycle partial
       // refresh also keeps the deadline current.
-      vep_offer_expires_at: payload.vep_offer_expires_at ?? null,
-      vep_expired_at: payload.vep_expired_at ?? null,
+      // #2725: an import without the date does not erase it while the status it belongs to stands.
+      vep_offer_expires_at: datas.vep_offer_expires_at,
+      vep_expired_at: datas.vep_expired_at,
       updated_at: new Date().toISOString()
     };
 

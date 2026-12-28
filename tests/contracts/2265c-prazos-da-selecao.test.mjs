@@ -41,6 +41,10 @@ test('#2265 F: vencida é depois do prazo; a varredura lê a fonte antes de fech
   assert.ok(m.index < c.indexOf('UPDATE public.alert_deliveries a SET resolved_at'), 'a Fonte F roda depois da resolução');
 });
 
+test('#2725: a candidatura sem resposta no VEP avisa antes de vencer, pela política, uma linha por vaga', () => {
+  assert.match(ALER, /'candidatura_vence_no_vep'::text, COALESCE\(sa\.vep_opportunity_id, '\?'\), 'warning'::text,[^;]*JOIN public\.selection_cycles c ON c\.id = sa\.cycle_id AND c\.status = 'open' WHERE sa\.vep_status_raw = 'Submitted' AND sa\.anonymized_at IS NULL AND sa\.vep_offer_expires_at < now\(\) \+ \(SELECT s\.value_interval FROM public\.sla_policies s WHERE s\.policy_key = 'vep_application_expiry_lead'\) GROUP BY sa\.vep_opportunity_id UNION ALL/);
+});
+
 const URL = process.env.SUPABASE_URL;
 const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const ANON = process.env.PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY;
@@ -53,8 +57,8 @@ test('#2265 V: alerta vivo só lista prazo vencido, e o que ele lista está pend
   const venc = new Set(p.data.filter((x) => new Date(x.due_at) < new Date()).map((x) => x.assignment_id));
   for (const r of a.data.filter((x) => x.kind === 'avaliacao_vencida'))
     for (const id of r.detail.atribuicoes) assert.ok(venc.has(id), `${id} no alerta sem estar vencida e pendente`);
-  const pol = await sb.from('sla_policies').select('policy_key').in('policy_key', ['selection_evaluation_reminder_lead', 'vep_import_stale']);
-  assert.ifError(pol.error); assert.equal(pol.data.length, 2);
+  const pol = await sb.from('sla_policies').select('policy_key').in('policy_key', ['selection_evaluation_reminder_lead', 'vep_import_stale', 'vep_application_expiry_lead']);
+  assert.ifError(pol.error); assert.equal(pol.data.length, 3);
   // O lembrete notifica gente: aqui só se prova que ele está vigiado, sem chamá-lo.
   const w = await sb.from('cron_vitality_watch').select('enabled, effect_action').eq('job_name', 'selection-evaluation-reminder-daily').single();
   assert.ifError(w.error); assert.equal(w.data.enabled, true); assert.equal(w.data.effect_action, 'selection.evaluation_reminder_cron_run');

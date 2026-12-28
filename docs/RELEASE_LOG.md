@@ -1,5 +1,18 @@
 # Release Log
 
+## 2026-12-27 - Seleção: aviso antes de a candidatura vencer no VEP
+
+### Scope
+O VEP expira a candidatura que fica 90 dias sem resposta. O prazo só aparecia na tela de Seleção, e uma importação sem a data apagava a que já estava gravada (#2725).
+
+### Delivered
+- A gestão recebe um alerta 14 dias antes do vencimento, uma linha por vaga, sem nome de candidato, no sino e no resumo diário. A antecedência é configurável.
+- O alerta fecha quando a candidatura é respondida no VEP e a importação seguinte traz a resposta.
+- A importação mantém o prazo gravado enquanto a candidatura segue sem resposta.
+
+### Validation
+- Ensaio no banco em transação desfeita, dentro e fora da janela e com a candidatura já respondida. Importação testada nos sete casos de data presente ou ausente.
+
 ## 2026-12-27 - Seleção: etiqueta de capítulo parceiro lê a filiação atual
 
 ### Scope
