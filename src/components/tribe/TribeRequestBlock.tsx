@@ -140,6 +140,8 @@ interface Copy {
   // Onboarding wave 0 (R7): link to /tribe/<id> and the meeting time on each option.
   viewTribe: string;
   viewTribeAria: (title: string) => string;
+  watchVideo: string;
+  watchVideoAria: (title: string) => string;
   scheduleLabel: string;
   scheduleTbd: string;
   messageLabel: string;
@@ -221,6 +223,8 @@ const COPY: Record<string, Copy> = {
     tribeFull: 'Lotada',
     viewTribe: 'Ver a tribo',
     viewTribeAria: (title) => `Ver a página da tribo ${title} (abre em nova aba)`,
+    watchVideo: 'Vídeo da liderança',
+    watchVideoAria: (title) => `Vídeo da liderança da tribo ${title} no YouTube (abre em nova aba)`,
     scheduleLabel: 'Reunião',
     scheduleTbd: 'horário a definir',
     messageLabel: 'Por que você quer entrar nesta tribo?',
@@ -297,6 +301,8 @@ const COPY: Record<string, Copy> = {
     tribeFull: 'Full',
     viewTribe: 'See the tribe',
     viewTribeAria: (title) => `See the ${title} tribe page (opens in a new tab)`,
+    watchVideo: 'Video by the tribe lead',
+    watchVideoAria: (title) => `Video by the tribe lead of ${title}, on YouTube (opens in a new tab)`,
     scheduleLabel: 'Meeting',
     scheduleTbd: 'time to be defined',
     messageLabel: 'Why do you want to join this tribe?',
@@ -371,6 +377,8 @@ const COPY: Record<string, Copy> = {
     tribeFull: 'Llena',
     viewTribe: 'Ver la tribu',
     viewTribeAria: (title) => `Ver la página de la tribu ${title} (se abre en una pestaña nueva)`,
+    watchVideo: 'Video del liderazgo',
+    watchVideoAria: (title) => `Video del liderazgo de la tribu ${title} en YouTube (se abre en una pestaña nueva)`,
     scheduleLabel: 'Reunión',
     scheduleTbd: 'horario por definir',
     messageLabel: '¿Por qué quieres entrar en esta tribu?',
@@ -525,6 +533,8 @@ export default function TribeRequestBlock({ lang = 'pt-BR' }: Props) {
   const [leaveBlocked, setLeaveBlocked] = useState<string | null>(null);
   // R7: public profile per tribe_id. null = not read (or the read failed): the option then shows no time.
   const [profiles, setProfiles] = useState<Map<number, TribePublicProfile> | null>(null);
+  // #1877: pitch video per tribe_id, only of a leader who consented. A tribe missing here shows no link.
+  const [videos, setVideos] = useState<Map<number, string>>(new Map());
   // PR-2: onboarding contact (null until read) and whether the expired state gave way to the picker.
   const [contact, setContact] = useState<OnboardingContact | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -555,6 +565,16 @@ export default function TribeRequestBlock({ lang = 'pt-BR' }: Props) {
     }
   }, []);
 
+  // #1877: same reader as the home (get_public_line_leaders), never tribes.video_url: consent and the YouTube
+  // format are decided there. A failed read shows no video link.
+  const loadVideos = useCallback(async (sb: any) => {
+    const res = await sb.rpc('get_public_line_leaders').then((r: any) => r, () => null);
+    if (res?.error || !Array.isArray(res?.data)) return;
+    setVideos(new Map((res.data as any[])
+      .filter((l) => typeof l?.video_url === 'string' && l.video_url !== '')
+      .map((l) => [l.tribe_id, l.video_url])));
+  }, []);
+
   const load = useCallback(async () => {
     const sb = getSb();
     if (!sb) return;
@@ -572,8 +592,9 @@ export default function TribeRequestBlock({ lang = 'pt-BR' }: Props) {
       if (!profErr && Array.isArray(rows)) {
         setProfiles(new Map((rows as TribePublicProfile[]).map((p) => [p.tribe_id, p])));
       }
+      loadVideos(sb);
     }
-  }, [getSb, loadContact, loadNextGeral]);
+  }, [getSb, loadContact, loadNextGeral, loadVideos]);
 
   // Boot like the sibling islands: wait for the nav member, then load once.
   useEffect(() => {
@@ -951,6 +972,7 @@ export default function TribeRequestBlock({ lang = 'pt-BR' }: Props) {
               // R7: time only from a profile that was actually read; "to be defined" only when it has no slots.
               const profile = profiles?.get(tr.tribe_id);
               const schedule = profile ? (formatMeetingSlots(profile.slots, lang) || copy.scheduleTbd) : '';
+              const video = videos.get(tr.tribe_id);
               return (
               <div
                 key={tr.tribe_id}
@@ -989,15 +1011,28 @@ export default function TribeRequestBlock({ lang = 'pt-BR' }: Props) {
               {/* Outside the label, so following the link never toggles the radio. New tab, so the
                   motivation already typed below is not lost. Shown for a full tribe too: reading it is
                   still useful, and the radio stays disabled. */}
+              <div className="flex flex-wrap gap-x-4 px-3">
               <a
                 href={`${pickerLangPrefix}/tribe/${tr.tribe_id}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={copy.viewTribeAria(tr.title)}
-                className="flex items-center min-h-[44px] px-3 text-xs font-semibold text-teal underline underline-offset-2 hover:opacity-80"
+                className="flex items-center min-h-[44px] text-xs font-semibold text-teal underline underline-offset-2 hover:opacity-80"
               >
                 {copy.viewTribe}
               </a>
+              {video && (
+                <a
+                  href={video}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={copy.watchVideoAria(tr.title)}
+                  className="flex items-center min-h-[44px] text-xs font-semibold text-teal underline underline-offset-2 hover:opacity-80"
+                >
+                  {copy.watchVideo}
+                </a>
+              )}
+              </div>
               </div>
               );
             })}
