@@ -12,6 +12,18 @@ A gestão só sabia que havia filiação vencida ou sem confirmação abrindo a 
 ### Validation
 - Ensaio no banco em transação desfeita: envio, repetição na mesma semana, semana seguinte e situação toda em dia.
 
+## 2026-12-28 - Entrada: vídeo da liderança na escolha da tribo
+
+### Scope
+Quem escolhia a tribo via horário, vagas e a página da tribo, mas não o vídeo de apresentação, que só estava na home (#1877).
+
+### Delivered
+- Cada tribo da tela de escolha ganhou o link do vídeo da liderança, com a mesma regra da home: só aparece o de quem autorizou o uso da imagem.
+- Tribo sem vídeo autorizado, ou leitura que falhou, não mostra o link.
+
+### Validation
+- Tela percorrida no navegador com dados simulados, nos três idiomas e no modo escuro.
+
 ## 2026-12-27 - Entrada: a lista destaca o próximo passo
 
 ### Scope
