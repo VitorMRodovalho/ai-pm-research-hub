@@ -35,10 +35,25 @@ function getDesc(s: Step, lang: string): string {
 }
 
 const L: Record<string, Record<string, string>> = {
-  'pt-BR': { vepByFact: 'Fecha sozinho quando o VEP mostrar sua posição aceita. Já aceitou e não fechou? Fale com a gestão do programa.', title: 'Complete seu Onboarding', progress: 'concluídos', expand: 'Ver todos', collapse: 'Minimizar', hide: 'Dispensar', done: 'Concluído', pending: 'Pendente', accept: 'Li e aceito', complete: 'Onboarding concluído! 🎉', markDone: 'Marcar como feito', visitTribe: 'Visitar tribo', viewTrail: 'Ver Trilha', step: 'Passo', of: 'de', attendanceCta: '📅 Ver reuniões', credlyMissing: 'Seu perfil não tem Credly: a plataforma só vê o curso pelo badge do Credly.', connectCredly: 'Conectar Credly no perfil', chooseTribe: 'Escolher sua tribo', completeProfile: 'Completar perfil', profileByFact: 'Fecha sozinho quando o perfil tiver os dados que o Termo pede: PMI ID, telefone, endereço, cidade, estado, país e data de nascimento.' },
-  'en-US': { vepByFact: 'Closes on its own once VEP shows your position as accepted. Already accepted and it did not close? Contact the program team.', title: 'Complete your Onboarding', progress: 'completed', expand: 'View all', collapse: 'Minimize', hide: 'Dismiss', done: 'Done', pending: 'Pending', accept: 'I have read and accept', complete: 'Onboarding complete! Welcome! 🎉', markDone: 'Mark as done', visitTribe: 'Visit stream', viewTrail: 'View Trail', step: 'Step', of: 'of', attendanceCta: '📅 View meetings', credlyMissing: 'Your profile has no Credly: the platform only sees the course through the Credly badge.', connectCredly: 'Connect Credly on your profile', chooseTribe: 'Choose your tribe', completeProfile: 'Complete profile', profileByFact: 'Closes on its own once your profile has the data the Volunteer Term asks for: PMI ID, phone, address, city, state, country and birth date.' },
-  'es-LATAM': { vepByFact: 'Se cierra solo cuando VEP muestre su posición aceptada. ¿Ya aceptó y no se cerró? Contacte al equipo del programa.', title: 'Complete su Integración', progress: 'completados', expand: 'Ver todos', collapse: 'Minimizar', hide: 'Descartar', done: 'Hecho', pending: 'Pendiente', accept: 'He leído y acepto', complete: '¡Integración completa! 🎉', markDone: 'Marcar como hecho', visitTribe: 'Visitar línea', viewTrail: 'Ver Ruta', step: 'Paso', of: 'de', attendanceCta: '📅 Ver reuniones', credlyMissing: 'Su perfil no tiene Credly: la plataforma solo ve el curso por la insignia de Credly.', connectCredly: 'Conectar Credly en el perfil', chooseTribe: 'Elegir tu tribu', completeProfile: 'Completar perfil', profileByFact: 'Se cierra solo cuando su perfil tenga los datos que pide el Término: PMI ID, teléfono, dirección, ciudad, estado, país y fecha de nacimiento.' },
+  'pt-BR': { openVep: 'Abrir o VEP', nextStep: 'Próximo passo', waiting: 'Aguardando', waitLeader: 'Seu pedido está com o líder da tribo. Você não precisa fazer nada agora.', waitTeam: 'O prazo para escolher tribo terminou. A coordenação do Núcleo cuida da sua entrada.', waitTerm: 'A escolha da tribo abre depois que você assinar o Termo de Voluntário.', vepByFact: 'Fecha sozinho quando o VEP mostrar sua posição aceita. Já aceitou e não fechou? Fale com a gestão do programa.', title: 'Complete seu Onboarding', progress: 'concluídos', expand: 'Ver todos', collapse: 'Minimizar', hide: 'Dispensar', done: 'Concluído', pending: 'Pendente', accept: 'Li e aceito', complete: 'Onboarding concluído! 🎉', markDone: 'Marcar como feito', visitTribe: 'Visitar tribo', viewTrail: 'Ver Trilha', step: 'Passo', of: 'de', attendanceCta: '📅 Ver reuniões', credlyMissing: 'Seu perfil não tem Credly: a plataforma só vê o curso pelo badge do Credly.', connectCredly: 'Conectar Credly no perfil', chooseTribe: 'Escolher sua tribo', completeProfile: 'Completar perfil', profileByFact: 'Fecha sozinho quando o perfil tiver os dados que o Termo pede: PMI ID, telefone, endereço, cidade, estado, país e data de nascimento.' },
+  'en-US': { openVep: 'Open VEP', nextStep: 'Next step', waiting: 'Waiting', waitLeader: 'Your request is with the tribe leader. There is nothing for you to do right now.', waitTeam: 'The deadline to choose a tribe has passed. The Núcleo coordination handles your entry.', waitTerm: 'Choosing a tribe opens after you sign the Volunteer Agreement.', vepByFact: 'Closes on its own once VEP shows your position as accepted. Already accepted and it did not close? Contact the program team.', title: 'Complete your Onboarding', progress: 'completed', expand: 'View all', collapse: 'Minimize', hide: 'Dismiss', done: 'Done', pending: 'Pending', accept: 'I have read and accept', complete: 'Onboarding complete! Welcome! 🎉', markDone: 'Mark as done', visitTribe: 'Visit stream', viewTrail: 'View Trail', step: 'Step', of: 'of', attendanceCta: '📅 View meetings', credlyMissing: 'Your profile has no Credly: the platform only sees the course through the Credly badge.', connectCredly: 'Connect Credly on your profile', chooseTribe: 'Choose your tribe', completeProfile: 'Complete profile', profileByFact: 'Closes on its own once your profile has the data the Volunteer Term asks for: PMI ID, phone, address, city, state, country and birth date.' },
+  'es-LATAM': { openVep: 'Abrir VEP', nextStep: 'Próximo paso', waiting: 'En espera', waitLeader: 'Tu solicitud está con el líder de la tribu. No necesitas hacer nada ahora.', waitTeam: 'El plazo para elegir tribu terminó. La coordinación del Núcleo se encarga de tu ingreso.', waitTerm: 'La elección de tribu se abre después de que firmes el Acuerdo de Voluntariado.', vepByFact: 'Se cierra solo cuando VEP muestre su posición aceptada. ¿Ya aceptó y no se cerró? Contacte al equipo del programa.', title: 'Complete su Integración', progress: 'completados', expand: 'Ver todos', collapse: 'Minimizar', hide: 'Descartar', done: 'Hecho', pending: 'Pendiente', accept: 'He leído y acepto', complete: '¡Integración completa! 🎉', markDone: 'Marcar como hecho', visitTribe: 'Visitar línea', viewTrail: 'Ver Ruta', step: 'Paso', of: 'de', attendanceCta: '📅 Ver reuniones', credlyMissing: 'Su perfil no tiene Credly: la plataforma solo ve el curso por la insignia de Credly.', connectCredly: 'Conectar Credly en el perfil', chooseTribe: 'Elegir tu tribu', completeProfile: 'Completar perfil', profileByFact: 'Se cierra solo cuando su perfil tenga los datos que pide el Término: PMI ID, teléfono, dirección, ciudad, estado, país y fecha de nacimiento.' },
 };
+
+// The RPC counts a skipped step as done; the list has to agree with it.
+const isDone = (s: Step) => s.status === 'completed' || s.status === 'skipped';
+
+// #1950: what holds a step that is not in the person's hands now. Only the tribe step has this as data
+// (get_my_tribe_request_context); every other open step is the person's to act on.
+type Wait = 'waitLeader' | 'waitTeam' | 'waitTerm';
+interface TribeCtx { pending?: unknown; ineligible_reason?: string | null }
+function waitOf(s: Step, hasTribe: boolean, ctx: TribeCtx | null): Wait | null {
+  if (s.step_id !== 'meet_tribe' || hasTribe || !ctx) return null;
+  if (ctx.pending) return 'waitLeader';
+  if (ctx.ineligible_reason === 'window_closed') return 'waitTeam';
+  if (ctx.ineligible_reason === 'pending_term') return 'waitTerm';
+  return null;
+}
 
 // Steps that carry a bespoke CTA below. Any other step (e.g. the #1103 role-scoped
 // leader steps — leader_refine_theme/roadmap/capture_video/review_tribe) falls through
@@ -104,6 +119,7 @@ export default function OnboardingChecklist({ lang = 'pt-BR' }: Props) {
   // the card of the day of the Term (TribeRequestBlock: choose the tribe, the next General Meeting, the contact) in
   // place of this list of steps. Read once with the steps.
   const [dayOfTerm, setDayOfTerm] = useState(false);
+  const [tribeCtx, setTribeCtx] = useState<TribeCtx | null>(null);
 
   const getSb = useCallback(() => (window as any).navGetSb?.(), []);
 
@@ -119,6 +135,7 @@ export default function OnboardingChecklist({ lang = 'pt-BR' }: Props) {
       sb.rpc('get_my_tribe_request_context'),
     ]);
     setDayOfTerm(trc?.data?.eligible === true);
+    setTribeCtx(trc?.data ?? null);
     const data = onb?.data;
     if (data?.steps) {
       setSteps(data.steps);
@@ -199,8 +216,11 @@ export default function OnboardingChecklist({ lang = 'pt-BR' }: Props) {
   const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
   const member = (window as any).navGetMember?.();
   // A3 #740 — linear stepper: communicate the sequence, not just a %% bar.
-  const firstIncomplete = steps.findIndex((s) => s.status !== 'completed');
-  const currentStep = firstIncomplete === -1 ? steps.length : firstIncomplete + 1;
+  // #1950: the next step is the first open one the person can act on; a step held by someone else is skipped over.
+  const waits = steps.map((s) => (isDone(s) ? null : waitOf(s, !!member?.tribe_id, tribeCtx)));
+  const nextIndex = steps.findIndex((s, i) => !isDone(s) && !waits[i]);
+  const firstIncomplete = steps.findIndex((s) => !isDone(s));
+  const currentStep = (nextIndex !== -1 ? nextIndex : firstIncomplete !== -1 ? firstIncomplete : steps.length - 1) + 1;
 
   return (
     <div className="rounded-2xl border-2 border-teal/30 bg-[var(--surface-card)] p-5 mb-6 shadow-sm">
@@ -236,21 +256,28 @@ export default function OnboardingChecklist({ lang = 'pt-BR' }: Props) {
       {expanded && (
         <div className="space-y-2">
           {steps.map((s, i) => (
-            <div key={s.step_id} className={`flex items-start gap-3 px-3 py-2.5 rounded-lg border ${s.status === 'completed' ? 'border-emerald-200 bg-emerald-50/50' : 'border-[var(--border-subtle)] bg-[var(--surface-base)]'}`}>
-              <span className={`flex-shrink-0 mt-0.5 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${s.status === 'completed' ? 'bg-emerald-500 text-white' : 'bg-teal/15 text-teal'}`}>
-                {s.status === 'completed' ? '✓' : i + 1}
+            <div key={s.step_id} aria-current={i === nextIndex ? 'step' : undefined} className={`flex items-start gap-3 px-3 py-2.5 rounded-lg ${isDone(s) ? 'border border-emerald-200 bg-emerald-50/50 dark:border-emerald-800 dark:bg-emerald-900/15' : i === nextIndex ? 'border-2 border-teal bg-teal/10' : 'border border-[var(--border-subtle)] bg-[var(--surface-base)]'}`}>
+              <span className={`flex-shrink-0 mt-0.5 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${isDone(s) ? 'bg-emerald-500 text-white' : i === nextIndex ? 'bg-teal-800 text-white' : 'bg-teal/15 text-teal'}`}>
+                {isDone(s) ? '✓' : i + 1}
               </span>
               <span className="text-base flex-shrink-0 mt-0.5">{s.icon}</span>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className={`text-[12px] font-semibold ${s.status === 'completed' ? 'text-emerald-700 line-through' : 'text-[var(--text-primary)]'}`}>
+                  <span className={`text-[12px] font-semibold ${isDone(s) ? 'text-emerald-700 dark:text-emerald-300 line-through' : 'text-[var(--text-primary)]'}`}>
                     {getLabel(s, lang)}
                   </span>
-                  {s.status === 'completed' && <span className="text-emerald-600 text-[10px]">✅</span>}
+                  {isDone(s) && <span className="text-emerald-600 text-[10px]">✅</span>}
+                  {i === nextIndex && (
+                    <span className="px-1.5 py-0.5 rounded-full bg-teal-800 text-white text-[10px] font-bold">{l.nextStep}</span>
+                  )}
+                  {waits[i] && (
+                    <span className="px-1.5 py-0.5 rounded-full border border-amber-300 text-amber-800 dark:text-amber-200 text-[10px] font-semibold">⏳ {l.waiting}</span>
+                  )}
                 </div>
                 <p className="text-[10px] text-[var(--text-muted)] mt-0.5">{getDesc(s, lang)}</p>
-                {s.status !== 'completed' && (
+                {!isDone(s) && (
                   <div className="mt-1.5 flex gap-2 flex-wrap">
+                    {waits[i] && <p className="w-full text-[10px] text-amber-800 dark:text-amber-200">{l[waits[i]!]}</p>}
                     {s.step_id === 'code_of_conduct' && (
                       <button onClick={() => completeStep('code_of_conduct', { accepted: true })}
                         className="px-2.5 py-1 rounded-lg bg-teal text-white text-[10px] font-semibold cursor-pointer border-0 hover:opacity-90">
@@ -274,7 +301,7 @@ export default function OnboardingChecklist({ lang = 'pt-BR' }: Props) {
                     {/* #1885: without a tribe the step had no exit at all; it points to where the choice lives, the
                         tribe block of this same /workspace page (the /en and /es workspace pages redirect and would
                         drop a hash, so the link stays on the page). */}
-                    {s.step_id === 'meet_tribe' && !member?.tribe_id && (
+                    {s.step_id === 'meet_tribe' && !member?.tribe_id && !waits[i] && (
                       <a href="#escolher-tribo" className="px-2.5 py-1 rounded-lg bg-purple-100 text-purple-700 text-[10px] font-semibold no-underline hover:bg-purple-200">
                         🧭 {l.chooseTribe}
                       </a>
@@ -301,6 +328,11 @@ export default function OnboardingChecklist({ lang = 'pt-BR' }: Props) {
                     {s.step_id === 'first_meeting' && (
                       <a href={`${lp}/attendance`} className="px-2.5 py-1 rounded-lg bg-green-100 text-green-700 text-[10px] font-semibold no-underline hover:bg-green-200">
                         {l.attendanceCta}
+                      </a>
+                    )}
+                    {s.step_id === 'vep_acceptance' && (
+                      <a href="https://volunteer.pmi.org" target="_blank" rel="noopener noreferrer" className="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-700 text-[10px] font-semibold no-underline hover:bg-blue-200">
+                        🌐 {l.openVep}
                       </a>
                     )}
                     {s.step_id === 'vep_acceptance' && s.closed_by === 'fact' && (
