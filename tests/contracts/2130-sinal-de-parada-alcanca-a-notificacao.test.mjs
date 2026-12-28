@@ -325,6 +325,20 @@ test('#2130 C: notificacao com sinal de supressao nao pode estar `delivered`', a
   ].join('\n'));
 });
 
+// Estados que a EF grava com `email_sent_at` SEM chamar o provedor: a dedup do resumo e o endereco suprimido (#2130 E-b).
+// Neles nao existe id a capturar. O primeiro 'suppressed' de producao foi em 28/12/2026.
+const SEM_ENVIO = new Set(['deduplicated', 'suppressed']);
+
+test('#2130 D0: os estados sem envio sao so os que a EF grava sem id, e o envio aceito sempre grava o id', () => {
+  const ef = maskJsComments(lerEF('send-notification-email'));
+  const gravados = [...ef.matchAll(/\.update\(\{\s+email_sent_at: [^\n]+\n([\s\S]*?)\n\s*\}\)/g)].map((m) => ({
+    estado: (m[1].match(/email_delivery_status: '([a-z_]+)'/) || [])[1],
+    comId: /resend_id: \(accepted as \{ id\?: string \}\)\?\.id \?\? null/.test(m[1]),
+  }));
+  assert.deepEqual(gravados.filter((g) => !g.comId).map((g) => g.estado).sort(), [...SEM_ENVIO].sort());
+  assert.deepEqual(gravados.filter((g) => g.comId).map((g) => g.estado), ['accepted']);
+});
+
 test('#2130 D: se o EF de envio foi implantado, os envios novos TEM resend_id â€” senao a cadeia e inerte', async (t) => {
   if (!dbGated) return t.skip(skipMsg);
   const c = sb();
@@ -333,10 +347,12 @@ test('#2130 D: se o EF de envio foi implantado, os envios novos TEM resend_id â€
     .from('notifications')
     .select('id, resend_id, email_delivery_status, email_sent_at')
     .gte('email_sent_at', CORTE)
-    .limit(2000);
+    // Os mais recentes primeiro: sem ordem, passado o teto o guard deixaria de ver justamente os envios novos.
+    .order('email_sent_at', { ascending: false })
+    .limit(1000);
   assert.equal(error, null, `consulta falhou: ${error?.message}`);
 
-  const enviados = (data ?? []).filter((n) => n.email_delivery_status !== 'deduplicated');
+  const enviados = (data ?? []).filter((n) => !SEM_ENVIO.has(n.email_delivery_status));
   if (enviados.length === 0) {
     // Honesto: nenhum envio depois do corte nao e defeito nenhum. A fila estava vazia em 12/09
     // (0 pendentes), e o cron de 5 min nao envia o que nao existe. Esta camada passa a valer no
