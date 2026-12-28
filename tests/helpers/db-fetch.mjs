@@ -215,6 +215,25 @@ export async function motivoDeRepeticao(res) {
   return null;
 }
 
+/**
+ * O log do CI e PUBLICO. Quando uma resposta JSON chega cortada, o supabase-js nao consegue ler o corpo e o poe INTEIRO
+ * em `error.message`, que o `assert.ifError` do teste imprime. Aqui a resposta ilegivel vira um 502 que diz so o status e
+ * o tamanho: a falha continua vermelha e nomeada.
+ */
+export async function semCorpoCortado(res) {
+  if (!/\bjson\b/i.test(res.headers.get('content-type') || '')) return res;
+  let texto;
+  try { texto = await res.clone().text(); } catch { texto = null; }
+  if (texto === '') return res;
+  try {
+    if (texto !== null) { JSON.parse(texto); return res; }
+  } catch { /* JSON cortado: segue para a troca */ }
+  const message = `resposta JSON cortada pela rede (HTTP ${res.status}, ${texto?.length ?? 0} caracteres recebidos); corpo omitido do log`;
+  return new Response(JSON.stringify({ code: 'CORPO_CORTADO', message, details: null, hint: null }), {
+    status: 502, headers: { 'content-type': 'application/json' },
+  });
+}
+
 /** O `fetch` de verdade, mesmo quando o global ja foi embrulhado por `instalarNoFetchGlobal`. */
 const MARCA_EMBRULHO = Symbol.for('nucleo.db-fetch.embrulho');
 function fetchDeBaixo() {
@@ -253,7 +272,7 @@ async function repetir(entrada, opcoes, { comLimite }) {
         await dorme(ESPERA_MS * tentativa);
         continue;
       }
-      return res;
+      return semCorpoCortado(res);
     } catch (e) {
       if (!comLimite) throw e;
       // AbortError do limite de espera conta como saturação: e o mesmo sintoma, do lado do cliente.
