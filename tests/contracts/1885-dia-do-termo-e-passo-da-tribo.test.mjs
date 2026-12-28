@@ -34,8 +34,10 @@ function between(text, from, to, label) {
 }
 
 test('A: the tribe step without a tribe points to the tribe block of the page', () => {
-  assert.match(CHECKLIST, /\{s\.step_id === 'meet_tribe' && !member\?\.tribe_id && \(\s*<a href="#escolher-tribo"[^>]*>\s*🧭 \{l\.chooseTribe\}\s*<\/a>/,
+  assert.match(CHECKLIST, /\{s\.step_id === 'meet_tribe' && !member\?\.tribe_id && !waits\[i\] && \(\s*<a href="#escolher-tribo"[^>]*>\s*🧭 \{l\.chooseTribe\}\s*<\/a>/,
     'the "Conheça sua tribo" step of who has no tribe renders no action');
+  // #1950: when the choice is not in the person's hands, the reason takes the place of the link. Never neither.
+  assert.match(CHECKLIST, /\{waits\[i\] && <p [^>]*>\{l\[waits\[i\]!\]\}<\/p>\}/, 'a held step neither links nor says what it waits for');
   // The step with a tribe keeps its own link to the tribe page.
   assert.match(CHECKLIST, /\{s\.step_id === 'meet_tribe' && member\?\.tribe_id && \(\s*<a href=\{`\$\{lp\}\/tribe\/\$\{member\.tribe_id\}`\}/);
 });

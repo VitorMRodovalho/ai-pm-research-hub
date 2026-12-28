@@ -1,5 +1,18 @@
 # Release Log
 
+## 2026-12-27 - Entrada: a lista destaca o próximo passo
+
+### Scope
+A lista de entrada mostrava todos os passos com o mesmo peso, e quem não tinha tribo não sabia o que dependia de outra pessoa (#1950).
+
+### Delivered
+- O primeiro passo que a pessoa pode fazer agora aparece destacado como "Próximo passo".
+- O passo da tribo aparece como "Aguardando" e diz o motivo: o Termo, a resposta da liderança ou a coordenação.
+- O passo do VEP ganhou o botão que abre o VEP. Passo dispensado aparece como feito.
+
+### Validation
+- Jornada percorrida no navegador com dados simulados, da aprovação sem tribo até a liberação, nos três idiomas e no modo escuro.
+
 ## 2026-12-27 - Seleção: aviso antes de a candidatura vencer no VEP
 
 ### Scope
