@@ -34083,9 +34083,24 @@ export type Database = {
         Args: { p_avg: number; p_max: number; p_min: number }
         Returns: Record<string, unknown>
       }
+      _filiacao_aviso_semanal_cron: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       _filiacao_pmi: {
         Args: { p_memberships: Json; p_pmi_id: string }
         Returns: Json
+      }
+      _filiacao_situacao: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          confirmadas: number
+          leitura_mais_antiga: string
+          sem_confirmacao: number
+          total: number
+          vencem_30d: number
+          vencidas: number
+        }[]
       }
       _fit_aberto: { Args: { p_application_id: string }; Returns: boolean }
       _fit_abre_pela_objetiva: {

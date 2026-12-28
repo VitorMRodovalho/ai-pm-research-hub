@@ -1,5 +1,17 @@
 # Release Log
 
+## 2026-12-28 - Filiação: situação semanal no resumo da gestão
+
+### Scope
+A gestão só sabia que havia filiação vencida ou sem confirmação abrindo a tela de Filiação (#1867).
+
+### Delivered
+- Toda segunda, antes das 08h, um aviso no sino e no resumo da gestão diz quantas pessoas sob o termo têm a filiação confirmada, quantas não têm, quantas venceram e quantas vencem em 30 dias. Sem nome, com link para a tela.
+- O total inclui quem nunca foi verificado. Quando não há exceção, nada é enviado.
+
+### Validation
+- Ensaio no banco em transação desfeita: envio, repetição na mesma semana, semana seguinte e situação toda em dia.
+
 ## 2026-12-27 - Entrada: a lista destaca o próximo passo
 
 ### Scope
