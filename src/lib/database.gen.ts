@@ -25140,6 +25140,53 @@ export type Database = {
         }
         Relationships: []
       }
+      selection_affiliation_observations: {
+        Row: {
+          affiliated: boolean
+          application_id: string
+          id: number
+          observed_at: string
+          recorded_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          affiliated: boolean
+          application_id: string
+          id?: never
+          observed_at: string
+          recorded_at?: string
+        }
+        Update: {
+          affiliated?: boolean
+          application_id?: string
+          id?: never
+          observed_at?: string
+          recorded_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "selection_affiliation_observations_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "selection_applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "selection_affiliation_observations_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "v_application_interview_state"
+            referencedColumns: ["application_id"]
+          },
+          {
+            foreignKeyName: "selection_affiliation_observations_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "v_nucleo_contract_status"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       selection_application_service_history: {
         Row: {
           application_id: string
@@ -36451,6 +36498,10 @@ export type Database = {
         Returns: Json
       }
       get_affiliation_chapter_rollup: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      get_affiliation_conversion: {
         Args: Record<PropertyKey, never>
         Returns: Json
       }

@@ -1099,46 +1099,9 @@ async function run() {
           },
         },
         rpc(name) {
-          if (name === 'exec_funnel_summary') {
+          if (name === 'get_affiliation_conversion') {
             return Promise.resolve({
-              data: {
-                cycle_code: '2026.1',
-                cycle_label: 'Cycle 2026.1',
-                stages: {
-                  total_members: 10,
-                  members_with_full_core_trail: 7,
-                  members_allocated_to_tribe: 6,
-                  members_with_published_artifact: 3,
-                },
-              },
-              error: null,
-            });
-          }
-          if (name === 'exec_impact_hours_v2') {
-            return Promise.resolve({
-              data: {
-                total_impact_hours: 42.5,
-                percent_of_target: 12.5,
-                breakdown_by_tribe: [{ tribe_id: 1, impact_hours: 42.5 }],
-                breakdown_by_chapter: [{ chapter: 'PMI-GO', impact_hours: 18 }, { chapter: 'PMI-MG', impact_hours: 24.5 }],
-              },
-              error: null,
-            });
-          }
-          if (name === 'exec_certification_delta') {
-            return Promise.resolve({
-              data: {
-                summary: { prior_background: 1, hub_impact: 4 },
-                series: [{ certification_type: 'CPMAI', prior_background: 1, hub_impact: 4 }],
-              },
-              error: null,
-            });
-          }
-          if (name === 'exec_chapter_roi') {
-            return Promise.resolve({
-              data: {
-                chapters: [{ chapter_code: 'PMI-GO', current_active_affiliates: 5, attributed_conversions: 3 }],
-              },
+              data: { measuring_since: '2026-12-28', last_reading: '2026-12-24', entered_unaffiliated: 86, became_affiliated: 3 },
               error: null,
             });
           }
@@ -1148,17 +1111,6 @@ async function run() {
                 summary: { promoted_members: 2, tracked_transitions: 4 },
                 conversions_by_cycle: [{ cycle_code: '2026.1', cycle_label: 'Cycle 2026.1', promoted_members: 2 }],
                 transition_matrix: [{ from_role_bucket: 'researcher', to_role_bucket: 'tribe_leader', transitions: 2 }],
-              },
-              error: null,
-            });
-          }
-          if (name === 'exec_analytics_v2_quality') {
-            return Promise.resolve({
-              data: {
-                ok: true,
-                attribution_window: { before_days: 30, after_days: 90 },
-                issues: [],
-                warnings: [],
               },
               error: null,
             });
@@ -1194,11 +1146,6 @@ async function run() {
     assert.equal(await analyticsPage.locator('#analytics-denied').isVisible(), false);
     assert.equal(await analyticsPage.locator('#analytics-filter-cycle').isVisible(), true);
     assert.equal(await analyticsPage.locator('#analytics-interpretation-card').isVisible(), true);
-    // p211: exec_funnel_summary + exec_analytics_v2_quality dropped p59 (see
-    // analytics.astro:loadAnalyticsV2 comment). Removed assertions that depended
-    // on mock data from those RPCs — funnel/quality renders null in real prod.
-    // Coverage retained: filter shell, interpretation card, leadership matrix,
-    // copy button + Scope line all flow through exec_role_transitions (live).
     await analyticsPage.waitForFunction(
       () => (document.getElementById('analytics-transition-matrix')?.textContent || '').match(/researcher|tribe_leader/),
       { timeout: 10000 }
@@ -1206,7 +1153,21 @@ async function run() {
     assert.match(await analyticsPage.locator('#analytics-transition-matrix').textContent() || '', /researcher|tribe_leader/);
     await analyticsPage.locator('#analytics-copy-summary').click();
     const copiedSummary = await analyticsPage.evaluate(() => (window).__copiedSummary || '');
-    assert.match(copiedSummary, /Scope:/);
+    assert.match(copiedSummary, /2026\.1/);
+    assert.match(copiedSummary, /3 \(de 86 pessoas/);
+    // #1662: o cartão mostra o que foi medido, com a data de início
+    assert.equal(await analyticsPage.locator('#kpi-conversion').textContent(), '3');
+    assert.match(await analyticsPage.locator('#kpi-conversion-meta').textContent() || '', /de 86 pessoas.*28\/12\/2026.*24\/12\/2026/);
+    // e a fonte que falha não vira zero
+    await analyticsPage.evaluate(() => {
+      const sb = window.navGetSb();
+      const rpc = sb.rpc;
+      sb.rpc = (name) => (name === 'get_affiliation_conversion' ? Promise.resolve({ data: null, error: { message: 'x' } }) : rpc(name));
+      document.getElementById('analytics-apply').click();
+    });
+    await analyticsPage.waitForFunction(
+      (t) => (document.getElementById('kpi-conversion-meta')?.textContent || '').trim() === t, textoPtBr('admin.analytics.conversionNoData'));
+    assert.equal(await analyticsPage.locator('#kpi-conversion').textContent(), '-');
     await analyticsPage.close();
 
     // #2974 (F1): initiatives decide pela ação V4 que create_initiative pede (manage_platform). O papel V3 sozinho não

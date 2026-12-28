@@ -103,7 +103,7 @@ export const preFaq: PreFaqEntry[] = [
   },
   {
     q: 'Preciso ser membro do PMI e filiado a um capítulo?',
-    a: 'Sim, o programa é um benefício de filiados a capítulos brasileiros do PMI. Se a sua membrezia está vencida ou você ainda não é filiado, dá para resolver pelo site do PMI (há opção estudantil com desconto expressivo e o parcelamento para o Brasil, piloto do PMI Global). Se precisar, colocamos você em contato com o diretor de filiação do seu capítulo.',
+    a: 'Para participar do processo seletivo, não. Para assinar o Termo de Voluntariado, sim: o programa é um benefício de filiados a capítulos brasileiros do PMI, e você pode se filiar ao longo do processo. Se a sua membrezia está vencida ou você ainda não é filiado, dá para resolver pelo site do PMI (há opção estudantil com desconto expressivo e o parcelamento para o Brasil, piloto do PMI Global). Se precisar, colocamos você em contato com o diretor de filiação do seu capítulo.',
   },
   {
     q: 'Quando escolho minha tribo? Onde vejo os detalhes de cada uma?',
