@@ -38,8 +38,9 @@ test('worker db.ts persists the captured deadline fields on UPDATE (commonRefres
   const src = read('cloudflare-workers/pmi-vep-sync/src/db.ts');
   const cr = src.match(/const\s+commonRefresh\s*=\s*\{([\s\S]*?)\};/);
   assert.ok(cr, 'commonRefresh block must exist');
-  assert.match(cr[1], /vep_offer_expires_at:/, 'commonRefresh must include vep_offer_expires_at (else silently dropped on re-ingest)');
-  assert.match(cr[1], /vep_expired_at:/, 'commonRefresh must include vep_expired_at');
+  // #2725: as duas datas saem de datasDoVep; o comportamento é provado em db.test.ts, do worker.
+  assert.match(cr[1], /vep_offer_expires_at: datas\.vep_offer_expires_at,\s+vep_expired_at: datas\.vep_expired_at,/, 'commonRefresh must write both dates (else the dates are silently dropped on re-ingest)');
+  assert.match(src, /vep_offer_expires_at: payload\.vep_offer_expires_at \?\? \(aberta \? undefined : null\),\s+vep_expired_at: payload\.vep_expired_at \?\? \(expirada \? undefined : null\),/);
 });
 
 test('worker db.ts audits the VEP-driven terminal clobber (no longer silent/untraced)', () => {
