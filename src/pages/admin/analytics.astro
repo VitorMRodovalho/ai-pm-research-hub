@@ -20,17 +20,12 @@ const ANALYTICS_I18N = {
   emptyState: t('admin.analytics.emptyState', lang),
   chartNoData: t('admin.analytics.chartNoData', lang),
   chartError: t('admin.analytics.chartError', lang),
-  stageEntered: t('admin.analytics.stageEntered', lang),
-  stageOnboarding: t('admin.analytics.stageOnboarding', lang),
-  stageAllocated: t('admin.analytics.stageAllocated', lang),
-  stagePublished: t('admin.analytics.stagePublished', lang),
-  backgroundLabel: t('admin.analytics.backgroundLabel', lang),
-  impactLabel: t('admin.analytics.impactLabel', lang),
-  currentAffiliates: t('admin.analytics.currentAffiliates', lang),
-  attributedAffiliates: t('admin.analytics.attributedAffiliates', lang),
+  kpiConversion: t('admin.analytics.kpiConversion', lang),
+  kpiLeadership: t('admin.analytics.kpiLeadership', lang),
+  conversionMeta: t('admin.analytics.conversionMeta', lang),
+  conversionNoData: t('admin.analytics.conversionNoData', lang),
   promotedMembers: t('admin.analytics.promotedMembers', lang),
   transitions: t('admin.analytics.transitions', lang),
-  targetMeta: t('admin.analytics.targetMeta', lang),
   scopePrefix: t('admin.analytics.scopePrefix', lang),
   allTribesLabel: t('admin.analytics.filterAllTribes', lang),
   allChaptersLabel: t('admin.analytics.filterAllChapters', lang),
@@ -38,19 +33,6 @@ const ANALYTICS_I18N = {
   transitionFrom: t('admin.analytics.transitionFrom', lang),
   transitionTo: t('admin.analytics.transitionTo', lang),
   transitionCount: t('admin.analytics.transitionCount', lang),
-  impactHoursShort: t('admin.analytics.impactHoursShort', lang),
-  qualityTitle: t('admin.analytics.qualityTitle', lang),
-  qualityOk: t('admin.analytics.qualityOk', lang),
-  qualityWarn: t('admin.analytics.qualityWarn', lang),
-  qualityIssue: t('admin.analytics.qualityIssue', lang),
-  qualityWindowLabel: t('admin.analytics.qualityWindowLabel', lang),
-  interpretationTitle: t('admin.analytics.interpretationTitle', lang),
-  interpretationBody: t('admin.analytics.interpretationBody', lang),
-  interpretationFunnel: t('admin.analytics.interpretationFunnel', lang),
-  interpretationImpact: t('admin.analytics.interpretationImpact', lang),
-  interpretationRoi: t('admin.analytics.interpretationRoi', lang),
-  interpretationLeadership: t('admin.analytics.interpretationLeadership', lang),
-  copySummary: t('admin.analytics.copySummary', lang),
   summaryCopied: t('admin.analytics.summaryCopied', lang),
   summaryCopyError: t('admin.analytics.summaryCopyError', lang),
 };
@@ -139,15 +121,6 @@ const ANALYTICS_I18N = {
         </div>
       </section>
 
-      <section id="analytics-quality-banner" class="hidden rounded-xl border px-4 py-3">
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <div class="text-[.75rem] font-semibold" id="analytics-quality-title">{t('admin.analytics.qualityTitle', lang)}</div>
-          <div class="text-[.68rem] font-semibold" id="analytics-quality-status"></div>
-        </div>
-        <div class="mt-2 text-[.7rem] text-[var(--text-secondary)]" id="analytics-quality-window"></div>
-        <div class="mt-2 text-[.72rem] text-[var(--text-primary)]" id="analytics-quality-body"></div>
-      </section>
-
       <section id="analytics-interpretation-card" class="bg-[var(--surface-card)] border border-[var(--border-default)] rounded-xl p-4">
         <div class="flex items-start justify-between gap-3 flex-wrap">
           <div>
@@ -159,33 +132,16 @@ const ANALYTICS_I18N = {
           </button>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-2 mt-3 text-[.72rem] text-[var(--text-secondary)]">
-          <div class="rounded-lg bg-[var(--surface-base)] border border-[var(--border-default)] px-3 py-2">{t('admin.analytics.interpretationFunnel', lang)}</div>
-          <div class="rounded-lg bg-[var(--surface-base)] border border-[var(--border-default)] px-3 py-2">{t('admin.analytics.interpretationImpact', lang)}</div>
-          <div class="rounded-lg bg-[var(--surface-base)] border border-[var(--border-default)] px-3 py-2">{t('admin.analytics.interpretationRoi', lang)}</div>
+          <div class="rounded-lg bg-[var(--surface-base)] border border-[var(--border-default)] px-3 py-2">{t('admin.analytics.interpretationConversion', lang)}</div>
           <div class="rounded-lg bg-[var(--surface-base)] border border-[var(--border-default)] px-3 py-2">{t('admin.analytics.interpretationLeadership', lang)}</div>
         </div>
       </section>
 
-      <div id="analytics-v2-kpis" class="grid grid-cols-2 xl:grid-cols-5 gap-3">
+      <div id="analytics-v2-kpis" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div class="bg-[var(--surface-card)] border border-[var(--border-default)] rounded-xl p-4">
-          <div class="text-[.68rem] text-[var(--text-muted)] font-semibold">{t('admin.analytics.kpiCohort', lang)}</div>
-          <div id="kpi-cohort-members" class="text-2xl font-black text-navy mt-1">-</div>
-          <div id="kpi-cohort-meta" class="text-[.65rem] text-[var(--text-muted)] mt-1">-</div>
-        </div>
-        <div class="bg-[var(--surface-card)] border border-[var(--border-default)] rounded-xl p-4">
-          <div class="text-[.68rem] text-[var(--text-muted)] font-semibold">{t('admin.analytics.kpiOnboarding', lang)}</div>
-          <div id="kpi-onboarding-rate" class="text-2xl font-black text-teal mt-1">-</div>
-          <div id="kpi-onboarding-meta" class="text-[.65rem] text-[var(--text-muted)] mt-1">-</div>
-        </div>
-        <div class="bg-[var(--surface-card)] border border-[var(--border-default)] rounded-xl p-4">
-          <div class="text-[.68rem] text-[var(--text-muted)] font-semibold">{t('admin.analytics.kpiImpact', lang)}</div>
-          <div id="kpi-impact-hours" class="text-2xl font-black text-purple mt-1">-</div>
-          <div id="kpi-impact-meta" class="text-[.65rem] text-[var(--text-muted)] mt-1">-</div>
-        </div>
-        <div class="bg-[var(--surface-card)] border border-[var(--border-default)] rounded-xl p-4">
-          <div class="text-[.68rem] text-[var(--text-muted)] font-semibold">{t('admin.analytics.kpiAffiliations', lang)}</div>
-          <div id="kpi-affiliations" class="text-2xl font-black text-amber-600 mt-1">-</div>
-          <div id="kpi-affiliations-meta" class="text-[.65rem] text-[var(--text-muted)] mt-1">-</div>
+          <div class="text-[.68rem] text-[var(--text-muted)] font-semibold">{t('admin.analytics.kpiConversion', lang)}</div>
+          <div id="kpi-conversion" class="text-2xl font-black text-amber-600 mt-1">-</div>
+          <div id="kpi-conversion-meta" class="text-[.65rem] text-[var(--text-muted)] mt-1">-</div>
         </div>
         <div class="bg-[var(--surface-card)] border border-[var(--border-default)] rounded-xl p-4">
           <div class="text-[.68rem] text-[var(--text-muted)] font-semibold">{t('admin.analytics.kpiLeadership', lang)}</div>
@@ -194,71 +150,15 @@ const ANALYTICS_I18N = {
         </div>
       </div>
 
-      <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        <ChartCard
-          cardId="analytics-funnel-card"
-          canvasId="analytics-funnel-chart"
-          title={t('admin.analytics.funnelTitle', lang)}
-          subtitle={t('admin.analytics.funnelDesc', lang)}
-          heightClass="h-[320px]"
-        >
-          <p id="analytics-funnel-note" class="text-[.68rem] text-[var(--text-muted)] mt-3"></p>
-        </ChartCard>
-
-        <ChartCard
-          cardId="analytics-impact-tribe-card"
-          canvasId="analytics-impact-tribe-chart"
-          title={t('admin.analytics.impactTribeTitle', lang)}
-          subtitle={t('admin.analytics.impactTribeDesc', lang)}
-          heightClass="h-[320px]"
-        >
-          <p id="analytics-impact-tribe-note" class="text-[.68rem] text-[var(--text-muted)] mt-3"></p>
-        </ChartCard>
-      </div>
-
-      <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        <ChartCard
-          cardId="analytics-impact-chapter-card"
-          canvasId="analytics-impact-chapter-chart"
-          title={t('admin.analytics.impactChapterTitle', lang)}
-          subtitle={t('admin.analytics.impactChapterDesc', lang)}
-          heightClass="h-[320px]"
-        >
-          <p id="analytics-impact-chapter-note" class="text-[.68rem] text-[var(--text-muted)] mt-3"></p>
-        </ChartCard>
-
-        <ChartCard
-          cardId="analytics-cert-card"
-          canvasId="analytics-cert-chart"
-          title={t('admin.analytics.certTitle', lang)}
-          subtitle={t('admin.analytics.certDesc', lang)}
-          heightClass="h-[320px]"
-        >
-          <p id="analytics-cert-note" class="text-[.68rem] text-[var(--text-muted)] mt-3"></p>
-        </ChartCard>
-      </div>
-
-      <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        <ChartCard
-          cardId="analytics-roi-card"
-          canvasId="analytics-roi-chart"
-          title={t('admin.analytics.roiTitle', lang)}
-          subtitle={t('admin.analytics.roiDesc', lang)}
-          heightClass="h-[320px]"
-        >
-          <p id="analytics-roi-note" class="text-[.68rem] text-[var(--text-muted)] mt-3"></p>
-        </ChartCard>
-
-        <ChartCard
-          cardId="analytics-leadership-card"
-          canvasId="analytics-leadership-chart"
-          title={t('admin.analytics.leadershipTitle', lang)}
-          subtitle={t('admin.analytics.leadershipDesc', lang)}
-          heightClass="h-[320px]"
-        >
-          <div id="analytics-leadership-highlight" class="text-[.68rem] text-[var(--text-secondary)] mt-3"></div>
-        </ChartCard>
-      </div>
+      <ChartCard
+        cardId="analytics-leadership-card"
+        canvasId="analytics-leadership-chart"
+        title={t('admin.analytics.leadershipTitle', lang)}
+        subtitle={t('admin.analytics.leadershipDesc', lang)}
+        heightClass="h-[320px]"
+      >
+        <div id="analytics-leadership-highlight" class="text-[.68rem] text-[var(--text-secondary)] mt-3"></div>
+      </ChartCard>
 
       <section class="bg-[var(--surface-card)] border border-[var(--border-default)] rounded-xl overflow-hidden" id="analytics-transition-matrix-card">
         <div class="px-4 py-3 border-b border-[var(--border-default)]">
@@ -307,11 +207,6 @@ const ANALYTICS_I18N = {
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
     }).format(Number.isFinite(numeric) ? numeric : 0);
-  }
-
-  function formatPercent(part: number, total: number): string {
-    if (!total) return '0%';
-    return `${Math.round((part / total) * 100)}%`;
   }
 
   function setText(id: string, value: string) {
@@ -442,19 +337,13 @@ const ANALYTICS_I18N = {
     };
   }
 
-  async function safeRpc(name: string) {
+  async function safeRpc(name: string, args: Record<string, unknown> = getFilterPayload()) {
     try {
-      const { data, error } = await sb.rpc(name, getFilterPayload());
+      const { data, error } = await sb.rpc(name, args);
       if (error) throw error;
       return data || {};
     } catch (error) {
-      // p220: silent fallback — p190 BUG-190.B established intent of
-      // suppressing the "5 dead RPC 404s + retry storm". The previous
-      // approach (hardcoded `Promise.resolve(null)` at the callsite) made
-      // browser-guards.test.mjs unable to mock these RPCs via fakeSb.
-      // Returning null silently here keeps p190's no-user-noise intent
-      // AND restores test-mock coverage. Render helpers all handle null
-      // gracefully (`if (funnel) renderFunnelChart(...)` pattern).
+      // Sem aviso ao usuário aqui: quem recebe null mostra que não há dado (#1662).
       console.warn(name, error);
       return null;
     }
@@ -539,216 +428,41 @@ const ANALYTICS_I18N = {
     }
   }
 
-  function buildScopeSummary(funnel: any) {
+  function buildScopeSummary() {
     const cycleSelect = document.getElementById('analytics-filter-cycle') as HTMLSelectElement | null;
     const tribeSelect = document.getElementById('analytics-filter-tribe') as HTMLSelectElement | null;
     const chapterSelect = document.getElementById('analytics-filter-chapter') as HTMLSelectElement | null;
-    const cycleLabel = funnel?.cycle_label || cycleSelect?.selectedOptions?.[0]?.textContent || L.allCyclesLabel || '';
+    const cycleLabel = cycleSelect?.selectedOptions?.[0]?.textContent || L.allCyclesLabel || '';
     const tribeLabel = tribeSelect?.value ? tribeSelect.selectedOptions?.[0]?.textContent : (L.allTribesLabel || '');
     const chapterLabel = chapterSelect?.value ? chapterSelect.selectedOptions?.[0]?.textContent : (L.allChaptersLabel || '');
     return `${L.scopePrefix || 'Scope'}: ${cycleLabel} | ${tribeLabel} | ${chapterLabel}`;
   }
 
-  function renderKpis(funnel: any, impact: any, roi: any, leadership: any) {
-    const stages = funnel?.stages || {};
-    const totalMembers = Number(stages.total_members || 0);
-    const fullCore = Number(stages.members_with_full_core_trail || 0);
-    const totalImpactHours = Number(impact?.total_impact_hours || 0);
-    const impactPct = Number(impact?.percent_of_target || 0);
-    const attributedAffiliations = Array.isArray(roi?.chapters)
-      ? roi.chapters.reduce((sum: number, chapter: any) => sum + Number(chapter.attributed_conversions || 0), 0)
-      : 0;
-    const promotedMembers = Number(leadership?.summary?.promoted_members || 0);
-    const trackedTransitions = Number(leadership?.summary?.tracked_transitions || 0);
-
-    setText('kpi-cohort-members', formatNumber(totalMembers));
-    setText('kpi-cohort-meta', buildScopeSummary(funnel));
-
-    setText('kpi-onboarding-rate', formatPercent(fullCore, totalMembers));
-    setText('kpi-onboarding-meta', `${formatNumber(fullCore)} / ${formatNumber(totalMembers)}`);
-
-    setText('kpi-impact-hours', `${formatNumber(totalImpactHours, 1)}h`);
-    setText('kpi-impact-meta', `${formatNumber(impactPct, 1)}% ${L.targetMeta || 'of target'}`);
-
-    setText('kpi-affiliations', formatNumber(attributedAffiliations));
-    setText('kpi-affiliations-meta', L.attributedAffiliates || 'Attributed affiliations');
-
-    setText('kpi-leadership', formatNumber(promotedMembers));
-    setText('kpi-leadership-meta', `${formatNumber(trackedTransitions)} ${L.transitions || 'transitions'}`);
+  // #1662: fonte que não respondeu não vira zero. Zero só aparece quando foi medido.
+  function conversionText(conversion: any): { value: string; meta: string } {
+    if (typeof conversion?.became_affiliated !== 'number' || !conversion.measuring_since) {
+      return { value: '-', meta: L.conversionNoData || 'No data' };
+    }
+    const day = (iso: string | null) => (iso ? new Intl.DateTimeFormat(document.documentElement.lang || 'pt-BR', { timeZone: 'UTC' }).format(new Date(iso)) : '-');
+    return {
+      value: formatNumber(conversion.became_affiliated),
+      meta: (L.conversionMeta || '{n} | {since} | {reading}')
+        .replace('{n}', formatNumber(conversion.entered_unaffiliated))
+        .replace('{since}', day(conversion.measuring_since))
+        .replace('{reading}', day(conversion.last_reading)),
+    };
   }
 
-  async function renderFunnelChart(funnel: any) {
-    const stages = funnel?.stages || {};
-    const values = [
-      Number(stages.total_members || 0),
-      Number(stages.members_with_full_core_trail || 0),
-      Number(stages.members_allocated_to_tribe || 0),
-      Number(stages.members_with_published_artifact || 0),
-    ];
-    if (!values.some(Boolean)) {
-      renderEmptyChart('analytics-funnel-chart', 'analytics-funnel-note');
-      return;
-    }
-    setNote('analytics-funnel-note', '');
-    await upsertChart('analytics-funnel-chart', {
-      type: 'bar',
-      data: {
-        labels: [
-          L.stageEntered || 'Entered',
-          L.stageOnboarding || 'Onboarding',
-          L.stageAllocated || 'Allocated',
-          L.stagePublished || 'Published',
-        ],
-        datasets: [{
-          label: L.stageEntered || 'Members',
-          data: values,
-          backgroundColor: PALETTE.slice(0, 4),
-          borderRadius: 10,
-        }],
-      },
-      options: {
-        indexAxis: 'y',
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          x: { beginAtZero: true, ticks: { precision: 0 } },
-          y: { grid: { display: false } },
-        },
-      },
-    });
+  function renderConversion(conversion: any) {
+    const { value, meta } = conversionText(conversion);
+    setText('kpi-conversion', value);
+    setText('kpi-conversion-meta', meta);
   }
 
-  async function renderImpactCharts(impact: any) {
-    const tribes = Array.isArray(impact?.breakdown_by_tribe) ? impact.breakdown_by_tribe : [];
-    const chapters = Array.isArray(impact?.breakdown_by_chapter) ? impact.breakdown_by_chapter : [];
-
-    if (!tribes.length) {
-      renderEmptyChart('analytics-impact-tribe-chart', 'analytics-impact-tribe-note');
-    } else {
-      setNote('analytics-impact-tribe-note', '');
-      await upsertChart('analytics-impact-tribe-chart', {
-        type: 'bar',
-        data: {
-          labels: tribes.map((item: any) => tribeMap.get(Number(item.tribe_id)) || `Tribo ${item.tribe_id}`),
-          datasets: [{
-            label: L.impactHoursShort || 'Hours',
-            data: tribes.map((item: any) => Number(item.impact_hours || 0)),
-            backgroundColor: PALETTE,
-            borderRadius: 10,
-          }],
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: { y: { beginAtZero: true } },
-        },
-      });
-    }
-
-    if (!chapters.length) {
-      renderEmptyChart('analytics-impact-chapter-chart', 'analytics-impact-chapter-note');
-      return;
-    }
-
-    setNote('analytics-impact-chapter-note', '');
-    await upsertChart('analytics-impact-chapter-chart', {
-      type: 'doughnut',
-      data: {
-        labels: chapters.map((item: any) => item.chapter),
-        datasets: [{
-          data: chapters.map((item: any) => Number(item.impact_hours || 0)),
-          backgroundColor: PALETTE,
-          borderWidth: 2,
-          borderColor: '#fff',
-        }],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { position: 'bottom' } },
-      },
-    });
-  }
-
-  async function renderCertChart(cert: any) {
-    const series = Array.isArray(cert?.series) ? cert.series : [];
-    if (!series.length) {
-      renderEmptyChart('analytics-cert-chart', 'analytics-cert-note');
-      return;
-    }
-
-    setNote(
-      'analytics-cert-note',
-      `${formatNumber(cert?.summary?.prior_background || 0)} ${L.backgroundLabel || 'background'} | ${formatNumber(cert?.summary?.hub_impact || 0)} ${L.impactLabel || 'impact'}`
-    );
-
-    await upsertChart('analytics-cert-chart', {
-      type: 'bar',
-      data: {
-        labels: series.map((item: any) => item.certification_type),
-        datasets: [
-          {
-            label: L.backgroundLabel || 'Background',
-            data: series.map((item: any) => Number(item.prior_background || 0)),
-            backgroundColor: PALETTE[5],
-            borderRadius: 8,
-          },
-          {
-            label: L.impactLabel || 'Hub impact',
-            data: series.map((item: any) => Number(item.hub_impact || 0)),
-            backgroundColor: PALETTE[0],
-            borderRadius: 8,
-          },
-        ],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { position: 'bottom' } },
-        scales: {
-          x: { stacked: true },
-          y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } },
-        },
-      },
-    });
-  }
-
-  async function renderRoiChart(roi: any) {
-    const chapters = Array.isArray(roi?.chapters) ? roi.chapters : [];
-    if (!chapters.length) {
-      renderEmptyChart('analytics-roi-chart', 'analytics-roi-note');
-      return;
-    }
-
-    setNote('analytics-roi-note', '');
-    await upsertChart('analytics-roi-chart', {
-      type: 'bar',
-      data: {
-        labels: chapters.map((item: any) => item.chapter_code),
-        datasets: [
-          {
-            label: L.currentAffiliates || 'Current affiliates',
-            data: chapters.map((item: any) => Number(item.current_active_affiliates || 0)),
-            backgroundColor: PALETTE[2],
-            borderRadius: 8,
-          },
-          {
-            label: L.attributedAffiliates || 'Attributed',
-            data: chapters.map((item: any) => Number(item.attributed_conversions || 0)),
-            backgroundColor: PALETTE[4],
-            borderRadius: 8,
-          },
-        ],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { position: 'bottom' } },
-        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
-      },
-    });
+  function renderLeadershipKpi(leadership: any) {
+    const summary = leadership?.summary;
+    setText('kpi-leadership', summary ? formatNumber(summary.promoted_members) : '-');
+    setText('kpi-leadership-meta', summary ? `${formatNumber(summary.tracked_transitions)} ${L.transitions || 'transitions'}` : (L.chartError || 'Analytics error'));
   }
 
   async function renderLeadershipChart(leadership: any) {
@@ -818,20 +532,13 @@ const ANALYTICS_I18N = {
 
   function buildExecutiveSummary(): string {
     if (!lastSnapshot) return '';
-    const { funnel, impact, roi, leadership, quality } = lastSnapshot;
-    const stages = funnel?.stages || {};
-    const chapterCount = Array.isArray(roi?.chapters) ? roi.chapters.length : 0;
-    const promoted = Number(leadership?.summary?.promoted_members || 0);
-    const transitions = Number(leadership?.summary?.tracked_transitions || 0);
-    const qualityIssues = Array.isArray(quality?.issues) ? quality.issues.length : 0;
-    const qualityWarnings = Array.isArray(quality?.warnings) ? quality.warnings.length : 0;
+    const { conversion, leadership } = lastSnapshot;
+    const { value, meta } = conversionText(conversion);
+    const summary = leadership?.summary || {};
     return [
-      `Scope: ${buildScopeSummary(funnel)}`,
-      `Funnel => total: ${stages.total_members || 0}, onboarding: ${stages.members_with_full_core_trail || 0}, allocated: ${stages.members_allocated_to_tribe || 0}, published: ${stages.members_with_published_artifact || 0}`,
-      `Impact => hours: ${impact?.total_impact_hours || 0}, target%: ${impact?.percent_of_target || 0}`,
-      `ROI => chapters: ${chapterCount}, attributed conversions: ${(roi?.chapters || []).reduce((s: number, c: any) => s + Number(c.attributed_conversions || 0), 0)}`,
-      `Leadership => promoted: ${promoted}, tracked transitions: ${transitions}`,
-      `Quality => issues: ${qualityIssues}, warnings: ${qualityWarnings}`,
+      buildScopeSummary(),
+      `${L.kpiLeadership || 'Leadership'}: ${formatNumber(summary.promoted_members)} (${formatNumber(summary.tracked_transitions)} ${L.transitions || 'transitions'})`,
+      `${L.kpiConversion || 'Affiliation'}: ${value} (${meta})`,
     ].join('\n');
   }
 
@@ -854,92 +561,27 @@ const ANALYTICS_I18N = {
     });
   }
 
-  function renderQuality(quality: any) {
-    const banner = document.getElementById('analytics-quality-banner');
-    const title = document.getElementById('analytics-quality-title');
-    const status = document.getElementById('analytics-quality-status');
-    const body = document.getElementById('analytics-quality-body');
-    const windowEl = document.getElementById('analytics-quality-window');
-    if (!banner || !title || !status || !body || !windowEl) return;
-    if (!quality) {
-      banner.classList.add('hidden');
-      return;
-    }
-    const issues: string[] = Array.isArray(quality.issues) ? quality.issues : [];
-    const warnings: string[] = Array.isArray(quality.warnings) ? quality.warnings : [];
-    const beforeDays = Number(quality?.attribution_window?.before_days || 30);
-    const afterDays = Number(quality?.attribution_window?.after_days || 90);
-
-    title.textContent = L.qualityTitle || 'Data quality';
-    windowEl.textContent = `${L.qualityWindowLabel || 'ROI attribution window'}: -${beforeDays} / +${afterDays} days`;
-
-    if (!issues.length && !warnings.length) {
-      banner.className = 'rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3';
-      status.textContent = L.qualityOk || 'No issues detected';
-      status.className = 'text-[.68rem] font-semibold text-emerald-700';
-      body.textContent = '';
-      banner.classList.remove('hidden');
-      return;
-    }
-
-    const chunks = [];
-    if (issues.length) chunks.push(`${L.qualityIssue || 'Issues'}: ${issues.join(', ')}`);
-    if (warnings.length) chunks.push(`${L.qualityWarn || 'Warnings'}: ${warnings.join(', ')}`);
-    body.textContent = chunks.join(' | ');
-
-    if (issues.length) {
-      banner.className = 'rounded-xl border border-amber-300 bg-amber-50 px-4 py-3';
-      status.textContent = `${issues.length} ${L.qualityIssue || 'issues'}`;
-      status.className = 'text-[.68rem] font-semibold text-amber-800';
-    } else {
-      banner.className = 'rounded-xl border border-sky-300 bg-sky-50 px-4 py-3';
-      status.textContent = `${warnings.length} ${L.qualityWarn || 'warnings'}`;
-      status.className = 'text-[.68rem] font-semibold text-sky-700';
-    }
-    banner.classList.remove('hidden');
-  }
-
   async function loadAnalyticsV2() {
     setText('analytics-scope-summary', L.scopePrefix || 'Loading...');
-    // p190 BUG-190.B: 5/6 analytics RPCs dropped p59 (migration
-    // 20260426171855_drop_dead_analytics_chain_p59.sql — "dead chain" cleanup
-    // missed safeRpc('NAME') wrapper in frontend audit). p190 hardcoded null
-    // here. p209/p220 L2 restored calls solely to satisfy browser-guards
-    // mock assertions — but real PostgREST 404'd them, dirtying DevTools.
-    // p211 reverts to hardcoded null and updates tests to match reality.
-    // Only exec_role_transitions is a live RPC in this chain.
-    // Restoration plan tracked in OPP-190.I (canonical analytics rebuild).
-    const [funnel, impact, cert, roi, leadership, quality] = await Promise.all([
-      Promise.resolve(null),
-      Promise.resolve(null),
-      Promise.resolve(null),
-      Promise.resolve(null),
+    lastSnapshot = null;
+    // #1662: só entra aqui o que tem fonte viva. As cinco leituras de coorte, impacto, certificação, ROI e qualidade
+    // saíram do banco em 04/2026 (BUG-190.B) e a tela mostrava zero no lugar delas.
+    const [conversion, leadership] = await Promise.all([
+      safeRpc('get_affiliation_conversion', {}), // conta o programa todo: não recebe os filtros
       safeRpc('exec_role_transitions'),
-      Promise.resolve(null),
     ]);
 
-    // p190 BUG-190.B council follow-up: post-p59 only `leadership` is a live RPC.
-    // Previous guard `!funnel && !impact && !cert && !roi && !leadership` is now
-    // equivalent to `!leadership` (the 4 null literals always evaluate to !null=true).
-    // Simplified to make intent explicit.
+    renderConversion(conversion);
+    renderLeadershipKpi(leadership);
     if (!leadership) {
       setText('analytics-scope-summary', L.chartError || 'Analytics error');
-      renderQuality(quality);
       return;
     }
 
-    setText('analytics-scope-summary', funnel ? buildScopeSummary(funnel) : (L.scopePrefix || ''));
-    lastSnapshot = { funnel, impact, cert, roi, leadership, quality };
-    renderQuality(quality);
-    renderKpis(funnel, impact, roi, leadership);
-    const renderTasks: Promise<void>[] = [];
-    if (funnel) renderTasks.push(renderFunnelChart(funnel));
-    if (impact) renderTasks.push(renderImpactCharts(impact));
-    if (cert) renderTasks.push(renderCertChart(cert));
-    if (roi) renderTasks.push(renderRoiChart(roi));
-    if (leadership) renderTasks.push(renderLeadershipChart(leadership));
-    await Promise.all(renderTasks);
-    if (leadership) renderTransitionMatrix(leadership);
+    setText('analytics-scope-summary', buildScopeSummary());
+    lastSnapshot = { conversion, leadership };
+    await renderLeadershipChart(leadership);
+    renderTransitionMatrix(leadership);
   }
 
   async function startAnalytics(member: any) {

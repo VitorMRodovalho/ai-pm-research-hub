@@ -1,5 +1,20 @@
 # Release Log
 
+## 2026-12-28 - Analytics: sai o zero sem medição, entra a filiação durante o processo
+
+### Scope
+Quatro cartões e cinco gráficos da tela de Analytics não tinham fonte desde abril e mostravam zero como se fosse medido (#1662).
+
+### Delivered
+- A tela mostra só o que é medido. Quando uma leitura falha, aparece "sem dados", nunca zero.
+- Cartão novo: quantas pessoas entraram no processo seletivo sem filiação e se filiaram depois. A medição começa em 28/12/2026; o período anterior não é recuperável.
+- Guia de pré-onboarding: a filiação é exigida para assinar o Termo, não para participar do processo.
+- Seleção: o selo de quem está sem filiação ao PMI passa a vir da leitura do VEP. Antes, aparecia em quase todas as candidaturas.
+
+### Validation
+- Ensaio no banco em transação desfeita: releitura igual, duas vagas da mesma pessoa, renovação, perfil privado, anonimização e dado malformado.
+- Tela percorrida no navegador com dados simulados, com leitura boa e com falha, no modo escuro e em largura de celular.
+
 ## 2026-12-28 - Filiação: situação semanal no resumo da gestão
 
 ### Scope

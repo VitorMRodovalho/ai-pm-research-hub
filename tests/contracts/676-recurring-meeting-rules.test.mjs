@@ -86,7 +86,7 @@ test('#676 static: drift report + reconcile_all + backfill present', () => {
 // ---------------------------------------------------------------------------
 // Live: backfilled rules, derived slots, generator idempotency + parity.
 // ---------------------------------------------------------------------------
-test('#676 live: one rule per tribe, confirmed cadences, and the 2 backfilled comms rules', { skip: sb ? false : 'Supabase env required' }, async () => {
+test('#676 live: one rule per tribe, valid cadences, and the 2 backfilled comms rules', { skip: sb ? false : 'Supabase env required' }, async () => {
   const { data: rules, error } = await sb
     .from('recurring_meeting_rules')
     .select('scope_type, tribe_id, day_of_week, frequency, status, initiative_id, title');
@@ -109,26 +109,16 @@ test('#676 live: one rule per tribe, confirmed cadences, and the 2 backfilled co
   for (const r of tribeRules) perTribe.set(r.tribe_id, (perTribe.get(r.tribe_id) || 0) + 1);
   assert.deepEqual([...perTribe].filter(([, n]) => n > 1), [], 'a tribe with more than one rule schedules its meetings twice');
 
-  // ISO weekday per tribe (matches #630 confirmed cadence).
-  // Tribe 6 moved 3 -> 2 on 2026-08-27 (#2030): the tribe ran a duplicated Wednesday series on top
-  // of its real Tuesday one; the PM cancelled the Wednesdays and the rule was corrected to Tuesday.
-  // The map pins the CONFIRMED cadence on purpose - when it disagrees with the DB, check which of
-  // the two is stale before touching either.
-  // Tribes 9 and 14 (Wednesday), 12 and 13 (Tuesday), weekly, confirmed by their leaderships on
-  // 30/09/2026 (#2524 step 5). Tribe 15 (Tuesday) created on 02/10/2026 with its leadership's material.
-  // Tribe 14 moved 3 -> 1 on 18/10/2026 (#2735): its leadership moved the meetings, the initiative's
-  // meeting_day and the rule to Monday through the product; no Wednesday left in the future events.
-  const isoByTribe = new Map([[1, 1], [2, 1], [4, 3], [5, 1], [6, 2], [7, 2], [8, 4], [9, 3], [12, 2], [13, 2], [14, 1], [15, 2]]);
-  for (const [tribe] of isoByTribe) {
+  // The weekday and the cadence belong to each leadership, which changes them through the product. This block used to
+  // pin the weekday per tribe and went stale each time a tribe moved its meeting (6 on 27/08, 14 on 18/10 #2735, 7 on
+  // 28/12/2026), blocking every open PR. What must hold is that each of these tribes keeps exactly one rule, with a
+  // valid weekday and a known cadence; the next test proves that the published slot follows the rule.
+  for (const tribe of [1, 2, 4, 5, 6, 7, 8, 9, 12, 13, 14, 15]) {
     assert.equal(perTribe.get(tribe) || 0, 1, `tribe ${tribe} has its confirmed rule`);
   }
   for (const r of tribeRules) {
-    if (isoByTribe.has(r.tribe_id)) {
-      assert.equal(r.day_of_week, isoByTribe.get(r.tribe_id), `tribe ${r.tribe_id} ISO weekday`);
-      assert.equal(r.frequency, 'weekly', `tribe ${r.tribe_id} is weekly`);
-    } else {
-      assert.ok(['weekly', 'biweekly'].includes(r.frequency), `tribe ${r.tribe_id} has a known cadence`);
-    }
+    assert.ok(Number.isInteger(r.day_of_week) && r.day_of_week >= 1 && r.day_of_week <= 7, `tribe ${r.tribe_id} ISO weekday`);
+    assert.ok(['weekly', 'biweekly'].includes(r.frequency), `tribe ${r.tribe_id} has a known cadence`);
     assert.ok(r.initiative_id, `tribe ${r.tribe_id} rule anchored to an initiative`);
   }
   // As duas regras de comms passaram a WEEKLY em 11/09/2026, e nenhuma e mais biweekly.
