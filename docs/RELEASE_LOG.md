@@ -1,5 +1,17 @@
 # Release Log
 
+## 2026-12-29 - Tribos: voluntário incluído à mão entra como pesquisador
+
+### Scope
+Ao incluir alguém numa tribo pela tela da iniciativa ou pelo MCP, o papel padrão era "participante", que não escreve nos cards (#1777).
+
+### Delivered
+- Voluntário incluído em tribo de pesquisa como participante passa a ser gravado como pesquisador. Vale também para a troca de papel.
+- Os outros papéis, vínculos e tipos de iniciativa não mudam. Nenhum vínculo existente foi alterado.
+
+### Validation
+- Ensaio no banco em transação desfeita, antes e depois: inclusão, troca para quatro papéis, observador na tribo e voluntário em congresso.
+
 ## 2026-12-28 - Analytics: sai o zero sem medição, entra a filiação durante o processo
 
 ### Scope
