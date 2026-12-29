@@ -16,6 +16,7 @@ of every recurring tribe and initiative meeting. It is authoritative over both `
 | The recurrence **rule** (weekday, time, duration, frequency, parity, link, status) | `recurring_meeting_rules` | **Authoritative** |
 | Materialized future occurrences (presence, atas, timeline, artefatos) | `events` | **Derived** — generated/reconciled from the rule |
 | Weekly visual slot per tribe | `tribe_meeting_slots` | **Derived cache** — one slot per `(tribe_id, day_of_week)`, synced from the rule (PM decision, #676) |
+| Tribe meeting link shown outside the agenda | `tribes.meeting_link` + `initiatives.metadata.meeting_link` | **Copy** — trigger `trg_regra_leva_link_a_tribo` updates both when an active rule gets a new link (#1356). Editing the link on the initiative page does **not** change the rule |
 
 Key columns of `recurring_meeting_rules`:
 
