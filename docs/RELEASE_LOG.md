@@ -1,5 +1,18 @@
 # Release Log
 
+## 2026-12-29 - Agenda: trocar o link de reunião atualiza a tribo
+
+### Scope
+O link trocado na agenda recorrente não chegava à página da tribo nem às configurações da iniciativa, que guardam cópia (#1356).
+
+### Delivered
+- Criar, editar ou reativar uma regra da agenda leva o link à tribo e à iniciativa. A troca fica na auditoria, com o valor anterior.
+- Com duas regras ativas na mesma tribo, a segunda não toma o lugar do link principal.
+- Link novo na agenda precisa começar com http ou https.
+
+### Validation
+- Ensaio no banco em transação desfeita: prévia, troca, pausa e volta, segunda regra, link esvaziado, link inválido, líder na própria tribo e em outra.
+
 ## 2026-12-29 - E-mail: a gestão libera um endereço bloqueado por devolução
 
 ### Scope
