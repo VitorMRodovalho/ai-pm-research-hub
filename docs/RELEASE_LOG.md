@@ -1,5 +1,18 @@
 # Release Log
 
+## 2026-12-29 - Tribos: trocar o link na iniciativa atualiza a tribo
+
+### Scope
+Os links de WhatsApp, Drive e reunião ficam gravados na iniciativa e na tribo. A edição pela página da iniciativa gravava só o primeiro, e a tribo seguia mostrando o link antigo (#1356).
+
+### Delivered
+- Salvar as configurações da iniciativa atualiza os dois lugares. Só o campo enviado muda; campo esvaziado limpa os dois.
+- O link de reunião das tribos 4, 6 e 14 foi igualado ao da agenda. O valor anterior ficou na auditoria.
+- O link de reunião passa a exigir endereço http ou https, como os outros links.
+
+### Validation
+- Ensaio no banco em transação desfeita, antes e depois: gravar, limpar, endereço inválido, outras tribos sem mudança e recusa ao líder de outra tribo.
+
 ## 2026-12-29 - Tribos: voluntário incluído à mão entra como pesquisador
 
 ### Scope
