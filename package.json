@@ -103,6 +103,10 @@
     "ip-address": "^10.7.4",
     "basic-ftp": "^6.2.6",
     "fast-xml-parser": "^5.12.1",
-    "ws": "^8.23.0"
+    "ws": "^8.23.0",
+    "axios": "^1.22.0",
+    "domutils": "^4.1.0",
+    "css-what": "^8.1.0",
+    "css-select": "^7.0.0"
   }
 }
