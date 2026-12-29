@@ -35145,6 +35145,10 @@ export type Database = {
         Args: { p_member_id: string; p_role?: string; p_tribe_id: number }
         Returns: Json
       }
+      admin_release_member_email: {
+        Args: { p_member_id: string; p_reason: string }
+        Returns: Json
+      }
       admin_reopen_onboarding_step: {
         Args: { p_member_id: string; p_note: string; p_step_key: string }
         Returns: Json
@@ -37318,6 +37322,7 @@ export type Database = {
       }
       get_member_cycle_xp: { Args: { p_member_id: string }; Returns: Json }
       get_member_detail: { Args: { p_member_id: string }; Returns: Json }
+      get_member_email_block: { Args: { p_member_id: string }; Returns: Json }
       get_member_gamification_stats: {
         Args: { p_member_ids: string[] }
         Returns: {

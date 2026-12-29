@@ -1,5 +1,18 @@
 # Release Log
 
+## 2026-12-29 - E-mail: a gestão libera um endereço bloqueado por devolução
+
+### Scope
+Um endereço que devolvia mensagem ficava bloqueado até uma nova entrega, e nenhum envio saía para que ela acontecesse (#3468).
+
+### Delivered
+- Na ficha do membro, aba Comunicações, aparece quando o endereço está bloqueado, desde quando e por quê.
+- A gestão libera com motivo, e fica registrado quem liberou. Uma nova devolução bloqueia de novo. Reclamação de spam não pode ser liberada.
+- O link de reunião das tribos 7, 12 e 13 foi igualado ao da agenda (#1356).
+
+### Validation
+- Ensaio no banco em transação desfeita: leitura e liberação recusadas a quem não é gestão, motivo curto, liberação, segunda tentativa, nova devolução e spam.
+
 ## 2026-12-29 - Tribos: trocar o link na iniciativa atualiza a tribo
 
 ### Scope

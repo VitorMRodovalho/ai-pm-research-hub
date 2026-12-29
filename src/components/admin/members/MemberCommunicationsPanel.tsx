@@ -24,6 +24,8 @@ interface Row {
   deferred_until: string | null;
 }
 
+interface Block { blocked: boolean; since?: string; reason?: 'complained' | 'provider' | 'bounced'; can_release?: boolean }
+
 type Status = 'complained' | 'bounced' | 'suppressed' | 'unsubscribed' | 'failed' | 'clicked' | 'opened' | 'delivered' | 'sent' | 'deferred' | 'pending';
 
 // A ordem decide: o que impede a entrega vem antes de qualquer sinal de leitura, e "falhou" nunca vira "na fila".
@@ -53,6 +55,9 @@ export default function MemberCommunicationsPanel({ memberId }: { memberId: stri
   const lp: string = (typeof window !== 'undefined' && (window as any).__LANG_PREFIX) || '';
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [block, setBlock] = useState<Block | 'error' | null>(null);
+  const [reason, setReason] = useState('');
+  const [release, setRelease] = useState<'idle' | 'saving' | 'done' | 'error'>('idle');
   const getSb = useCallback(() => (window as any).navGetSb?.(), []);
 
   useEffect(() => {
@@ -65,10 +70,23 @@ export default function MemberCommunicationsPanel({ memberId }: { memberId: stri
       if (cancelled) return;
       if (err) { setError(err.code === '42501' ? 'forbidden' : 'error'); return; }
       setRows(Array.isArray(data) ? data : []);
+      const res = await sb.rpc('get_member_email_block', { p_member_id: memberId });
+      if (cancelled) return;
+      setBlock(res.error || !res.data ? 'error' : res.data);
     }
     load();
     return () => { cancelled = true; };
   }, [memberId, getSb]);
+
+  async function releaseEmail() {
+    const sb = getSb();
+    if (!sb || reason.trim().length < 5 || release === 'saving') return;
+    setRelease('saving');
+    const { error: err } = await sb.rpc('admin_release_member_email', { p_member_id: memberId, p_reason: reason.trim() });
+    if (err) { setRelease('error'); return; }
+    setBlock({ blocked: false });
+    setRelease('done');
+  }
 
   const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 
@@ -81,6 +99,40 @@ export default function MemberCommunicationsPanel({ memberId }: { memberId: stri
           {t('comp.memberDetail.comms.send', 'Enviar mensagem')} →
         </a>
       </div>
+      {block === 'error' && (
+        <p role="status" className="m-0 px-4 py-3 text-sm text-[var(--text-muted)] border-b border-[var(--border-default)]">
+          {t('comp.memberDetail.comms.block.unreadable', 'Não foi possível verificar se o endereço está bloqueado.')}
+        </p>
+      )}
+      {block && block !== 'error' && block.blocked && (
+        <div className="px-4 py-3 border-b border-[var(--border-default)] bg-amber-50 text-amber-900 text-sm">
+          <p className="m-0 font-semibold">{t('comp.memberDetail.comms.block.title', 'E-mail bloqueado: nenhum aviso sai para este endereço')}</p>
+          <p className="m-0 mt-1">
+            {t(`comp.memberDetail.comms.block.reason.${block.reason}`, block.reason ?? '')} · {fmt(block.since ?? null)}
+          </p>
+          {block.can_release && (
+            <div className="mt-3">
+              <label htmlFor="release-reason" className="block text-xs font-semibold">{t('comp.memberDetail.comms.block.reasonLabel', 'Motivo da liberação')}</label>
+              <div className="flex flex-wrap gap-2 mt-1">
+                <input id="release-reason" type="text" maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)}
+                  placeholder={t('comp.memberDetail.comms.block.reasonPlaceholder', 'Ex.: a pessoa confirmou que a caixa voltou')}
+                  className="flex-1 min-w-[14rem] px-3 py-2 rounded-lg border border-amber-300 bg-white text-gray-900 text-sm" />
+                <button type="button" onClick={releaseEmail} disabled={reason.trim().length < 5 || release === 'saving'}
+                  className="px-4 py-2 rounded-lg border-0 bg-amber-800 text-white text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                  {t('comp.memberDetail.comms.block.release', 'Liberar endereço')}
+                </button>
+              </div>
+              <p className="m-0 mt-2 text-xs">{t('comp.memberDetail.comms.block.hint', 'Libere só depois de confirmar com a pessoa. Se a mensagem voltar de novo, o bloqueio retorna.')}</p>
+              {release === 'error' && <p role="alert" className="m-0 mt-2 font-semibold">{t('comp.memberDetail.comms.block.error', 'Não foi possível liberar o endereço.')}</p>}
+            </div>
+          )}
+        </div>
+      )}
+      {release === 'done' && (
+        <p role="status" className="m-0 px-4 py-3 text-sm border-b border-[var(--border-default)] bg-emerald-50 text-emerald-800">
+          {t('comp.memberDetail.comms.block.done', 'Endereço liberado. O próximo aviso sai normalmente.')}
+        </p>
+      )}
       {error ? (
         <div className="px-4 py-8 text-center text-[var(--text-muted)]" role="status">
           {error === 'forbidden'

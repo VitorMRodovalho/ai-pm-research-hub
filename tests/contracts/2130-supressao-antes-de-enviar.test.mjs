@@ -2,7 +2,7 @@
  * #2130 E-b (decisoes do GP de 08/10/2026): todo caminho de envio pergunta a UMA funcao quem nao pode receber.
  *
  * O QUE ESTE GUARD AFIRMA
- *   A. a regra: reclamacao, supressao do provedor ou bounce permanente sem entrega depois suprime; bounce transitorio
+ *   A. a regra: reclamacao, supressao do provedor ou bounce permanente sem entrega nem liberacao (#3468) depois suprime; bounce transitorio
  *      nao; descadastro so quando o chamador pede; a funcao so abre para service_role;
  *   B. a fila do cron nao pega linha de campanha suprimida;
  *   C. linha de aviso marcada 'suppressed' nao conta como e-mail enviado, nem no teto do hub nem no limite por pessoa;
@@ -35,7 +35,7 @@ test('a migration existe', () => {
 test('A. a regra de supressao', () => {
   const f = cap('email_suppressed_among');
   assert.match(f, /max\(w\.created_at\) FILTER \(\s+WHERE w\.event_type IN \('email\.complained', 'email\.suppressed'\)\s+OR \(w\.event_type = 'email\.bounced' AND w\.payload #>> '\{data,bounce,type\}' = 'Permanent'\)\s+\) AS last_stop,/);
-  assert.match(f, /max\(w\.created_at\) FILTER \(WHERE w\.event_type = 'email\.delivered'\) AS last_ok/);
+  assert.match(f, /max\(w\.created_at\) FILTER \(WHERE w\.event_type IN \('email\.delivered', 'email\.suppression_released'\)\) AS last_ok/);
   assert.match(f, /WHERE \(s\.last_stop IS NOT NULL AND \(s\.last_ok IS NULL OR s\.last_stop > s\.last_ok\)\)\s+OR \(p_include_unsubscribed AND public\._campaign_email_unsubscribed\(a\.email\)\);/);
   assert.match(SQL, /REVOKE ALL ON FUNCTION public\.email_suppressed_among\(text\[\], boolean\) FROM PUBLIC, anon, authenticated;\s+GRANT EXECUTE ON FUNCTION public\.email_suppressed_among\(text\[\], boolean\) TO service_role;/);
 });
