@@ -299,6 +299,9 @@ const SEL_I18N = {
     resendInviteConfirm: t('admin.selection.modal.resendInviteConfirm', lang),
     resendInviteToast: t('admin.selection.modal.resendInviteToast', lang),
     resendInviteError: t('admin.selection.modal.resendInviteError', lang),
+    inviteCount: t('admin.selection.modal.inviteCount', lang),
+    inviteOpens: t('admin.selection.modal.inviteOpens', lang),
+    inviteOpensUnmeasured: t('admin.selection.modal.inviteOpensUnmeasured', lang),
     // #472 corr.3 — admin offline-interview record
     offlineInterviewBtn: t('admin.selection.modal.offlineInterviewBtn', lang),
     offlineInterviewHint: t('admin.selection.modal.offlineInterviewHint', lang),
@@ -1138,6 +1141,9 @@ const SEL_I18N = {
       resendInviteConfirm: 'Reenviar o convite de agendamento a',
       resendInviteToast: 'Convite reenviado · reenvio manual',
       resendInviteError: 'Erro ao reenviar convite',
+      inviteCount: 'Links de agendamento enviados: {n} (último em {data})',
+      inviteOpens: 'Aberturas: {n} em {m} links medidos',
+      inviteOpensUnmeasured: 'Aberturas não medidas',
       offlineInterviewBtn: '📅 Registrar entrevista realizada (offline)',
       offlineInterviewHint: 'A entrevista aconteceu fora da plataforma? Informe a data em que ocorreu para criar o registro e liberar o lançamento da nota (bypass auditado do gate de status).',
       offlineInterviewDateLabel: 'Data da entrevista',
@@ -2962,7 +2968,7 @@ const SEL_I18N = {
           <button id="schedule-interview-btn" data-app-id="${esc(row.id)}" class="px-5 py-2.5 bg-navy text-white rounded-xl text-sm font-bold cursor-pointer border-0 hover:opacity-90">${T.modal.scheduleBtn}</button>
         </div>
         ${(row.status === 'interview_pending' || row.status === 'interview_scheduled' || row.status === 'interview_noshow') ? `
-        <div class="space-y-3 mt-6 pt-4 border-t border-[var(--border-default)]">
+        <div id="reschedule-section" class="${row.status === 'interview_pending' ? 'hidden ' : ''}space-y-3 mt-6 pt-4 border-t border-[var(--border-default)]">
           <div class="flex items-center gap-2">
             <h4 class="text-sm font-bold text-amber-700">Pedir Reagendamento</h4>
             ${row.interview_status === 'needs_reschedule' ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">Já solicitado</span>' : ''}
@@ -4958,6 +4964,22 @@ const SEL_I18N = {
     lista.innerHTML = ordenadas.map(linhaFunil).join('');
   }
 
+  // #1876: quantos links a pessoa já recebeu (convite, reenvio e lembrete) e se abriu, na hora de decidir reenviar.
+  // Mesma leitura do funil do ciclo; falha ou nenhum envio deixa a linha escondida, nunca "0".
+  async function showInviteHistory(el: HTMLElement, applicationId: string) {
+    const { data, error } = await sb.rpc('get_interview_booking_funnel', { p_cycle_id: currentCycleId });
+    if (error || data?.error || !Array.isArray(data?.dispatches)) return;
+    const envios = data.dispatches.filter((o: any) => o.application_id === applicationId);
+    if (!envios.length) return;
+    const ultimo = Math.max(...envios.map((o: any) => new Date(o.dispatched_at).getTime()));
+    const dia = new Date(ultimo).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+    const medidos = envios.filter((o: any) => o.outcome !== 'pre_instrumentation');
+    const aberturas = medidos.reduce((n: number, o: any) => n + Number(o.open_count || 0), 0);
+    el.textContent = `${T.modal.inviteCount.replace('{n}', String(envios.length)).replace('{data}', dia)} · `
+      + (medidos.length ? T.modal.inviteOpens.replace('{n}', String(aberturas)).replace('{m}', String(medidos.length)) : T.modal.inviteOpensUnmeasured);
+    el.classList.remove('hidden');
+  }
+
   function linhaFunil(o: any): string {
     const F = T.funnel || {};
     const cor = FUNIL_CORES[o.outcome] || FUNIL_CORES.pre_instrumentation;
@@ -5497,6 +5519,12 @@ const SEL_I18N = {
       const formData = formRes?.error ? null : formRes?.data;
       const formApp = formData?.application || {};
 
+      // #1876: remarcar é para quem já teve horário. Sem nenhuma entrevista com hora, o caminho é "Reenviar convite",
+      // que não grava needs_reschedule. Se a leitura falhou, a seção aparece: não dá para afirmar que nunca marcou.
+      if (interviewsRes?.error || interviews.some((i: any) => i.format !== 'video')) {
+        container.querySelector('#reschedule-section')?.classList.remove('hidden');
+      }
+
       // p109 Onda 4 Fase 1: briefing card (Opção C — vive na tab Entrevista).
       // Renders persisted last_briefing_jsonb. PM clica "Regenerar" para nova chamada ao modelo.
       let html = renderBriefingCard(row.id, formApp);
@@ -5692,6 +5720,7 @@ const SEL_I18N = {
               <button id="resend-invite-btn" data-app-name="${esc(row.applicant_name || '')}" class="px-3 py-1.5 bg-blue-700 text-white rounded-lg text-[12px] font-bold cursor-pointer border-0 hover:opacity-90">${T.modal.resendInviteBtn}</button>
             </div>`;
           }
+          html += '<p id="invite-history" class="hidden text-[12px] text-[var(--text-secondary)] mt-2" data-testid="invite-history"></p>';
         } else if (cutoffEligibleStatus) {
           html += `<div class="bg-blue-50 border border-blue-200 rounded-xl p-4 mt-4">
             <button id="cutoff-invite-btn" data-app-id="${esc(row.id)}" data-app-name="${esc(row.applicant_name || '')}" class="px-4 py-2 bg-blue-700 text-white rounded-xl text-sm font-bold cursor-pointer border-0 hover:opacity-90">${T.modal.cutoffInviteBtn}</button>
@@ -5849,6 +5878,9 @@ const SEL_I18N = {
             btn.disabled = false;
           }
         });
+
+        const inviteHistory = scoringDiv.querySelector('#invite-history') as HTMLElement | null;
+        if (inviteHistory) void showInviteHistory(inviteHistory, row.id);
 
         // #1876 — reenvio manual pela porta governada (selection_rescue_unbooked_invite: autoridade, ciclo aberto,
         // status interview_pending, teto 3, recusa de gate devolvida sem queimar o teto).
