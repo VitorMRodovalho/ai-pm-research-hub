@@ -1,5 +1,18 @@
 # Release Log
 
+## 2026-12-29 - Seleção: a ficha mostra quantos links de agendamento já saíram
+
+### Scope
+A ficha do candidato oferecia reenviar o convite sem dizer quantos já tinham saído, e "Pedir Reagendamento" aparecia para quem nunca marcou, o que registrava uma remarcação que não existia (#1876).
+
+### Delivered
+- Abaixo do convite enviado: quantos links de agendamento a pessoa recebeu, a data do último e as aberturas dos links medidos.
+- "Pedir Reagendamento" só aparece, em entrevista pendente, para quem já teve horário marcado. Para os outros, o caminho é "Reenviar convite".
+- Nada mudou no banco nem nos lembretes automáticos.
+
+### Validation
+- Guard com mutações e conferência na tela publicada.
+
 ## 2026-12-29 - Agenda: trocar o link de reunião atualiza a tribo
 
 ### Scope
