@@ -1,8 +1,8 @@
 // #3474: nas vagas de apoio a IA recebia a pergunta sobre filiacao sem a resposta e acusava omissao.
 //   A. o modulo comum: campo enviado leva o nome do campo; campo sem coluna leva o aviso; a copia da carta cai;
-//   B. as duas funcoes, com buildUserPrompt EXERCIDO: na vaga de apoio a resposta chega e a copia nao; na de
+//   B. as tres funcoes, com buildUserPrompt EXERCIDO: na vaga de apoio a resposta chega e a copia nao; na de
 //      pesquisa o prompt e o mesmo de antes (sem filiacao, com a razao como esta no banco);
-//   C. todo campo da lista do modulo chega de fato ao prompt das duas funcoes, e e lido no SELECT;
+//   C. todo campo da lista do modulo chega de fato ao prompt das tres funcoes, e e lido no SELECT;
 //   D. banco: campo perguntado por vaga de apoio fora da lista nao tem coluna (senao o aviso mentiria).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,7 +12,7 @@ import {
   AVISO_NAO_IMPORTADA, CAMPOS_NO_PROMPT_DE_APOIO, linhaDaPergunta, razaoSemCopiaDaCarta,
 } from '../../supabase/functions/_shared/vaga-apoio.ts';
 
-const EFS = ['pmi-ai-analyze', 'pmi-ai-triage'];
+const EFS = ['pmi-ai-analyze', 'pmi-ai-triage', 'pmi-ai-briefing'];
 const fonte = (ef) => readFileSync(`supabase/functions/${ef}/index.ts`, 'utf8');
 
 /** Recorta uma funcao de topo do arquivo (da assinatura ate a chave na coluna zero). */
@@ -66,6 +66,10 @@ for (const ef of EFS) {
   test(`#3474 B: ${ef}, vaga de pesquisa: prompt como antes`, () => {
     const p = montador(ef)(APP, null);
     assert.ok(!p.includes('FILIACAO-X'), 'a filiacao entrou no prompt de pesquisa');
+    if (ef === 'pmi-ai-briefing') {
+      const q = montador(ef)({ ...APP, availability_declared: 'DISP-X', non_pmi_experience: 'FORA-X' }, null);
+      assert.doesNotMatch(q, /DISP-X|FORA-X/, 'o roteiro de pesquisa mudou');
+    }
     assert.equal(p.split('CARTA-X').length - 1, 2, 'o prompt de pesquisa mudou');
     assert.match(p, /# Função aplicada: researcher/);
   });

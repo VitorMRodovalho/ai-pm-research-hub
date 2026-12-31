@@ -6,7 +6,7 @@
  * resposta, ou com o aviso de que a plataforma não importou essa resposta (#2900).
  */
 
-/** Campos que buildUserPrompt envia quando preenchidos (pmi-ai-analyze e pmi-ai-triage). */
+/** Campos que buildUserPrompt envia quando preenchidos (pmi-ai-analyze, pmi-ai-triage e pmi-ai-briefing). */
 export const CAMPOS_NO_PROMPT_DE_APOIO: readonly string[] = [
   "chapter_affiliation",
   "certifications",
