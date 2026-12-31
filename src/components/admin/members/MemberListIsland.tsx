@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { roleLabelKey } from '../../../lib/role-label-key';
 import { Search, Edit2, Users, UserX, ShieldOff, Loader2, X } from 'lucide-react';
 import { trackEvent } from '../../../lib/analytics';
 import { usePageI18n } from '../../../i18n/usePageI18n';
@@ -102,19 +103,21 @@ const OPROLE_LABELS: Record<string, string> = {
   manager: 'GP', deputy_manager: 'Vice-GP', tribe_leader: 'Líder de Tribo',
   researcher: 'Pesquisador(a)', facilitator: 'Facilitador(a)',
   communicator: 'Comunicador(a)', none: 'Sem papel', guest: 'Convidado',
+  chapter_liaison: 'Ponto Focal', chapter_board: 'Diretoria do Capítulo',
 };
 const OPROLE_COLORS: Record<string, string> = {
   manager: '#FF610F', deputy_manager: '#FF610F', tribe_leader: '#2563EB',
   researcher: '#0D9488', facilitator: '#8B5CF6', communicator: '#06B6D4',
+  chapter_liaison: '#BE2027', chapter_board: '#991B1B',
 };
 const DESIG_LABELS: Record<string, string> = {
-  sponsor: 'Patrocinador', chapter_liaison: 'Elo Capítulo', ambassador: 'Embaixador',
+  sponsor: 'Patrocinador', chapter_liaison: 'Ponto Focal', chapter_board: 'Diretoria do Capítulo', ambassador: 'Embaixador',
   founder: 'Fundador', curator: 'Curador', comms_team: 'Equipe Comms',
   comms_leader: 'Líder Comms', comms_member: 'Membro Comms', co_gp: 'Co-GP',
   deputy_manager: 'Vice-GP',
 };
 const DESIG_COLORS: Record<string, string> = {
-  sponsor: '#BE2027', chapter_liaison: '#BE2027', ambassador: '#10B981',
+  sponsor: '#BE2027', chapter_liaison: '#BE2027', chapter_board: '#991B1B', ambassador: '#10B981',
   founder: '#7C3AED', curator: '#D97706', comms_team: '#06B6D4',
   comms_leader: '#06B6D4', comms_member: '#06B6D4', co_gp: '#FF610F',
   deputy_manager: '#FF610F',
@@ -685,7 +688,7 @@ export default function MemberListIsland() {
         <select value={designationFilter} onChange={e => setDesignationFilter(e.target.value)}
           className="px-3 py-2 rounded-lg border border-[var(--border-default)] bg-[var(--surface-card)] text-sm text-[var(--text-primary)]">
           <option value="">Todas designações</option>
-          {ALL_DESIGS.map(d => <option key={d} value={d}>{DESIG_LABELS[d] || d}</option>)}
+          {[...ALL_DESIGS, 'chapter_board'].map(d => <option key={d} value={d}>{DESIG_LABELS[d] || d}</option>)}
         </select>
         {/* #625 C2: V4-native filters — Iniciativa / Capítulo / Ciclo */}
         <select value={initiativeFilter} onChange={e => setInitiativeFilter(e.target.value)}
@@ -817,11 +820,11 @@ export default function MemberListIsland() {
                   <td className="px-3 py-2">
                     <div className="flex flex-wrap gap-1">
                       {m.operational_role && m.operational_role !== 'none' && m.operational_role !== 'guest' && (
-                        <span className="text-[.6rem] font-bold px-1.5 py-0.5 rounded" style={{ background: `${OPROLE_COLORS[m.operational_role] || '#94A3B8'}18`, color: OPROLE_COLORS[m.operational_role] || '#94A3B8' }}>
-                          {OPROLE_LABELS[m.operational_role] || m.operational_role}
+                        <span className="text-[.6rem] font-bold px-1.5 py-0.5 rounded" style={{ background: `${OPROLE_COLORS[roleLabelKey(m.operational_role, m.designations)] || '#94A3B8'}18`, color: OPROLE_COLORS[roleLabelKey(m.operational_role, m.designations)] || '#94A3B8' }}>
+                          {OPROLE_LABELS[roleLabelKey(m.operational_role, m.designations)] || m.operational_role}
                         </span>
                       )}
-                      {m.designations?.map(d => (
+                      {m.designations?.filter(d => d !== roleLabelKey(m.operational_role, m.designations)).map(d => (
                         <span key={d} className="text-[.6rem] font-bold px-1.5 py-0.5 rounded" style={{ background: `${DESIG_COLORS[d] || '#94A3B8'}18`, color: DESIG_COLORS[d] || '#94A3B8' }}>
                           {DESIG_LABELS[d] || d}
                         </span>
@@ -1074,7 +1077,7 @@ export default function MemberListIsland() {
                 <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center text-amber-700 font-bold text-sm">{initials(offboardMember.full_name)}</div>
                 <div>
                   <div className="font-semibold text-[var(--text-primary)]">{offboardMember.full_name}</div>
-                  <div className="text-xs text-[var(--text-muted)]">{OPROLE_LABELS[offboardMember.operational_role] || offboardMember.operational_role} — T{offboardMember.tribe_id || '?'}</div>
+                  <div className="text-xs text-[var(--text-muted)]">{OPROLE_LABELS[roleLabelKey(offboardMember.operational_role, offboardMember.designations)] || offboardMember.operational_role} — T{offboardMember.tribe_id || '?'}</div>
                 </div>
               </div>
 

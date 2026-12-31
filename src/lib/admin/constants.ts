@@ -8,29 +8,31 @@ import { hasPermission } from '../permissions.ts';
 // valendo. O motivo da separação está no cabeçalho de lá: este arquivo arrasta i18n e dados de
 // tribo, e isso impedia um contrato de exercer o predicado de verdade.
 export * from './route-access.ts';
+import { roleLabelKey } from '../role-label-key.ts';
 
 export const OPROLE_LABELS: Record<string, string> = {
   manager: 'Gerente', deputy_manager: 'Vice-GP', tribe_leader: 'Líder de Tribo',
   researcher: 'Pesquisador', facilitator: 'Facilitador', communicator: 'Multiplicador',
-  sponsor: 'Patrocinador', institutional_auditor: 'Auditor Institucional',
+  sponsor: 'Patrocinador', chapter_liaison: 'Ponto Focal', chapter_board: 'Diretoria do Capítulo',
+  institutional_auditor: 'Auditor Institucional',
   none: 'Sem papel', guest: 'Convidado'
 };
 
 export const OPROLE_COLORS: Record<string, string> = {
   manager: '#FF610F', deputy_manager: '#FF610F', tribe_leader: '#4F17A8',
   researcher: '#EC4899', facilitator: '#06B6D4', communicator: '#8B5CF6',
-  sponsor: '#BE2027', institutional_auditor: '#0D9488', none: '#94A3B8', guest: '#94A3B8'
+  sponsor: '#BE2027', chapter_liaison: '#0284C7', chapter_board: '#991B1B', institutional_auditor: '#0D9488', none: '#94A3B8', guest: '#94A3B8'
 };
 
 export const DESIG_LABELS: Record<string, string> = {
-  sponsor: 'Patrocinador', chapter_liaison: 'Ponto Focal', ambassador: 'Embaixador',
+  sponsor: 'Patrocinador', chapter_liaison: 'Ponto Focal', chapter_board: 'Diretoria do Capítulo', ambassador: 'Embaixador',
   founder: 'Fundador', curator: 'Curador', comms_team: 'Comunicação',
   co_gp: 'Co-GP', tribe_leader: 'Líder de Tribo',
   comms_leader: 'Líder de Comunicação', comms_member: 'Membro de Comunicação'
 };
 
 export const DESIG_COLORS: Record<string, string> = {
-  sponsor: '#BE2027', chapter_liaison: '#0284C7', ambassador: '#10B981',
+  sponsor: '#BE2027', chapter_liaison: '#0284C7', chapter_board: '#991B1B', ambassador: '#10B981',
   founder: '#7C3AED', curator: '#D97706', comms_team: '#06B6D4',
   co_gp: '#FF610F', tribe_leader: '#4F17A8',
   comms_leader: '#06B6D4', comms_member: '#06B6D4'
@@ -85,8 +87,9 @@ export function avatar(m: any, size = 'w-8 h-8'): string {
 }
 
 export function memberTags(m: any): string {
-  const opRole = m.operational_role || 'guest';
-  const desigs: string[] = m.designations?.length ? m.designations : [];
+  const opRole = roleLabelKey(m.operational_role || 'guest', m.designations);
+  // a etiqueta do papel ja diz isto: a designacao de mesma chave nao se repete
+  const desigs: string[] = (m.designations || []).filter((d: string) => d !== opRole);
   let html = '';
 
   if (opRole !== 'none' && opRole !== 'guest') {

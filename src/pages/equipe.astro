@@ -15,7 +15,7 @@ import { t, getLangFromURL, type Lang } from '../i18n/utils';
 const lang: Lang = getLangFromURL(Astro.url.pathname + Astro.url.search);
 const GROUPS = ['management', 'line_leaders', 'initiative_leaders', 'curators', 'hub_members', 'chapter_focal_points', 'researchers'] as const;
 const ROLES = ['manager', 'deputy_manager', 'co_gp', 'tribe_leader', 'researcher', 'leader', 'co_leader', 'coordinator', 'owner',
-  'curator', 'committee', 'sponsor', 'chapter_liaison', 'other'] as const;
+  'curator', 'committee', 'sponsor', 'chapter_board', 'chapter_liaison', 'other'] as const;
 
 const I18N = {
   lang,
@@ -74,7 +74,7 @@ const I18N = {
   const I18N = JSON.parse(document.getElementById('equipe-i18n')?.textContent || '{}');
   const GROUP_ORDER = ['management', 'line_leaders', 'initiative_leaders', 'curators', 'hub_members', 'chapter_focal_points', 'researchers'];
   const ROLE_ORDER = ['manager', 'co_gp', 'deputy_manager', 'leader', 'co_leader', 'coordinator', 'owner', 'tribe_leader',
-    'committee', 'curator', 'sponsor', 'chapter_liaison', 'researcher'];
+    'committee', 'curator', 'sponsor', 'chapter_board', 'chapter_liaison', 'researcher'];
   const short = I18N.lang === 'en-US' ? 'en' : I18N.lang === 'es-LATAM' ? 'es' : 'pt';
   const ids = ['equipe-loading', 'equipe-gate', 'equipe-error', 'equipe-shell'];
   const only = (id: string) => ids.forEach((x) => document.getElementById(x)?.classList.toggle('hidden', x !== id));

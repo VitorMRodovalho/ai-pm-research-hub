@@ -63,6 +63,7 @@ const CR_I18N = {
     comms_leader: t('role.comms_leader', lang),
     sponsor: t('role.sponsor', lang),
     chapter_liaison: t('role.chapter_liaison', lang),
+    chapter_board: t('role.chapter_board', lang),
     manager: t('role.manager', lang),
     deputy_manager: t('role.deputy_manager', lang),
     observer: 'Observador',
@@ -224,7 +225,7 @@ const CR_I18N = {
     roleLabels: {
       researcher: 'Pesquisador', tribe_leader: 'Líder de Tribo',
       comms_leader: 'Líder de Comunicação', sponsor: 'Patrocinador',
-      chapter_liaison: 'Ponto Focal', manager: 'Gerente',
+      chapter_liaison: 'Ponto Focal', chapter_board: 'Diretoria do Capítulo', manager: 'Gerente',
       deputy_manager: 'Vice-GP', observer: 'Observador',
       communicator: 'Comunicação', none: 'Sem papel',
     },
@@ -406,7 +407,7 @@ const CR_I18N = {
       for (let i = 0; i < code.length; i++) hash = (hash * 31 + code.charCodeAt(i)) >>> 0;
       return `hsl(${hash % 360} 55% 42%)`;
     }
-    const rolePalette: Record<string, string> = { researcher: '#378ADD', tribe_leader: '#1D9E75', comms_leader: '#0E7490', sponsor: '#BA7517', chapter_liaison: '#7F77DD', manager: '#D85A30', deputy_manager: '#D4537E', observer: '#888780', communicator: '#639922', none: '#B4B2A9' };
+    const rolePalette: Record<string, string> = { researcher: '#378ADD', tribe_leader: '#1D9E75', comms_leader: '#0E7490', sponsor: '#BA7517', chapter_liaison: '#7F77DD', chapter_board: '#991B1B', manager: '#D85A30', deputy_manager: '#D4537E', observer: '#888780', communicator: '#639922', none: '#B4B2A9' };
 
     // Dark mode support
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';

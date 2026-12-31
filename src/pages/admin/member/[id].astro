@@ -113,6 +113,7 @@ const MEMBER_EDIT_I18N = {
   };
   import { ROLE_LABELS, ROLE_COLORS } from '../../../lib/supabase';
   import { canAccessAdminRoute, OPROLE_LABELS, DESIG_LABELS } from '../../../lib/admin/constants';
+  import { roleLabelKey } from '../../../lib/role-label-key';
   import { loadChapters, type Chapter } from '../../../lib/chapters';
   let _member = null;
   let _aclReady = false;
@@ -211,7 +212,7 @@ const MEMBER_EDIT_I18N = {
         <div>
           <label class="block text-[.7rem] font-bold text-[var(--text-muted)] uppercase tracking-wide mb-1">${T.label.primaryRole}</label>
           <select id="f-role" class="w-full px-3 py-2.5 border-2 border-[var(--border-default)] rounded-xl text-sm bg-[var(--surface-input)] text-[var(--text-primary)] focus:outline-none focus:border-teal">
-            ${roleOutsideList ? `<option value="${escapeAttr(m.operational_role)}" selected>${escapeAttr(OPROLE_LABELS[m.operational_role] || DESIG_LABELS[m.operational_role] || m.operational_role)}</option>` : ''}
+            ${roleOutsideList ? `<option value="${escapeAttr(m.operational_role)}" selected>${escapeAttr(OPROLE_LABELS[roleLabelKey(m.operational_role, m.designations)] || m.operational_role)}</option>` : ''}
             ${Object.entries(ROLE_LABELS).filter(([k])=>k!=='guest').map(([k,v])=>
               `<option value="${k}" ${m?.operational_role===k?'selected':''}>${v}</option>`
             ).join('')}

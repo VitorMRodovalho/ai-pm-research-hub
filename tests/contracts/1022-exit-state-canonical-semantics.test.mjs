@@ -16,6 +16,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { latestFunctionCapture, maskLineComments } from '../helpers/guard-pin-staleness.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const R = (p) => { const f = join(__dirname, p); return existsSync(f) ? readFileSync(f, 'utf8') : ''; };
@@ -33,7 +34,6 @@ const code = MIG.split('\n').filter((l) => !/^\s*--/.test(l)).join('\n');
 
 test('#1022 migration exists, touches the two SECDEF functions, and does NOT change validate_status_transition (Part D)', () => {
   assert.ok(MIG, `migration file missing at expected path`);
-  assert.match(MIG, /CREATE OR REPLACE FUNCTION public\.get_adoption_dashboard\(\)/);
   assert.match(MIG, /CREATE OR REPLACE FUNCTION public\.admin_offboard_member\(/);
   // Part D reframe: inactive stays REVERSIBLE — validate_status_transition must not be redefined here.
   assert.doesNotMatch(code, /CREATE OR REPLACE FUNCTION public\.validate_status_transition/,
@@ -47,7 +47,10 @@ test("#1022-A alumni is canonical (member_status='alumni'), not the loose OR-var
 });
 
 test('#1022-B dead metric observers_active removed from RPC + page + all 3 i18n dicts', () => {
-  assert.doesNotMatch(code, /observers_active/, 'observers_active must be gone from the RPC body');
+  // #1358: read the CURRENT capture, not the migration that first removed the metric
+  const adoption = maskLineComments(latestFunctionCapture(join(__dirname, '../..'), 'get_adoption_dashboard').body);
+  assert.match(adoption, /'founders_active',/, 'control: the metrics block is in the captured body');
+  assert.doesNotMatch(adoption, /observers_active/, 'observers_active must be gone from the RPC body');
   assert.doesNotMatch(ADOPTION, /observers_active/, 'adoption.astro must not read observers_active');
   assert.doesNotMatch(ADOPTION, /lifecycleObservers/, 'adoption.astro must not reference the removed key');
   for (const [lang, src] of Object.entries(DICTS)) {

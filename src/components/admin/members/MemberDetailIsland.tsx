@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { usePageI18n } from '../../../i18n/usePageI18n';
 import MemberCommunicationsPanel from './MemberCommunicationsPanel';
 import { ArrowLeft, Edit2, Save, X, Loader2, Award, Calendar, BookOpen, Shield, Trophy, ChevronDown, ChevronRight } from 'lucide-react';
+import { roleLabelKey } from '../../../lib/role-label-key';
 import { loadChapters, type Chapter } from '../../../lib/chapters';
 
 /* ────── Constants ────── */
@@ -9,19 +10,21 @@ const OPROLE_LABELS: Record<string, string> = {
   manager: 'GP', deputy_manager: 'Vice-GP', tribe_leader: 'Lider de Tribo',
   researcher: 'Pesquisador(a)', facilitator: 'Facilitador(a)',
   communicator: 'Comunicador(a)', none: 'Sem papel', guest: 'Convidado',
+  chapter_liaison: 'Ponto Focal', chapter_board: 'Diretoria do Capítulo',
 };
 const OPROLE_COLORS: Record<string, string> = {
   manager: '#FF610F', deputy_manager: '#FF610F', tribe_leader: '#2563EB',
   researcher: '#0D9488', facilitator: '#8B5CF6', communicator: '#06B6D4',
+  chapter_liaison: '#BE2027', chapter_board: '#991B1B',
 };
 const DESIG_LABELS: Record<string, string> = {
-  sponsor: 'Patrocinador', chapter_liaison: 'Elo Capitulo', ambassador: 'Embaixador',
+  sponsor: 'Patrocinador', chapter_liaison: 'Ponto Focal', chapter_board: 'Diretoria do Capítulo', ambassador: 'Embaixador',
   founder: 'Fundador', curator: 'Curador', comms_team: 'Equipe Comms',
   comms_leader: 'Lider Comms', comms_member: 'Membro Comms', co_gp: 'Co-GP',
   deputy_manager: 'Vice-GP',
 };
 const DESIG_COLORS: Record<string, string> = {
-  sponsor: '#BE2027', chapter_liaison: '#BE2027', ambassador: '#10B981',
+  sponsor: '#BE2027', chapter_liaison: '#BE2027', chapter_board: '#991B1B', ambassador: '#10B981',
   founder: '#7C3AED', curator: '#D97706', comms_team: '#06B6D4',
   comms_leader: '#06B6D4', comms_member: '#06B6D4', co_gp: '#FF610F',
   deputy_manager: '#FF610F',
@@ -219,16 +222,16 @@ export default function MemberDetailIsland({ memberId }: { memberId: string }) {
             <h1 className="text-2xl font-extrabold text-[var(--text-primary)] m-0 mb-2">{m.full_name}</h1>
             <div className="flex flex-wrap gap-1.5 mb-2">
               {m.operational_role && m.operational_role !== 'none' && m.operational_role !== 'guest' && (
-                <span className="text-[.65rem] font-bold px-2 py-0.5 rounded" style={{ background: `${OPROLE_COLORS[m.operational_role] || '#94A3B8'}18`, color: OPROLE_COLORS[m.operational_role] || '#94A3B8' }}>
-                  {OPROLE_LABELS[m.operational_role] || m.operational_role}
+                <span className="text-[.65rem] font-bold px-2 py-0.5 rounded" style={{ background: `${OPROLE_COLORS[roleLabelKey(m.operational_role, m.designations)] || '#94A3B8'}18`, color: OPROLE_COLORS[roleLabelKey(m.operational_role, m.designations)] || '#94A3B8' }}>
+                  {OPROLE_LABELS[roleLabelKey(m.operational_role, m.designations)] || m.operational_role}
                 </span>
               )}
               {(m.operational_role === 'none' || m.operational_role === 'guest') && (
                 <span className="text-[.65rem] font-bold px-2 py-0.5 rounded bg-slate-500/10 text-slate-400">
-                  {OPROLE_LABELS[m.operational_role] || m.operational_role}
+                  {OPROLE_LABELS[roleLabelKey(m.operational_role, m.designations)] || m.operational_role}
                 </span>
               )}
-              {m.designations?.map(d => (
+              {m.designations?.filter(d => d !== roleLabelKey(m.operational_role, m.designations)).map(d => (
                 <span key={d} className="text-[.65rem] font-bold px-2 py-0.5 rounded" style={{ background: `${DESIG_COLORS[d] || '#94A3B8'}18`, color: DESIG_COLORS[d] || '#94A3B8' }}>
                   {DESIG_LABELS[d] || d}
                 </span>
@@ -383,11 +386,11 @@ export default function MemberDetailIsland({ memberId }: { memberId: string }) {
                   <td className="px-4 py-2.5">
                     <div className="flex flex-wrap gap-1">
                       {c.operational_role && c.operational_role !== 'none' && (
-                        <span className="text-[.6rem] font-bold px-1.5 py-0.5 rounded" style={{ background: `${OPROLE_COLORS[c.operational_role] || '#94A3B8'}18`, color: OPROLE_COLORS[c.operational_role] || '#94A3B8' }}>
-                          {OPROLE_LABELS[c.operational_role] || c.operational_role}
+                        <span className="text-[.6rem] font-bold px-1.5 py-0.5 rounded" style={{ background: `${OPROLE_COLORS[roleLabelKey(c.operational_role, c.designations)] || '#94A3B8'}18`, color: OPROLE_COLORS[roleLabelKey(c.operational_role, c.designations)] || '#94A3B8' }}>
+                          {OPROLE_LABELS[roleLabelKey(c.operational_role, c.designations)] || c.operational_role}
                         </span>
                       )}
-                      {c.designations?.map(d => (
+                      {c.designations?.filter(d => d !== roleLabelKey(c.operational_role, c.designations)).map(d => (
                         <span key={d} className="text-[.6rem] font-bold px-1.5 py-0.5 rounded" style={{ background: `${DESIG_COLORS[d] || '#94A3B8'}18`, color: DESIG_COLORS[d] || '#94A3B8' }}>
                           {DESIG_LABELS[d] || d}
                         </span>
