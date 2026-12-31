@@ -5,6 +5,7 @@
 //   B. a gemea do banco tem a mesma condicao ligada ao mesmo resultado, e o banco vivo responde igual ao front;
 //   C. os relatorios agrupam pela chave de exibicao, e a emissao em lote imprime os dois rotulos;
 //   D. e so rotulo: nenhum arquivo que decide acesso usa a chave de exibicao;
+//   F. o grupo que soma presidencias, diretorias e pontos focais diz os tres no titulo (home e /equipe);
 //   E. os tres dicionarios tem o rotulo novo, e "Elo Capítulo" saiu.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -84,6 +85,22 @@ test('#1358 E: rotulos nos tres idiomas, e "Elo Capítulo" saiu', () => {
   }
   const dir = 'src/components/admin/members';
   for (const f of readdirSync(dir)) assert.doesNotMatch(read(`${dir}/${f}`), /Elo Cap[ií]tulo/, f);
+});
+
+test('#1358 F: o titulo do grupo de capitulos nomeia presidencia, diretoria e ponto focal', () => {
+  const partes = {
+    'pt-BR': /presidências, diretorias e pontos focais/i,
+    'en-US': /chapter presidents, boards and focal points/i,
+    'es-LATAM': /presidencias, directivas y puntos focales/i,
+  };
+  for (const [l, re] of Object.entries(partes)) {
+    const dict = read(`src/i18n/${l}.ts`);
+    for (const k of ['equipe.group.chapter_focal_points', 'homeV2.team.focalPoints']) {
+      const linha = dict.split('\n').filter((x) => x.startsWith(`  '${k}':`));
+      assert.equal(linha.length, 1, `${l} ${k}`);
+      assert.match(linha[0], re, `${l} ${k}`);
+    }
+  }
 });
 
 const URL = process.env.SUPABASE_URL || process.env.PUBLIC_SUPABASE_URL;
