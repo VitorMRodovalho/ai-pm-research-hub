@@ -819,7 +819,7 @@ export default function MemberListIsland() {
                   </td>
                   <td className="px-3 py-2">
                     <div className="flex flex-wrap gap-1">
-                      {m.operational_role && m.operational_role !== 'none' && m.operational_role !== 'guest' && (
+                      {m.operational_role && !['none', 'guest'].includes(roleLabelKey(m.operational_role, m.designations)) && (
                         <span className="text-[.6rem] font-bold px-1.5 py-0.5 rounded" style={{ background: `${OPROLE_COLORS[roleLabelKey(m.operational_role, m.designations)] || '#94A3B8'}18`, color: OPROLE_COLORS[roleLabelKey(m.operational_role, m.designations)] || '#94A3B8' }}>
                           {OPROLE_LABELS[roleLabelKey(m.operational_role, m.designations)] || m.operational_role}
                         </span>

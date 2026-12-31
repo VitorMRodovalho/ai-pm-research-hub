@@ -887,7 +887,7 @@ const PROFILE_I18N = {
             const opLabel = OPROLE_LABELS[opKey] || h.operational_role;
             const dLabels = (h.designations || []).filter((d: string) => d !== opKey).map((d: string) => DESIG_LABELS[d] || d);
             const allLabels = [
-              ...(h.operational_role !== 'none' && h.operational_role !== 'guest' ? [opLabel] : []),
+              ...(opKey !== 'none' && opKey !== 'guest' ? [opLabel] : []),
               ...dLabels
             ];
 

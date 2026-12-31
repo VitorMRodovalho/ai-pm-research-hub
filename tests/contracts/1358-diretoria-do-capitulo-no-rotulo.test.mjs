@@ -156,6 +156,16 @@ test('#1358 G: "Apoio Jurídico" nos tres idiomas', () => {
   }
 });
 
+test('#1358 G: a etiqueta do papel some pela chave de exibicao, nunca pelo papel cru (o apoio juridico e convidado)', () => {
+  const lista = read('src/components/admin/members/MemberListIsland.tsx');
+  const ficha = read('src/components/admin/members/MemberDetailIsland.tsx');
+  const porChave = /\{m\.operational_role && !\['none', 'guest'\]\.includes\(roleLabelKey\(m\.operational_role, m\.designations\)\) && \(\s*<span [^\n]*\n\s*\{OPROLE_LABELS\[roleLabelKey\(m\.operational_role, m\.designations\)\]/;
+  assert.match(lista, porChave, 'lista de membros');
+  assert.match(ficha, porChave, 'ficha do membro');
+  assert.match(ficha, /\{\['none', 'guest'\]\.includes\(roleLabelKey\(m\.operational_role, m\.designations\)\) && \(/, 'ficha: etiqueta de convidado');
+  assert.match(read('src/pages/profile.astro'), /\.\.\.\(opKey !== 'none' && opKey !== 'guest' \? \[opLabel\] : \[\]\),/, 'historico do perfil');
+});
+
 const URL = process.env.SUPABASE_URL || process.env.PUBLIC_SUPABASE_URL;
 const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
