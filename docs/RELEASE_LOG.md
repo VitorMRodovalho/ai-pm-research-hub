@@ -1,5 +1,17 @@
 # Release Log
 
+## 2026-12-31 - Iniciativas: aceitar convite e aprovar pedido passam a criar o vínculo
+
+### Scope
+As duas ações, disponíveis pelo MCP, falhavam sempre: gravavam o id do membro onde o banco espera o id da pessoa (#3464).
+
+### Delivered
+- O vínculo registra a pessoa de quem convidou ou aprovou.
+- Voluntário que entra em tribo de pesquisa por convite ou pedido recebe o papel de pesquisador, como na inclusão manual (#1777).
+
+### Validation
+- Ensaio no banco em transação desfeita: os corpos antigos falham, os novos criam o vínculo em tribo e em grupo de trabalho. Guard com mutações.
+
 ## 2026-12-31 - Papéis e campanhas: apoio jurídico com rótulo próprio, diretoria separada do ponto focal
 
 ### Scope
