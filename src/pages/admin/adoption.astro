@@ -73,6 +73,7 @@ const ADP_I18N = {
     guest: t('role.guest', lang),
     sponsor: t('role.sponsor', lang),
     chapter_liaison: t('role.chapter_liaison', lang),
+    chapter_board: t('role.chapter_board', lang),
     none: t('admin.adoption.roleNone', lang),
   },
 };
@@ -232,6 +233,7 @@ const ADP_I18N = {
               <option value="role:comms_leader">{t('role.comms_leader', lang)}</option>
               <option value="role:sponsor">{t('role.sponsor', lang)}</option>
               <option value="role:chapter_liaison">{t('role.chapter_liaison', lang)}</option>
+              <option value="role:chapter_board">{t('role.chapter_board', lang)}</option>
               <option value="role:manager">{t('role.manager', lang)}</option>
               <option value="role:facilitator">{t('role.facilitator', lang)}</option>
               <option value="role:communicator">{t('role.communicator', lang)}</option>
@@ -379,6 +381,7 @@ const ADP_I18N = {
 </script>
 <script>
   import { hasPermission } from '../../lib/permissions';
+  import { roleLabelKey } from '../../lib/role-label-key';
 
   // PT-BR fallbacks (graceful degradation if define:vars injection fails)
   const T = (typeof window !== 'undefined' && (window as any).__ADP_I18N) || {
@@ -415,7 +418,7 @@ const ADP_I18N = {
       comms_leader: 'Líder de Comunicação', manager: 'Gerente',
       deputy_manager: 'Vice-GP', communicator: 'Comunicador',
       facilitator: 'Facilitador', guest: 'Convidado',
-      sponsor: 'Sponsor', chapter_liaison: 'Chapter Liaison', none: 'Sem papel',
+      sponsor: 'Sponsor', chapter_liaison: 'Ponto Focal', chapter_board: 'Diretoria do Capítulo', none: 'Sem papel',
     },
   };
 
@@ -702,7 +705,7 @@ const ADP_I18N = {
     // Apply filter
     if (filterVal.startsWith('role:')) {
       const role = filterVal.slice(5);
-      filtered = filtered.filter((m: any) => m.tier === role);
+      filtered = filtered.filter((m: any) => roleLabelKey(m.tier, m.designations) === role);
     } else if (filterVal === 'desig:none') {
       filtered = filtered.filter((m: any) => !m.designations || m.designations.length === 0);
     } else if (filterVal.startsWith('desig:')) {
@@ -737,7 +740,7 @@ const ADP_I18N = {
           <div class="font-semibold text-navy">${esc(m.name || '—')}</div>
           ${desigBadges ? `<div class="mt-0.5 flex gap-1 flex-wrap">${desigBadges}</div>` : ''}
         </td>
-        <td class="px-3 py-2 text-center text-[.68rem]">${esc(ROLE_LABELS[m.tier] || m.tier || '—')}</td>
+        <td class="px-3 py-2 text-center text-[.68rem]">${esc(ROLE_LABELS[roleLabelKey(m.tier, m.designations)] || m.tier || '—')}</td>
         <td class="px-3 py-2 text-center text-[.68rem]">${m.tribe_name ? esc(m.tribe_name) : '—'}</td>
         <td class="px-3 py-2 text-center">${relativeTime(m.last_seen)}</td>
         <td class="px-3 py-2 text-center font-bold">${m.total_sessions || 0}</td>

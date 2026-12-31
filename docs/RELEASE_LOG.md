@@ -1,5 +1,19 @@
 # Release Log
 
+## 2026-12-30 - Papéis: a diretoria do capítulo deixa de aparecer como "Ponto Focal"
+
+### Scope
+O mesmo papel interno cobre a diretoria do capítulo e o ponto focal do programa, e as telas mostravam "Ponto Focal" ou "Elo Capítulo" para os dois (#1358).
+
+### Delivered
+- Quem é da diretoria do capítulo aparece como "Diretoria do Capítulo"; quem é ponto focal continua "Ponto Focal". Vale para menu, perfil, equipe, cadastro de membros, ranking, filtros e relatórios de ciclo, adoção e capítulo.
+- A emissão de certificados em lote imprime o rótulo, no lugar do código interno. Certificados já emitidos não mudam.
+- É só rótulo: nenhum acesso foi dado nem retirado.
+
+### Validation
+- Ensaio no banco em transação desfeita, com os quatro relatórios lidos antes de aplicar.
+- Guard com mutações, que também reprova o uso do rótulo em arquivo que decide acesso.
+
 ## 2026-12-29 - Seleção: a ficha mostra quantos links de agendamento já saíram
 
 ### Scope

@@ -535,6 +535,7 @@ const SCORING_I18N = {
 </script>
 <script>
   import { isRegisteredMember } from '../lib/routing';
+  import { roleLabelKey } from '../lib/role-label-key';
   import { aggregateCredlyByMember } from '../lib/gamification';
   import { buildTrailProgressByMember } from '../lib/trail-progress';
   import { buildTribeLabel, getTribeColor } from '../lib/tribes/catalog';
@@ -818,7 +819,7 @@ const SCORING_I18N = {
   function deriveLayers(rows: any[]): { key: string; count: number }[] {
     const counts = new Map<string, number>();
     (rows || []).forEach((r: any) => {
-      const k = String(r.operational_role || '').trim();
+      const k = roleLabelKey(String(r.operational_role || '').trim(), r.designations);
       if (!k) return;
       counts.set(k, (counts.get(k) || 0) + 1);
     });
@@ -879,7 +880,7 @@ const SCORING_I18N = {
     // da camada, que e o ponto do pedido: comparar com par, nao com a base inteira.
     let rankedRows = allRanked;
     if (leaderboardLayer) {
-      const daCamada = allRanked.filter((m: any) => String(m.operational_role || '') === leaderboardLayer);
+      const daCamada = allRanked.filter((m: any) => roleLabelKey(m.operational_role, m.designations) === leaderboardLayer);
       // Se a camada esvaziou entre dois carregamentos, volta para todas em vez de mostrar lista
       // vazia: lista vazia aqui le como "o ranking quebrou".
       if (daCamada.length) rankedRows = daCamada; else leaderboardLayer = '';

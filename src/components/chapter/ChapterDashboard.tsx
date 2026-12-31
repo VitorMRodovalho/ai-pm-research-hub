@@ -1,7 +1,11 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { formatDateOnly } from '../../lib/date-only';
+import { getLocalizedRoleLabel } from '../../lib/supabase';
+import { roleLabelKey } from '../../lib/role-label-key';
 
 interface Props { lang?: string; stakeholderMode?: boolean; }
+
+const roleText = (m: any): string => getLocalizedRoleLabel(roleLabelKey(m.operational_role, m.designations));
 
 function useLang(propLang?: string): string {
   if (propLang) return propLang;
@@ -236,7 +240,7 @@ export default function ChapterDashboard({ lang: propLang, stakeholderMode }: Pr
     const esc = (v: any) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const header = [t.name, t.role, t.xp, t.attendance, t.trailLbl].map(esc).join(',');
     const lines = [header].concat(
-      rows.map((m: any) => [m.name, m.operational_role, m.total_xp, `${m.attendance_pct}%`, `${m.trail_count}/7`].map(esc).join(','))
+      rows.map((m: any) => [m.name, roleText(m), m.total_xp, `${m.attendance_pct}%`, `${m.trail_count}/7`].map(esc).join(','))
     );
     const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -461,7 +465,7 @@ export default function ChapterDashboard({ lang: propLang, stakeholderMode }: Pr
               {members.map((m: any) => (
                 <tr key={m.id} className="border-t border-[var(--border-subtle)] hover:bg-[var(--surface-hover)]">
                   <td className="px-3 py-2 font-medium text-[var(--text-primary)]">{m.name}</td>
-                  <td className="px-2 py-2 text-center text-[var(--text-secondary)]">{m.operational_role}</td>
+                  <td className="px-2 py-2 text-center text-[var(--text-secondary)]">{roleText(m)}</td>
                   <td className="px-2 py-2 text-center font-bold">{m.total_xp}</td>
                   <td className="px-2 py-2 text-center">{m.attendance_pct}%</td>
                   <td className="px-2 py-2 text-center">{m.trail_count}/7</td>

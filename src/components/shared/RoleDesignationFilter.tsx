@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { roleLabelKey } from '../../lib/role-label-key';
 
 const ROLES = [
   { value: 'manager', pt: 'Gerente', en: 'Manager', es: 'Gerente' },
@@ -9,6 +10,7 @@ const ROLES = [
   { value: 'communicator', pt: 'Comunicação', en: 'Communications', es: 'Comunicación' },
   { value: 'sponsor', pt: 'Patrocinador', en: 'Sponsor', es: 'Patrocinador' },
   { value: 'chapter_liaison', pt: 'Ponto Focal', en: 'Chapter Liaison', es: 'Enlace de Capítulo' },
+  { value: 'chapter_board', pt: 'Diretoria do Capítulo', en: 'Chapter Board', es: 'Directiva del Capítulo' },
   { value: 'observer', pt: 'Observador', en: 'Observer', es: 'Observador' },
 ];
 
@@ -57,7 +59,7 @@ export function applyRoleDesignationFilter<T extends { operational_role?: string
   members: T[], filter: { role?: string; designation?: string }
 ): T[] {
   return members.filter(m => {
-    if (filter.role && m.operational_role !== filter.role) return false;
+    if (filter.role && roleLabelKey(m.operational_role, m.designations) !== filter.role) return false;
     if (filter.designation && !(m.designations || []).includes(filter.designation)) return false;
     return true;
   });

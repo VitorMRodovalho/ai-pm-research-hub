@@ -25,6 +25,7 @@ const PROFILE_I18N = {
   oproleGuest: t('profile.oprole.guest', lang),
   desigSponsor: t('profile.desig.sponsor', lang),
   desigChapterLiaison: t('profile.desig.chapterLiaison', lang),
+  desigChapterBoard: t('profile.desig.chapterBoard', lang),
   desigAmbassador: t('profile.desig.ambassador', lang),
   desigFounder: t('profile.desig.founder', lang),
   desigCurator: t('profile.desig.curator', lang),
@@ -327,6 +328,7 @@ const PROFILE_I18N = {
   import { ROLE_COLORS } from '../lib/supabase';
   import { getCurrentCycle, getCycleMeta, loadCycles } from '../lib/cycles';
   import { shouldRedirectFromProfile } from '../lib/routing';
+  import { roleLabelKey } from '../lib/role-label-key';
   import { normalizeCredlyUrl } from '../lib/credly';
   import { normalizeMemberCycleHistory } from '../lib/cycle-history';
   import { formatDateOnly, parseDateOnly } from '../lib/date-only';
@@ -360,18 +362,19 @@ const PROFILE_I18N = {
   const OPROLE_LABELS = {
     manager: PROFILE_I18N.oproleManager, deputy_manager: PROFILE_I18N.oproleDeputyManager, tribe_leader: PROFILE_I18N.oproleTribeLeader, comms_leader: PROFILE_I18N.oproleCommsLeader || 'Líder de Comunicação', researcher: PROFILE_I18N.oproleResearcher,
     facilitator: PROFILE_I18N.oproleFacilitator, communicator: PROFILE_I18N.oproleCommunicator, none: PROFILE_I18N.oproleNone, guest: PROFILE_I18N.oproleGuest,
-    alumni: PROFILE_I18N.oproleAlumni || 'Alumni', observer: PROFILE_I18N.oproleObserver || 'Observador'
+    alumni: PROFILE_I18N.oproleAlumni || 'Alumni', observer: PROFILE_I18N.oproleObserver || 'Observador',
+    chapter_liaison: PROFILE_I18N.desigChapterLiaison, chapter_board: PROFILE_I18N.desigChapterBoard, sponsor: PROFILE_I18N.desigSponsor
   };
   const OPROLE_COLORS = {
     manager: '#FF610F', deputy_manager: '#FF610F', tribe_leader: '#4F17A8', comms_leader: '#06B6D4', researcher: '#EC4899',
     facilitator: '#06B6D4', communicator: '#8B5CF6', none: '#94A3B8', guest: '#94A3B8',
-    alumni: '#6B7280', observer: '#64748B'
+    alumni: '#6B7280', observer: '#64748B', chapter_liaison: '#BE2027', chapter_board: '#991B1B', sponsor: '#BE2027'
   };
   const DESIG_LABELS = {
-    sponsor: PROFILE_I18N.desigSponsor, chapter_liaison: PROFILE_I18N.desigChapterLiaison, ambassador: PROFILE_I18N.desigAmbassador, founder: PROFILE_I18N.desigFounder, curator: PROFILE_I18N.desigCurator, comms_team: PROFILE_I18N.desigCommsTeam, comms_leader: PROFILE_I18N.desigCommsLeader || 'Comms Leader', comms_member: PROFILE_I18N.desigCommsMember || 'Comms Member', co_gp: PROFILE_I18N.desigCoGp, tribe_leader: PROFILE_I18N.desigTribeLeader
+    sponsor: PROFILE_I18N.desigSponsor, chapter_liaison: PROFILE_I18N.desigChapterLiaison, chapter_board: PROFILE_I18N.desigChapterBoard, ambassador: PROFILE_I18N.desigAmbassador, founder: PROFILE_I18N.desigFounder, curator: PROFILE_I18N.desigCurator, comms_team: PROFILE_I18N.desigCommsTeam, comms_leader: PROFILE_I18N.desigCommsLeader || 'Comms Leader', comms_member: PROFILE_I18N.desigCommsMember || 'Comms Member', co_gp: PROFILE_I18N.desigCoGp, tribe_leader: PROFILE_I18N.desigTribeLeader
   };
   const DESIG_COLORS = {
-    sponsor: '#BE2027', chapter_liaison: '#BE2027', ambassador: '#10B981', founder: '#7C3AED', curator: '#D97706', comms_team: '#06B6D4', comms_leader: '#06B6D4', comms_member: '#06B6D4', co_gp: '#FF610F', tribe_leader: '#4F17A8'
+    sponsor: '#BE2027', chapter_liaison: '#BE2027', chapter_board: '#991B1B', ambassador: '#10B981', founder: '#7C3AED', curator: '#D97706', comms_team: '#06B6D4', comms_leader: '#06B6D4', comms_member: '#06B6D4', co_gp: '#FF610F', tribe_leader: '#4F17A8'
   };
 
   const HISTORY_TYPE_LABELS = {
@@ -838,12 +841,12 @@ const PROFILE_I18N = {
   // ── Role badges (3-axis) ──
   function roleBadgesHtml(m: any): string {
     let html = '';
-    const opRole = m.operational_role || 'guest';
+    const opRole = roleLabelKey(m.operational_role || 'guest', m.designations);
     if (opRole !== 'none' && opRole !== 'guest') {
       const c = OPROLE_COLORS[opRole] || '#94A3B8';
       html += `<span class="inline-block px-2 py-0.5 rounded-md text-[.62rem] font-bold uppercase" style="background:${c}22;color:${c}">${OPROLE_LABELS[opRole] || opRole}</span> `;
     }
-    const desigs: string[] = m.designations?.length ? m.designations : [];
+    const desigs: string[] = (m.designations || []).filter((d: string) => d !== opRole);
     desigs.forEach(d => {
       const c = DESIG_COLORS[d] || '#94A3B8';
       html += `<span class="inline-block px-2 py-0.5 rounded-md text-[.62rem] font-bold uppercase" style="background:${c}22;color:${c}">${DESIG_LABELS[d] || d}</span> `;
@@ -879,8 +882,9 @@ const PROFILE_I18N = {
           ${cycleHistory.map(h => {
             const color = cycleMeta[h.cycle_code]?.color || '#94A3B8';
             const isCurrent = !h.cycle_end;
-            const opLabel = OPROLE_LABELS[h.operational_role] || h.operational_role;
-            const dLabels = (h.designations || []).map((d: string) => DESIG_LABELS[d] || d);
+            const opKey = roleLabelKey(h.operational_role, h.designations);
+            const opLabel = OPROLE_LABELS[opKey] || h.operational_role;
+            const dLabels = (h.designations || []).filter((d: string) => d !== opKey).map((d: string) => DESIG_LABELS[d] || d);
             const allLabels = [
               ...(h.operational_role !== 'none' && h.operational_role !== 'guest' ? [opLabel] : []),
               ...dLabels

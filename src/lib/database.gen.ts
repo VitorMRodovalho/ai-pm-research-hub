@@ -39996,6 +39996,10 @@ export type Database = {
       }
       rls_is_member: { Args: Record<PropertyKey, never>; Returns: boolean }
       rls_is_superadmin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      role_label_key: {
+        Args: { p_designations: string[]; p_role: string }
+        Returns: string
+      }
       save_presentation_snapshot: {
         Args: {
           p_agenda_items?: string[]

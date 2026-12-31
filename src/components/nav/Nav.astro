@@ -302,6 +302,7 @@ const NAV_PUBLIC_SUPABASE_ANON_KEY = (import.meta.env.PUBLIC_SUPABASE_ANON_KEY |
   import { getSupabase, ROLE_COLORS, setSupabaseRuntimeConfig } from '../../lib/supabase';
   import { resolveAvatarUrl, initialsFor } from '../../lib/avatar';
   import { getMemberRole, isRegisteredMember } from '../../lib/routing';
+  import { roleLabelKey } from '../../lib/role-label-key';
   import { resolveTierFromMember, hasMinimumTier, type AccessTier } from '../../lib/admin/constants';
   import { getItemAccessibility } from '../../lib/navigation.config';
   import { canExploreTribes, canSeeInactiveTribes } from '../../lib/tribes/access';
@@ -700,7 +701,7 @@ const NAV_PUBLIC_SUPABASE_ANON_KEY = (import.meta.env.PUBLIC_SUPABASE_ANON_KEY |
     const initials = initialsFor(name);
     const r = getMemberRole(_member);
     const color = ROLE_COLORS[r] || '#64748B';
-    const label = getRoleLabel(r);
+    const label = getRoleLabel(roleLabelKey(r, _member.designations));
 
     // XSS: escape HTML in text content
     function escapeHtml(str: string): string {
@@ -921,7 +922,7 @@ const NAV_PUBLIC_SUPABASE_ANON_KEY = (import.meta.env.PUBLIC_SUPABASE_ANON_KEY |
         }
         <div class="min-w-0">
           <div class="font-bold text-[.9rem] text-navy">${name}</div>
-          <span class="text-[.62rem] font-bold px-1.5 py-0.5 rounded inline-block mt-0.5 text-white" style="background:${color}">${getRoleLabel(r)}</span>
+          <span class="text-[.62rem] font-bold px-1.5 py-0.5 rounded inline-block mt-0.5 text-white" style="background:${color}">${getRoleLabel(roleLabelKey(r, _member.designations))}</span>
           <div class="text-[.67rem] text-[var(--text-secondary)] truncate mt-0.5">${_member.email||''}</div>
         </div>
       </div>
