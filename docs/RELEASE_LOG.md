@@ -1,5 +1,19 @@
 # Release Log
 
+## 2026-12-30 - Seleção: a IA das vagas de apoio passa a receber a resposta sobre filiação
+
+### Scope
+Nas vagas de apoio, a análise e a triagem mostravam à IA a pergunta sobre filiação sem a resposta, e a IA acusava a pessoa de não ter respondido (#3474).
+
+### Delivered
+- As duas funções recebem a resposta de filiação.
+- Pergunta cuja resposta a plataforma não importou vai com esse aviso, para não contar contra a pessoa.
+- A carta copiada pela importação no campo "razão da aplicação" deixa de ir duas vezes.
+- As triagens de apoio passam a registrar a versão `v2-apoio-2026-12`. As vagas de pesquisa não mudam.
+
+### Validation
+- Guard que monta o prompt e exige que toda pergunta da vaga chegue com a resposta ou com o aviso, com mutações.
+
 ## 2026-12-30 - Página inicial e Equipe: o grupo dos capítulos passa a citar as diretorias
 
 ### Scope
