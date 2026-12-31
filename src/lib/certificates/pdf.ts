@@ -286,7 +286,7 @@ function translateRole(role: string | undefined): string {
     researcher: 'Pesquisador(a)',
     sponsor: 'Patrocinador',
     chapter_liaison: 'Ponto Focal de Capítulo',
-    chapter_board: 'Diretoria do Capítulo',
+    chapter_board: 'Diretoria do Capítulo', legal_support: 'Apoio Jurídico',
     observer: 'Observador(a)',
     alumni: 'Alumni',
   };

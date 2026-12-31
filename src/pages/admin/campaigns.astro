@@ -15,8 +15,13 @@ const langPrefix = lang === 'pt-BR' ? '' : lang === 'en-US' ? '/en' : '/es';
 // #2586: a ilha da mensagem avulsa lê as chaves pelo pacote da página
 const i18nBundle = buildPageI18n(['campaigns.oneOff'], lang);
 
+// #1358: papéis que uma campanha pode alcançar, pela chave de exibição (admin_send_campaign seleciona por ela)
+const AUDIENCE_ROLES = ['researcher', 'tribe_leader', 'manager', 'deputy_manager', 'sponsor', 'chapter_liaison', 'chapter_board',
+  'legal_support', 'observer', 'guest'].map((key) => ({ key, label: t(`role.${key}`, lang) }));
+
 // Pre-render strings for inline TS script via define:vars (Ω-B+.5.b p142)
 const CAMPAIGNS_I18N = {
+  roleLabels: Object.fromEntries(AUDIENCE_ROLES.map((r) => [r.key, r.label])),
   allActive: t('campaigns.allActive', lang),
   audienceCustom: t('campaigns.audienceCustom', lang),
   audienceExternal: t('campaigns.audienceExternal', lang),
@@ -211,10 +216,14 @@ const CAMPAIGNS_I18N = {
                 </label>
               </div>
               <div id="aud-filters" class="mt-2 grid grid-cols-2 gap-2">
-                <div>
-                  <label class="text-xs text-[var(--fg-muted)]">{t('campaigns.roles', lang)}</label>
-                  <input id="aud-roles" type="text" placeholder="researcher, tribe_leader" class="w-full px-2 py-1 text-sm rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--fg)]" />
-                </div>
+                <fieldset class="col-span-2">
+                  <legend class="text-xs text-[var(--fg-muted)]">{t('campaigns.roles', lang)}</legend>
+                  <div id="aud-roles" class="flex flex-wrap gap-x-4 gap-y-1 mt-1">
+                    {AUDIENCE_ROLES.map((r) => (
+                      <label class="flex items-center gap-1.5 text-sm text-[var(--fg)]"><input type="checkbox" value={r.key} /> {r.label}</label>
+                    ))}
+                  </div>
+                </fieldset>
                 <div>
                   <label class="text-xs text-[var(--fg-muted)]">{t('campaigns.chapters', lang)}</label>
                   <input id="aud-chapters" type="text" placeholder="PMI-GO, PMI-CE" class="w-full px-2 py-1 text-sm rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--fg)]" />
@@ -362,6 +371,29 @@ const CAMPAIGNS_I18N = {
     created_at: string; updated_at: string;
   };
 
+  // #1358: a lista de papéis no lugar do código digitado. Código salvo que não está na lista (modelo antigo) segue marcado
+  // e visível, para que salvar o modelo não mude o público em silêncio.
+  function roleText(key: string): string { return (T.roleLabels && T.roleLabels[key]) || key; }
+  function rolesText(keys?: string[]): string { return (keys || []).map(roleText).join(', '); }
+  function getAudienceRoles(): string[] {
+    return [...document.querySelectorAll<HTMLInputElement>('#aud-roles input:checked')].map((i) => i.value);
+  }
+  function setAudienceRoles(keys: string[]) {
+    const box = document.getElementById('aud-roles')!;
+    box.querySelectorAll('[data-extra]').forEach((e) => e.remove());
+    const known = [...box.querySelectorAll<HTMLInputElement>('input')];
+    known.forEach((i) => { i.checked = keys.includes(i.value); });
+    keys.filter((k) => !known.some((i) => i.value === k)).forEach((k) => {
+      const label = document.createElement('label');
+      label.dataset.extra = '1';
+      label.className = 'flex items-center gap-1.5 text-sm text-[var(--fg-muted)]';
+      const input = document.createElement('input');
+      input.type = 'checkbox'; input.value = k; input.checked = true;
+      label.append(input, ` ${k}`);
+      box.append(label);
+    });
+  }
+
   function boot() {
     const sb = (window as any).navGetSb?.();
     if (!sb) { setTimeout(boot, 200); return; }
@@ -473,7 +505,7 @@ const CAMPAIGNS_I18N = {
       campaignBodyHtml = '';
       window.dispatchEvent(new CustomEvent('richtext:campaign-body:set', { detail: '' }));
       (document.getElementById('aud-all') as HTMLInputElement).checked = false;
-      (document.getElementById('aud-roles') as HTMLInputElement).value = '';
+      setAudienceRoles([]);
       (document.getElementById('aud-chapters') as HTMLInputElement).value = '';
       document.getElementById('tmpl-modal')?.classList.remove('hidden');
     });
@@ -496,7 +528,7 @@ const CAMPAIGNS_I18N = {
       const slug = editingTemplate?.slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
       const category = (document.getElementById('tmpl-category') as HTMLSelectElement).value;
       const allActive = (document.getElementById('aud-all') as HTMLInputElement).checked;
-      const roles = (document.getElementById('aud-roles') as HTMLInputElement).value.split(',').map(s => s.trim()).filter(Boolean);
+      const roles = getAudienceRoles();
       const chapters = (document.getElementById('aud-chapters') as HTMLInputElement).value.split(',').map(s => s.trim()).filter(Boolean);
 
       const subject = editingTemplate?.subject || {};
@@ -509,7 +541,7 @@ const CAMPAIGNS_I18N = {
         subject: { ...subject, [currentLang]: (document.getElementById('tmpl-subject') as HTMLInputElement).value },
         body_html: { ...body_html, [currentLang]: campaignBodyHtml },
         body_text: { ...body_text, [currentLang]: campaignBodyHtml.replace(/<[^>]+>/g, '') },
-        target_audience: { roles, designations: [], chapters, all: allActive },
+        target_audience: { roles, designations: editingTemplate?.target_audience.designations || [], chapters, all: allActive },
       };
 
       if (editingTemplate) {
@@ -549,7 +581,7 @@ const CAMPAIGNS_I18N = {
 
     container.innerHTML = allTemplates.map((t: CampaignTemplate) => {
       const audDesc = t.target_audience.all ? T.allActive
-        : (t.target_audience.roles || []).join(', ') || T.audienceCustom;
+        : rolesText(t.target_audience.roles) || T.audienceCustom;
       const catStyle = { operational: 'status-info', onboarding: 'status-success',
         announcement: 'status-accent', newsletter: 'status-warning' }[t.category] || 'status-info';
 
@@ -580,7 +612,7 @@ const CAMPAIGNS_I18N = {
         (document.getElementById('tmpl-category') as HTMLSelectElement).value = editingTemplate.category;
         loadLangFields();
         (document.getElementById('aud-all') as HTMLInputElement).checked = editingTemplate.target_audience.all || false;
-        (document.getElementById('aud-roles') as HTMLInputElement).value = (editingTemplate.target_audience.roles || []).join(', ');
+        setAudienceRoles(editingTemplate.target_audience.roles || []);
         (document.getElementById('aud-chapters') as HTMLInputElement).value = (editingTemplate.target_audience.chapters || []).join(', ');
         document.getElementById('tmpl-modal')?.classList.remove('hidden');
       });
@@ -613,7 +645,7 @@ const CAMPAIGNS_I18N = {
         document.getElementById('ext-contacts-section')?.classList.toggle('hidden', !isExternal);
         const audienceLabel = tmpl.target_audience.all
           ? T.allActive
-          : hasRoles ? (tmpl.target_audience.roles || []).join(', ')
+          : hasRoles ? rolesText(tmpl.target_audience.roles)
           : hasDesigs ? (tmpl.target_audience.designations || []).join(', ')
           : T.audienceExternal;
         document.getElementById('send-preview')!.innerHTML = `
