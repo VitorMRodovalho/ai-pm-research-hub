@@ -1,5 +1,16 @@
 # Release Log
 
+## 2026-12-31 - Seleção: o roteiro de entrevista das vagas de apoio recebe as respostas da vaga
+
+### Scope
+O roteiro gerado por IA via as perguntas da vaga de apoio sem as respostas de filiação, disponibilidade e experiência fora do PMI (#3474).
+
+### Delivered
+- As três respostas chegam ao roteiro, só nas vagas de apoio. Roteiros já gerados ficam como estão.
+
+### Validation
+- A função entrou no guard da #3474, com mutações.
+
 ## 2026-12-30 - Seleção: a IA das vagas de apoio passa a receber a resposta sobre filiação
 
 ### Scope

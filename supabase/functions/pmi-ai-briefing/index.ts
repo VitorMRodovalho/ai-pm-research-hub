@@ -25,6 +25,7 @@
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { isServiceRoleToken } from "../_shared/service-auth.ts";
+import { linhaDaPergunta, razaoSemCopiaDaCarta } from "../_shared/vaga-apoio.ts";
 import { chamarAnthropicJson, ErroLlm, TAREFAS_LLM, tokensDeEntrada } from "../_shared/anthropic.ts";
 
 const TAREFA = TAREFAS_LLM.briefing_entrevista;
@@ -102,6 +103,9 @@ interface AppRow {
   reason_for_applying: string | null;
   certifications: string | null;
   areas_of_interest: string | null;
+  availability_declared: string | null;
+  non_pmi_experience: string | null;
+  chapter_affiliation: string | null;
   ai_analysis: Record<string, unknown> | null;
   ai_triage_score: number | null;
   ai_triage_reasoning: string | null;
@@ -141,7 +145,7 @@ function blocoDaVaga(vaga: VagaBriefing): string {
     .filter((q) => q?.question);
   if (perguntas.length > 0) {
     linhas.push("Perguntas que a vaga fez (a resposta vem na seção indicada entre colchetes):");
-    for (const q of perguntas) linhas.push(`- ${q.question} [${q.field ?? "sem campo"}]`);
+    for (const q of perguntas) linhas.push(linhaDaPergunta(q));
   }
   return linhas.join("\n");
 }
@@ -150,12 +154,17 @@ function buildUserPrompt(app: AppRow, vagaApoio: VagaBriefing | null = null): st
   const parts: string[] = [];
   parts.push(`# Candidato: ${app.applicant_name}`);
   if (vagaApoio) parts.push(blocoDaVaga(vagaApoio)); else parts.push(`# Função aplicada: ${app.role_applied}`);
+  // #3474: the posting asks these; only in a support posting, so the research prompt stays as it was.
+  if (vagaApoio && app.chapter_affiliation) parts.push(`\n## Filiação ao PMI e a capítulo [chapter_affiliation]\n${app.chapter_affiliation}`);
+  if (vagaApoio && app.availability_declared) parts.push(`\n## Disponibilidade\n${app.availability_declared}`);
+  if (vagaApoio && app.non_pmi_experience) parts.push(`\n## Experiência fora do PMI\n${app.non_pmi_experience}`);
   if (app.certifications) parts.push(`\n## Certificações\n${app.certifications}`);
   if (app.academic_background) parts.push(`\n## Formação\n${app.academic_background}`);
   if (app.motivation_letter) parts.push(`\n## Carta de motivação\n${app.motivation_letter}`);
   if (app.leadership_experience) parts.push(`\n## Liderança\n${app.leadership_experience}`);
   if (app.proposed_theme) parts.push(`\n## Tema proposto\n${app.proposed_theme}`);
-  if (app.reason_for_applying) parts.push(`\n## Razão da aplicação\n${app.reason_for_applying}`);
+  const razao = vagaApoio ? razaoSemCopiaDaCarta(app.reason_for_applying, app.motivation_letter) : app.reason_for_applying;
+  if (razao) parts.push(`\n## Razão da aplicação\n${razao}`);
   if (app.areas_of_interest) parts.push(`\n## Áreas de interesse\n${app.areas_of_interest}`);
   if (app.ai_analysis) {
     parts.push(`\n## Análise qualitativa prévia\n${JSON.stringify(app.ai_analysis).slice(0, 1500)}`);
@@ -237,7 +246,7 @@ Deno.serve(async (req) => {
     const { data: app, error: appErr } = await sb
       .from("selection_applications")
       .select(
-        "id, applicant_name, role_applied, motivation_letter, leadership_experience, academic_background, proposed_theme, reason_for_applying, certifications, areas_of_interest, ai_analysis, ai_triage_score, ai_triage_reasoning, ai_triage_confidence, consent_ai_analysis_at, consent_ai_analysis_revoked_at, vep_opportunity_id",
+        "id, applicant_name, role_applied, motivation_letter, leadership_experience, academic_background, proposed_theme, reason_for_applying, certifications, areas_of_interest, availability_declared, non_pmi_experience, chapter_affiliation, ai_analysis, ai_triage_score, ai_triage_reasoning, ai_triage_confidence, consent_ai_analysis_at, consent_ai_analysis_revoked_at, vep_opportunity_id",
       )
       .eq("id", application_id)
       .single<AppRow>();
