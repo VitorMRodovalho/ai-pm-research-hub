@@ -25,6 +25,7 @@
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { isServiceRoleToken } from "../_shared/service-auth.ts";
+import { linhaDaPergunta, razaoSemCopiaDaCarta } from "../_shared/vaga-apoio.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -128,7 +129,8 @@ A mensagem do usuário traz, antes dos dados da pessoa, o bloco "Vaga": o títul
 
 Este score é NON-BINDING. Decisão humana é autoritária: o score serve só como signal de pre-screen para priorização visual da equipe de avaliação. Comitê humano valida (ou rejeita) cada conclusão.`;
 
-const PROMPT_VERSION_APOIO = "v1-apoio-2026-11";
+// v2 (#3474): mesma rubrica; o prompt passa a levar a resposta de filiação e deixa de levar a carta duas vezes.
+const PROMPT_VERSION_APOIO = "v2-apoio-2026-12";
 
 // NOTE: Anthropic structured outputs don't support `minimum`/`maximum` on integer types
 // (returns 400 invalid_request_error). Range 0-10 is enforced in the prompt rubric +
@@ -159,6 +161,7 @@ interface AppRow {
   certifications: string | null;
   areas_of_interest: string | null;
   availability_declared: string | null;
+  chapter_affiliation: string | null;
   cv_extracted_text: string | null;
   resume_url: string | null;
   consent_ai_analysis_at: string | null;
@@ -197,7 +200,7 @@ function blocoDaVaga(vaga: VagaTriagem): string {
     .filter((q) => q?.question);
   if (perguntas.length > 0) {
     linhas.push("Perguntas que a vaga fez (a resposta vem na seção indicada entre colchetes):");
-    for (const q of perguntas) linhas.push(`- ${q.question} [${q.field ?? "sem campo"}]`);
+    for (const q of perguntas) linhas.push(linhaDaPergunta(q));
   }
   return linhas.join("\n");
 }
@@ -271,13 +274,16 @@ function buildUserPrompt(app: AppRow, vagaApoio: VagaTriagem | null = null): str
   else parts.push(`# Função aplicada: ${app.role_applied}`);
   if (app.linkedin_url) parts.push(`LinkedIn: ${app.linkedin_url}`);
   if (app.credly_url) parts.push(`Credly: ${app.credly_url}`);
+  if (vagaApoio && app.chapter_affiliation) parts.push(`\n## Filiação ao PMI e a capítulo [chapter_affiliation]\n${app.chapter_affiliation}`);
   if (app.certifications) parts.push(`\n## Certificações declaradas\n${app.certifications}`);
   if (app.academic_background) parts.push(`\n## Formação acadêmica\n${app.academic_background}`);
   if (app.motivation_letter) parts.push(`\n## Carta de motivação\n${app.motivation_letter}`);
   if (app.non_pmi_experience) parts.push(`\n## Experiência fora do PMI\n${app.non_pmi_experience}`);
   if (app.leadership_experience) parts.push(`\n## Experiência de liderança\n${app.leadership_experience}`);
   if (app.proposed_theme) parts.push(`\n## Tema proposto\n${app.proposed_theme}`);
-  if (app.reason_for_applying) parts.push(`\n## Razão da aplicação\n${app.reason_for_applying}`);
+  // #3474: só na vaga de apoio a cópia da carta sai do prompt; na de pesquisa o prompt segue igual ao de antes.
+  const razao = vagaApoio ? razaoSemCopiaDaCarta(app.reason_for_applying, app.motivation_letter) : app.reason_for_applying;
+  if (razao) parts.push(`\n## Razão da aplicação\n${razao}`);
   if (app.areas_of_interest) parts.push(`\n## Áreas de interesse\n${app.areas_of_interest}`);
   if (app.availability_declared) parts.push(`\n## Disponibilidade\n${app.availability_declared}`);
   if (app.cv_extracted_text && app.cv_extracted_text.trim().length > 0) {
@@ -413,7 +419,7 @@ Deno.serve(async (req) => {
     // p126 E3 Decision 4: cycle_id added for cycle freeze logic.
     // profile_about_me + is_open_to_volunteer intentionally OMITTED — Decision 3 + P3.
     const SELECT_COLS =
-      "id, applicant_name, role_applied, linkedin_url, credly_url, motivation_letter, non_pmi_experience, leadership_experience, academic_background, proposed_theme, reason_for_applying, certifications, areas_of_interest, availability_declared, cv_extracted_text, resume_url, consent_ai_analysis_at, consent_ai_analysis_revoked_at, cycle_id, vep_opportunity_id";
+      "id, applicant_name, role_applied, linkedin_url, credly_url, motivation_letter, non_pmi_experience, leadership_experience, academic_background, proposed_theme, reason_for_applying, certifications, areas_of_interest, availability_declared, chapter_affiliation, cv_extracted_text, resume_url, consent_ai_analysis_at, consent_ai_analysis_revoked_at, cycle_id, vep_opportunity_id";
 
     let { data: app, error: appErr } = await sb
       .from("selection_applications")
