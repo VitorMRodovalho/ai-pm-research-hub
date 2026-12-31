@@ -6,10 +6,12 @@
 //   C. os relatorios agrupam pela chave de exibicao, e a emissao em lote imprime os dois rotulos;
 //   D. e so rotulo: nenhum arquivo que decide acesso usa a chave de exibicao;
 //   F. o grupo que soma presidencias, diretorias e pontos focais diz os tres no titulo (home e /equipe);
+//   G. o apoio juridico tem rotulo proprio, e o publico de campanha separa a diretoria do ponto focal;
 //   E. os tres dicionarios tem o rotulo novo, e "Elo Capítulo" saiu.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import { createClient } from '@supabase/supabase-js';
 import { roleLabelKey } from '../../src/lib/role-label-key.ts';
 import { latestFunctionCapture, maskJsComments, maskLineComments } from '../helpers/guard-pin-staleness.mjs';
@@ -27,6 +29,10 @@ const CASOS = [
   ['chapter_liaison', null, 'chapter_liaison'],
   ['researcher', ['chapter_board'], 'researcher'],
   ['sponsor', ['chapter_board'], 'sponsor'],
+  ['guest', ['legal_support'], 'legal_support'],
+  ['guest', ['external_reviewer'], 'guest'],
+  ['guest', null, 'guest'],
+  ['researcher', ['legal_support'], 'researcher'],
 ];
 
 test('#1358 A: a chave de exibicao separa diretoria de ponto focal', () => {
@@ -34,9 +40,10 @@ test('#1358 A: a chave de exibicao separa diretoria de ponto focal', () => {
 });
 
 export const regraDoBanco = (b) =>
-  /SELECT CASE WHEN p_role = 'chapter_liaison' AND coalesce\('chapter_board' = ANY \(p_designations\), false\) AND NOT coalesce\('chapter_liaison' = ANY \(p_designations\), false\) THEN 'chapter_board' ELSE p_role END;/.test(b);
+  /SELECT CASE WHEN p_role = 'chapter_liaison' AND coalesce\('chapter_board' = ANY \(p_designations\), false\) AND NOT coalesce\('chapter_liaison' = ANY \(p_designations\), false\) THEN 'chapter_board' WHEN p_role = 'guest' AND coalesce\('legal_support' = ANY \(p_designations\), false\) THEN 'legal_support' ELSE p_role END;/.test(b);
 
 const LEITURAS = {
+  admin_send_campaign: /AND \( v_all OR \(array_length\(v_roles, 1\) > 0 AND public\.role_label_key\(m\.operational_role, m\.designations\) = ANY\(v_roles\)\) OR \(array_length\(v_desigs, 1\) > 0/,
   get_team_by_function: /THEN 'sponsor' ELSE public\.role_label_key\('chapter_liaison', a\.designations\) END,/,
   get_adoption_dashboard: /SELECT public\.role_label_key\(operational_role, designations\) AS role_key, count\(\*\)::integer as total,.*?FROM members WHERE is_active = true GROUP BY 1 .*?'tier', ts\.role_key,/,
   get_chapter_dashboard: /'by_role', \(SELECT jsonb_object_agg\(role, cnt\) FROM \(SELECT public\.role_label_key\(operational_role, designations\) AS role, count\(\*\) AS cnt FROM public\.members WHERE chapter = v_chapter AND member_status = 'active' GROUP BY 1\) r\)/,
@@ -51,7 +58,7 @@ test('#1358 B e C: o banco tem a mesma regra e os relatorios agrupam por ela', (
 
 test('#1358 mutacao: cada detector reprova a forma do defeito', () => {
   const regra = body('role_label_key');
-  for (const [a, b] of [["AND NOT coalesce('chapter_liaison'", "AND coalesce('chapter_liaison'"], ["THEN 'chapter_board' ELSE", 'THEN p_role ELSE'], ["WHEN p_role = 'chapter_liaison' AND", 'WHEN']]) {
+  for (const [a, b] of [["AND NOT coalesce('chapter_liaison'", "AND coalesce('chapter_liaison'"], ["THEN 'chapter_board' WHEN", 'THEN p_role WHEN'], ["THEN 'legal_support' ELSE", 'THEN p_role ELSE'], ["WHEN p_role = 'chapter_liaison' AND", 'WHEN']]) {
     const m = regra.replace(a, b);
     assert.notEqual(m, regra, `mutacao nao aplicou: ${a}`);
     assert.equal(regraDoBanco(m), false, a);
@@ -100,6 +107,52 @@ test('#1358 F: o titulo do grupo de capitulos nomeia presidencia, diretoria e po
       assert.equal(linha.length, 1, `${l} ${k}`);
       assert.match(linha[0], re, `${l} ${k}`);
     }
+  }
+});
+
+const CAMPANHA = 'src/pages/admin/campaigns.astro';
+/** Exerce getAudienceRoles/setAudienceRoles da pagina sobre um DOM minimo. */
+function listaDePapeis(src, conhecidos) {
+  const corpo = src.match(/  function getAudienceRoles\(\)[\s\S]*?(?=\n  function boot\(\))/);
+  assert.ok(corpo, 'funcoes da lista de papeis nao encontradas');
+  let itens = conhecidos.map((value) => ({ value, checked: false }));
+  const box = {
+    querySelectorAll: (q) => (q === '[data-extra]' ? itens.filter((i) => i.extra).map((i) => ({ remove: () => { itens = itens.filter((x) => x !== i); } })) : itens),
+    append: (label) => { itens.push(Object.assign(label.input, { extra: label.dataset.extra === '1' })); },
+  };
+  const document = {
+    getElementById: () => box,
+    querySelectorAll: () => itens.filter((i) => i.checked),
+    createElement: (tag) => (tag === 'label' ? { dataset: {}, append(i) { this.input = i; } } : {}),
+  };
+  const f = new Function('document', `${stripTypeScriptTypes(corpo[0])}\nreturn { getAudienceRoles, setAudienceRoles };`)(document);
+  return { ...f, naTela: () => itens.map((i) => i.value) };
+}
+
+test('#1358 G: a campanha escolhe papeis por lista, e um codigo antigo nao se perde ao salvar', () => {
+  const src = read(CAMPANHA);
+  const lista = src.match(/const AUDIENCE_ROLES = \[([^\]]*)\]/);
+  assert.ok(lista, 'lista de papeis nao encontrada');
+  const chaves = [...lista[1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
+  for (const k of ['chapter_liaison', 'chapter_board', 'legal_support']) assert.ok(chaves.includes(k), k);
+  for (const l of ['pt-BR', 'en-US', 'es-LATAM']) {
+    const dict = read(`src/i18n/${l}.ts`);
+    for (const k of chaves) assert.ok(dict.includes(`\n  'role.${k}': '`), `${l} role.${k}`);
+  }
+  const p = listaDePapeis(src, chaves);
+  p.setAudienceRoles(['chapter_liaison', 'codigo_antigo']);
+  assert.deepEqual(p.getAudienceRoles(), ['chapter_liaison', 'codigo_antigo']);
+  p.setAudienceRoles(['chapter_board']);
+  assert.deepEqual(p.getAudienceRoles(), ['chapter_board'], 'sobrou marca do modelo anterior');
+  assert.deepEqual(p.naTela(), chaves, 'o codigo antigo ficou na lista do modelo seguinte');
+  assert.match(src, /const roles = getAudienceRoles\(\);/);
+  assert.match(src, /target_audience: \{ roles, designations: editingTemplate\?\.target_audience\.designations \|\| \[\],/);
+});
+
+test('#1358 G: "Apoio Jurídico" nos tres idiomas', () => {
+  for (const [l, nome] of Object.entries({ 'pt-BR': 'Apoio Jurídico', 'en-US': 'Legal Support', 'es-LATAM': 'Apoyo Jurídico' })) {
+    const dict = read(`src/i18n/${l}.ts`);
+    for (const k of ['role.legal_support', 'profile.desig.legalSupport']) assert.ok(dict.includes(`\n  '${k}': '${nome}',`), `${l} ${k}`);
   }
 });
 

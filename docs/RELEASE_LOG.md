@@ -1,5 +1,18 @@
 # Release Log
 
+## 2026-12-31 - Papéis e campanhas: apoio jurídico com rótulo próprio, diretoria separada do ponto focal
+
+### Scope
+O apoio jurídico aparecia como convidado, e o público de campanha por papel juntava a diretoria do capítulo e o ponto focal (#1358).
+
+### Delivered
+- Rótulo "Apoio Jurídico" nas telas de membros, perfil, menu, ranking, filtros e relatórios, nos três idiomas. É só rótulo.
+- Na campanha, os papéis são escolhidos numa lista, no lugar do código digitado, com "Ponto Focal" e "Diretoria do Capítulo" separados.
+- O modelo de acesso da liderança continua indo para os dois grupos; o "Beta Launch — Pontos Focais" vai só para pontos focais.
+
+### Validation
+- Ensaio no banco em transação desfeita e guard com mutações.
+
 ## 2026-12-31 - Seleção: o roteiro de entrevista das vagas de apoio recebe as respostas da vaga
 
 ### Scope

@@ -11,6 +11,7 @@ const ROLES = [
   { value: 'sponsor', pt: 'Patrocinador', en: 'Sponsor', es: 'Patrocinador' },
   { value: 'chapter_liaison', pt: 'Ponto Focal', en: 'Chapter Liaison', es: 'Enlace de Capítulo' },
   { value: 'chapter_board', pt: 'Diretoria do Capítulo', en: 'Chapter Board', es: 'Directiva del Capítulo' },
+  { value: 'legal_support', pt: 'Apoio Jurídico', en: 'Legal Support', es: 'Apoyo Jurídico' },
   { value: 'observer', pt: 'Observador', en: 'Observer', es: 'Observador' },
 ];
 

@@ -103,21 +103,21 @@ const OPROLE_LABELS: Record<string, string> = {
   manager: 'GP', deputy_manager: 'Vice-GP', tribe_leader: 'Líder de Tribo',
   researcher: 'Pesquisador(a)', facilitator: 'Facilitador(a)',
   communicator: 'Comunicador(a)', none: 'Sem papel', guest: 'Convidado',
-  chapter_liaison: 'Ponto Focal', chapter_board: 'Diretoria do Capítulo',
+  chapter_liaison: 'Ponto Focal', chapter_board: 'Diretoria do Capítulo', legal_support: 'Apoio Jurídico',
 };
 const OPROLE_COLORS: Record<string, string> = {
   manager: '#FF610F', deputy_manager: '#FF610F', tribe_leader: '#2563EB',
   researcher: '#0D9488', facilitator: '#8B5CF6', communicator: '#06B6D4',
-  chapter_liaison: '#BE2027', chapter_board: '#991B1B',
+  chapter_liaison: '#BE2027', chapter_board: '#991B1B', legal_support: '#475569',
 };
 const DESIG_LABELS: Record<string, string> = {
-  sponsor: 'Patrocinador', chapter_liaison: 'Ponto Focal', chapter_board: 'Diretoria do Capítulo', ambassador: 'Embaixador',
+  sponsor: 'Patrocinador', chapter_liaison: 'Ponto Focal', chapter_board: 'Diretoria do Capítulo', legal_support: 'Apoio Jurídico', ambassador: 'Embaixador',
   founder: 'Fundador', curator: 'Curador', comms_team: 'Equipe Comms',
   comms_leader: 'Líder Comms', comms_member: 'Membro Comms', co_gp: 'Co-GP',
-  deputy_manager: 'Vice-GP',
+  deputy_manager: 'Vice-GP', external_reviewer: 'Revisor(a) Externo(a)',
 };
 const DESIG_COLORS: Record<string, string> = {
-  sponsor: '#BE2027', chapter_liaison: '#BE2027', chapter_board: '#991B1B', ambassador: '#10B981',
+  sponsor: '#BE2027', chapter_liaison: '#BE2027', chapter_board: '#991B1B', legal_support: '#475569', ambassador: '#10B981',
   founder: '#7C3AED', curator: '#D97706', comms_team: '#06B6D4',
   comms_leader: '#06B6D4', comms_member: '#06B6D4', co_gp: '#FF610F',
   deputy_manager: '#FF610F',
@@ -128,7 +128,7 @@ const ALL_ROLES = ['manager', 'deputy_manager', 'tribe_leader', 'researcher', 'f
 // governanca, presenca, workspace) e ate aqui NAO era concedivel pela UI -- quem a tinha
 // recebeu fora de banda. `co_gp` ja esta na lista e ja concede o mesmo tier admin
 // (route-access.ts), entao incluir esta NAO amplia a classe do que um admin pode conceder.
-const ALL_DESIGS = ['sponsor', 'chapter_liaison', 'ambassador', 'founder', 'curator', 'comms_leader', 'comms_member', 'co_gp', 'deputy_manager'];
+const ALL_DESIGS = ['sponsor', 'chapter_liaison', 'ambassador', 'founder', 'curator', 'comms_leader', 'comms_member', 'co_gp', 'deputy_manager', 'legal_support'];
 
 function initials(name: string): string {
   return name.split(' ').map(w => w[0]).filter(Boolean).join('').substring(0, 2).toUpperCase() || '?';
