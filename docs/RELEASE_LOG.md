@@ -1,5 +1,16 @@
 # Release Log
 
+## 2026-12-30 - Página inicial e Equipe: o grupo dos capítulos passa a citar as diretorias
+
+### Scope
+O grupo somava presidências, diretorias e pontos focais, mas o título só citava presidências e pontos focais (#1358).
+
+### Delivered
+- O título diz "presidências, diretorias e pontos focais dos capítulos" na página inicial e na Equipe, nos três idiomas. A contagem não muda.
+
+### Validation
+- Guard com mutação nos três dicionários.
+
 ## 2026-12-30 - Papéis: a diretoria do capítulo deixa de aparecer como "Ponto Focal"
 
 ### Scope
