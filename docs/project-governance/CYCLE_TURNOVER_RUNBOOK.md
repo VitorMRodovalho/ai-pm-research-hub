@@ -5,7 +5,7 @@ idempotente. Nasceu do LL de arco #588 (a virada C3→C4 doeu por roll-forward m
 líder sem workspace no kickoff) para que a C4→C5 e as seguintes **não repitam** essa dor.
 
 **Refs:** EPIC #1002 (viradas de julho/2026) · #1104 (`admin_roll_cycle_membership`, entregue) · EPIC #1020
-(protocolo de handoff — ondas #1293/#1294/#1295/#1296/#1297) · #809 (workspace de líder pré-kickoff, low) ·
+(protocolo de handoff — ondas #1293/#1294/#1295/#1296/#1297) · #809 (líder com tribo nova, decidido em 31/12/2026: §8) ·
 `CYCLE3_CLOSURE_RUNBOOK_2026-07.md` (fechamento do ciclo que **sai**) · `CYCLE4_TURN_PLAN_2026-07.md` ·
 `ACCESS_COHORT_FREEZE_2026-07-09_C3-C4.md` (freeze de acesso). LL #588.
 
@@ -177,15 +177,21 @@ FROM member_cycle_history GROUP BY cycle_code ORDER BY cycle_code;
 
 ---
 
-## 8. Acoplamento com #809 (workspace de líder pré-kickoff — low, deferido)
+## 8. Líder que entra com tribo nova: a gestão monta, o líder grava o vídeo (decidido, #809)
 
 A virada só fica "redonda" se os **líderes que entram** chegam ao kickoff com a iniciativa já desenhada (tema,
-descrição, cards de entregáveis, vídeo de apresentação). #809 propõe o **workspace draft** self-service para o
-líder pretendido preparar isso antes do go-live — mas é **low e ainda uma questão de design** (self-service vs.
-"PM monta offline + só pede o vídeo"). **Enquanto #809 não é priorizado, o caminho da virada é o manual:** a
-liderança do projeto monta tema/descrição/cards offline e do líder pretendido pede-se o vídeo, vinculado à
-iniciativa (precedente C4: iniciativa "Kickoff + Onboarding dos Líderes", board de cards de vídeo). Este runbook
-apenas **registra o acoplamento**; a construção do workspace é o #809.
+descrição, cards de entregáveis, vídeo de apresentação).
+
+**Decisão do GP em 31/12/2026: não haverá workspace de rascunho self-service.** A gestão monta tema, descrição e
+cards junto com o líder; o líder grava o vídeo de apresentação, que é vinculado à iniciativa (precedente C4:
+iniciativa "Kickoff + Onboarding dos Líderes", board de cards de vídeo).
+
+Motivos: os passos `leader_*` do onboarding já cobrem tema, roadmap, vídeo e revisão; a procura por liderança nova é
+pequena; e o rascunho exigiria uma regra de autoridade nova, sobre iniciativa ainda não lançada.
+
+**O que falta está na #2334:** os quatro passos `leader_*` foram escritos para quem **assume** uma tribo existente
+(por exemplo, revisar cards "herdados") e precisam de texto próprio para quem vai **fundar** uma. Fazer antes de abrir
+o primeiro ciclo de 2027.
 
 ---
 
