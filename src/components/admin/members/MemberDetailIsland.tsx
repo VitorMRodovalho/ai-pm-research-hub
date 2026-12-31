@@ -221,12 +221,12 @@ export default function MemberDetailIsland({ memberId }: { memberId: string }) {
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-extrabold text-[var(--text-primary)] m-0 mb-2">{m.full_name}</h1>
             <div className="flex flex-wrap gap-1.5 mb-2">
-              {m.operational_role && m.operational_role !== 'none' && m.operational_role !== 'guest' && (
+              {m.operational_role && !['none', 'guest'].includes(roleLabelKey(m.operational_role, m.designations)) && (
                 <span className="text-[.65rem] font-bold px-2 py-0.5 rounded" style={{ background: `${OPROLE_COLORS[roleLabelKey(m.operational_role, m.designations)] || '#94A3B8'}18`, color: OPROLE_COLORS[roleLabelKey(m.operational_role, m.designations)] || '#94A3B8' }}>
                   {OPROLE_LABELS[roleLabelKey(m.operational_role, m.designations)] || m.operational_role}
                 </span>
               )}
-              {(m.operational_role === 'none' || m.operational_role === 'guest') && (
+              {['none', 'guest'].includes(roleLabelKey(m.operational_role, m.designations)) && (
                 <span className="text-[.65rem] font-bold px-2 py-0.5 rounded bg-slate-500/10 text-slate-400">
                   {OPROLE_LABELS[roleLabelKey(m.operational_role, m.designations)] || m.operational_role}
                 </span>
